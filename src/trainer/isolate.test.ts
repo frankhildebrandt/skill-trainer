@@ -58,6 +58,28 @@ describe("isolateWorkspace", () => {
     expect(await snapshot(repo)).toEqual(before);
   });
 
+  it("copies dependency folders into the snapshot instead of linking them", async () => {
+    const scratch = path.join(process.cwd(), ".tmp-tests");
+    await fs.mkdir(path.join(scratch, "git-template"), { recursive: true });
+    const root = await fs.mkdtemp(path.join(scratch, "iso-deps-"));
+    roots.push(root);
+    const repo = path.join(root, "repo");
+    const dest = path.join(root, "snap");
+    await fs.mkdir(path.join(repo, "node_modules", "dep"), { recursive: true });
+    await fs.writeFile(path.join(repo, "node_modules", "dep", "index.js"), "module.exports = 1;\n");
+    await fs.writeFile(path.join(repo, ".gitignore"), "node_modules\n");
+    await git(repo, ["init"]);
+    await git(repo, ["add", ".gitignore"]);
+    await git(repo, ["commit", "-m", "init"]);
+
+    const iso = await isolateWorkspace(repo, dest);
+    const copied = path.join(dest, "node_modules");
+    expect((await fs.lstat(copied)).isSymbolicLink()).toBe(false);
+    await fs.writeFile(path.join(copied, "dep", "index.js"), "module.exports = 2;\n");
+    expect(await fs.readFile(path.join(repo, "node_modules", "dep", "index.js"), "utf8")).toBe("module.exports = 1;\n");
+    await iso.cleanup();
+  });
+
   it("starts an empty repository with no project files", async () => {
     const root = await fs.mkdtemp(path.join(os.tmpdir(), "skill-trainer-empty-"));
     roots.push(root);
