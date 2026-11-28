@@ -28,7 +28,10 @@
     "lint": "eslint . --max-warnings 0"
   },
   "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "^0.3.332",
+    "@anthropic-ai/sdk": "^1.14.0",
     "@cursor/sdk": "^1.5.2",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "zod": "^4.6.7"
   },
   "devDependencies": {

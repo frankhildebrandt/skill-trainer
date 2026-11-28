@@ -46,20 +46,21 @@ Beide Prüfmodi werden unter [Prüfung und Testskripte](/docs/pruefung/) erklär
 
 | Feld | Standard | Wirkung |
 | --- | --- | --- |
-| **Inference-Anbieter** | Cursor | Cursor-SDK, lokaler Codex App Server oder OpenAI-kompatibler API-Endpunkt. Gilt für alle Modellaufrufe dieses Trainings-Tabs; Zugang und Modellliste wechseln mit dem Anbieter. |
+| **Inference-Anbieter** | Cursor | Cursor-SDK, OpenAI (ChatGPT-Abo über den lokalen Codex App Server oder API-Schlüssel), Anthropic Claude über das Claude Agent SDK oder OpenAI-kompatibler API-Endpunkt. Gilt für alle Modellaufrufe dieses Trainings-Tabs; Zugang und Modellliste wechseln mit dem Anbieter. |
+| **Anmeldung bei OpenAI** | ChatGPT-Abo | Nur bei OpenAI: **ChatGPT-Abo (Codex App Server)** verwendet die Codex-Anmeldung, **API-Schlüssel** die OpenAI-API mit Schlüsselvariable. |
 | **Ziel → Allgemein** | ausgewählt | Optimierer soll ein wiederverwendbares Verfahren formulieren. |
 | **Ziel → Dieser Auftrag / Dieser Zweck** | aus | Erlaubt konkrete Befehle, Pfade, APIs und Fallstricke für den angegebenen Auftrag beziehungsweise Zweck. |
 | **In eigenen Worten** | leer | Zusätzliche Ausrichtung beim Fine-Tuning. Bei Entwurfsworkflows übernimmt die Pflichtbeschreibung diese Rolle. |
 | **Zielmodell** | Composer 2.5 bei Cursor | Führt Training, Baseline und Gate aus. Erstellt bei Agent-Prüfung auch das Testskript. Ohne Fine-Tuning ausgeblendet. |
 | **Optimierer** | Composer 2.5 bei Cursor | Erstellt Entwürfe und Vorschläge zur Überarbeitung des Skill-Ordners. |
 
-Beide Rollen verwenden den ausgewählten **Inference-Anbieter** und dürfen dasselbe Modell verwenden. Bei Cursor stammt die Modellliste aus dem SDK, bei Codex aus `model/list` des lokalen App Servers. Codex hat keine fest eingetragene Composer-Voreinstellung. OpenAI-kompatible Endpunkte laden ihre Liste über `GET /models`; dort lassen sich Modell-IDs auch direkt eingeben. Ein Anbieterwechsel setzt die bisherigen Modell-IDs zurück.
+Beide Rollen verwenden den ausgewählten **Inference-Anbieter** und dürfen dasselbe Modell verwenden. Bei Cursor stammt die Modellliste aus dem SDK, bei Codex aus `model/list` des lokalen App Servers. Codex hat keine fest eingetragene Composer-Voreinstellung. Anthropic Claude bietet Claude Opus 5.5 (Voreinstellung), Sonnet 5.5, Haiku 5.5 und Fable 5.2 an. OpenAI-kompatible Endpunkte laden ihre Liste über `GET /models`. Bei beiden lassen sich Modell-IDs auch direkt eingeben. Ein Anbieterwechsel setzt die bisherigen Modell-IDs zurück.
 
 Die Auswahl **Aus Cursor-Läufen** bleibt eine Cursor-Historie. Sie kann auch einen Trainingsauftrag für andere Anbieter liefern, listet aber keine Codex- oder API-Läufe auf. Einrichtung und Anmeldung beschreibt [Installation](/docs/installation/).
 
 ### Anbieter und API-Endpunkt
 
-Cursor ist voreingestellt. Zusätzlich stehen Codex App Server, OpenAI, OpenRouter, Ollama, MLX, LM Studio und ein frei konfigurierbarer OpenAI-kompatibler Endpunkt zur Auswahl. Codex verwendet die lokale CLI-Anmeldung und benötigt hier keine API-Basis-URL. Für die OpenAI-kompatiblen Anbieter enthält **API-Basis-URL** das API-Präfix wie `/v1`, ohne `/chat/completions`. Die Vorgaben sind:
+Cursor ist voreingestellt. Zusätzlich stehen OpenAI, Anthropic Claude, OpenRouter, Ollama, MLX, LM Studio und ein frei konfigurierbarer OpenAI-kompatibler Endpunkt zur Auswahl. OpenAI erscheint einmal; **Anmeldung bei OpenAI** wählt zwischen dem ChatGPT-Abo über den Codex App Server und dem API-Schlüssel. Codex verwendet die lokale CLI-Anmeldung und benötigt hier keine API-Basis-URL. Gespeicherte Einstellungen älterer Versionen mit Codex oder OpenAI landen auf der passenden Wahl. Anthropic Claude braucht ebenfalls keine Basis-URL, nur die Schlüsselvariable. Für die OpenAI-kompatiblen Anbieter enthält **API-Basis-URL** das API-Präfix wie `/v1`, ohne `/chat/completions`. Die Vorgaben sind:
 
 - OpenAI: `https://api.openai.com/v1`
 - OpenRouter: `https://openrouter.ai/api/v1`
@@ -68,9 +69,9 @@ Cursor ist voreingestellt. Zusätzlich stehen Codex App Server, OpenAI, OpenRout
 - LM Studio: `http://localhost:1234/v1`
 - OpenAI-kompatibel: `http://localhost:8000/v1`, frei anpassbar
 
-**Umgebungsvariable für API-Schlüssel** enthält den Namen der Variable, deren Wert der App-Prozess beim Start erbt. Für OpenAI ist `OPENAI_API_KEY` voreingestellt, für OpenRouter `OPENROUTER_API_KEY`. Lokale Server ohne Anmeldung lassen dieses Feld leer. Der Name besteht aus Großbuchstaben, Ziffern und Unterstrichen und endet auf `_KEY`, `_API_KEY`, `_TOKEN` oder `_SECRET`; so kann die Einstellung keine fremde Variable wie `PATH` auslesen. Die App speichert nur den Variablennamen, keinen Schlüsselwert. Siehe [Installation](/docs/installation/).
+**Umgebungsvariable für API-Schlüssel** enthält den Namen der Variable, deren Wert der App-Prozess beim Start erbt. Für OpenAI ist `OPENAI_API_KEY` voreingestellt, für Anthropic Claude `ANTHROPIC_API_KEY` (ein leeres Feld steht dort ebenfalls dafür), für OpenRouter `OPENROUTER_API_KEY`. Lokale Server ohne Anmeldung lassen dieses Feld leer. Der Name besteht aus Großbuchstaben, Ziffern und Unterstrichen und endet auf `_KEY`, `_API_KEY`, `_TOKEN` oder `_SECRET`; so kann die Einstellung keine fremde Variable wie `PATH` auslesen. Die App speichert nur den Variablennamen, keinen Schlüsselwert. Siehe [Installation](/docs/installation/).
 
-Der Anbieter gilt auch für **Mit Modell füllen** und die Erstellung von Prüfskripten. OpenAI-kompatible Anbieter benötigen keine Cursor- oder Codex-Anmeldung. Für Projektanalyse und Training müssen Modell und Endpunkt Tool Calling unterstützen. Diese Anbindung verwendet Chat Completions; Aktivität erscheint nach jeder abgeschlossenen Modellrunde. Cursor und Codex liefern ihre Aktivität als Stream.
+Der Anbieter gilt auch für **Mit Modell füllen** und die Erstellung von Prüfskripten. OpenAI-kompatible Anbieter und Anthropic Claude benötigen keine Cursor- oder Codex-Anmeldung. Anthropic Claude läuft nur mit API-Schlüssel und wird pro Token abgerechnet, eine Anmeldung mit Claude-Abo bietet die App nicht an; siehe [Installation](/docs/installation/#mit-anthropic-claude-verbinden). Für Projektanalyse und Training müssen Modell und Endpunkt Tool Calling unterstützen. Diese Anbindung verwendet Chat Completions; Aktivität erscheint nach jeder abgeschlossenen Modellrunde. Cursor und Codex liefern ihre Aktivität als Stream, Anthropic Claude nach jeder Modellantwort.
 
 ## Umfang des Trainings
 

@@ -6,6 +6,8 @@ Alle nennenswerten Änderungen an Skill Trainer stehen in dieser Datei. Das Form
 
 ### Hinzugefügt
 
+- Anbieter **Anthropic Claude** über das Claude Agent SDK, nur mit API-Schlüssel (`ANTHROPIC_API_KEY`, Variablenname anpassbar). Eine Anmeldung mit Claude-Abo gibt es nicht, weil Anthropic sie Drittanbieter-Apps nicht erlaubt; die App erzwingt die Anmeldung per Schlüssel und bricht andernfalls ab. Im leeren Gate erhält Claude nur die eingeschränkten Dateiwerkzeuge der App.
+- Die installierte App übernimmt unter macOS und Linux beim Start die Umgebung der Login-Shell (`PATH` und fehlende Variablen wie API-Schlüssel), auch wenn sie aus Finder, Dock oder einem Desktop-Menü gestartet wird.
 - Installer für macOS (dmg und zip, Apple Silicon und Intel), Linux (AppImage) und Windows (NSIS) über electron-builder, dazu `npm run pack` und `npm run dist`.
 - Release-Workflow: Ein Tag `vX.Y.Z` baut alle Installer und legt einen Entwurf für ein GitHub Release an. Signatur und Notarisierung laufen, sobald die Zugangsdaten als Repository-Secrets hinterlegt sind.
 - CI für Lint, Typecheck, Tests und Build auf Ubuntu und macOS, ESLint mit typescript-eslint und React-Hooks-Regeln, MIT-Lizenz.
@@ -13,6 +15,8 @@ Alle nennenswerten Änderungen an Skill Trainer stehen in dieser Datei. Das Form
 
 ### Geändert
 
+- OpenAI erscheint in der Anbieterwahl einmal, mit der Wahl zwischen ChatGPT-Abo (Codex App Server) und API-Schlüssel. Gespeicherte Einstellungen laden unverändert.
+- Der Packaging-Schritt prüft auch das Claude-Code-Programm des Claude Agent SDK für Zielplattform und Architektur.
 - Electron, electron-vite, Vite und Vitest aktualisiert; eine gemeinsame Node.js-Version für App, Dokumentation und CI.
 - Das Gate vergleicht gepaart und lexikografisch: Kandidat und frisch neu gemessene bisherige Fassung laufen beide; zuerst zählen erfolgreiche Prüfungen, erst bei Gleichstand weniger Werkzeugaufrufe.
 - Training stoppt vor dem Fine-Tuning, wenn schon eine frische Projektkopie die Prüfung besteht.

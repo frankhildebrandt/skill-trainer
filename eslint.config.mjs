@@ -10,7 +10,7 @@ import tseslint from "typescript-eslint";
  * Codex JSON-RPC payloads and test doubles stay `any` until the protocol is typed.
  */
 export default defineConfig([
-  globalIgnores(["out/", "dist/", "docs/", ".tmp-tests/"]),
+  globalIgnores(["out/", "dist/", "release/", "docs/", ".tmp-tests/"]),
   js.configs.recommended,
   tseslint.configs.recommended,
   {

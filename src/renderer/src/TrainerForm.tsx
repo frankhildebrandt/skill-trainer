@@ -1,4 +1,5 @@
-import { PROVIDER_KINDS, describeProvider, restoreProvider, type ProviderKind } from "@shared/provider";
+import { describeProvider, restoreProvider, type ProviderKind } from "@shared/provider";
+import { entryOf, providerEntries, type ProviderEntry } from "@shared/provider-menu";
 import { useId, useRef } from "react";
 import { matchesSkill } from "@shared/project-skill";
 import type { ModelOption, ProjectSkill, FormState } from "@shared/types";
@@ -6,7 +7,7 @@ import { BudgetFields } from "./BudgetFields";
 import { NumberField } from "./NumberField";
 import { useI18n } from "./i18n";
 import { useEndpointModels } from "./useEndpointModels";
-import type { Translate } from "@shared/i18n";
+import type { Translate, TranslationKey } from "@shared/i18n";
 
 /** The settings form of a training tab: provider, workflow, skill, task, verification, models and budgets. */
 export function TrainerForm({
@@ -45,6 +46,7 @@ export function TrainerForm({
   const { t } = useI18n();
   const provider = restoreProvider(form.provider);
   const descriptor = describeProvider(provider.kind);
+  const entry = entryOf(provider.kind);
   const apiKeyAuth = descriptor.auth === "apiKeyEnv";
   const endpoint = useEndpointModels(provider.kind, provider.baseUrl, provider.apiKeyEnv);
   const models = apiKeyAuth ? endpoint.models : builtinModels;
@@ -68,18 +70,24 @@ export function TrainerForm({
     <>
       <label>
         {t("form.provider")}
-        <select value={provider.kind} disabled={locked} onChange={(event) => onProviderChange(event.target.value as ProviderKind)}>
-          {PROVIDER_KINDS.map((kind) => <option key={kind} value={kind}>{providerName(kind, t)}</option>)}
+        <select value={entry.id} disabled={locked} onChange={(event) => onProviderChange(selectedEntry(event.target.value).kinds[0])}>
+          {PROVIDER_ENTRIES.map((item) => <option key={item.id} value={item.id}>{entryName(item, t)}</option>)}
         </select>
-        {descriptor.setupHintKey ? <small>{t(descriptor.setupHintKey)}</small> : null}
-        {!apiKeyAuth && modelError ? <small role="status">{modelError}</small> : null}
+        {entry.choiceKey ? null : <ProviderNotes hintKey={descriptor.setupHintKey} error={apiKeyAuth ? "" : modelError ?? ""} />}
       </label>
+      {entry.choiceKey ? <label>
+        {t(entry.choiceKey)}
+        <select value={provider.kind} disabled={locked} onChange={(event) => onProviderChange(event.target.value as ProviderKind)}>
+          {entry.kinds.map((kind) => <option key={kind} value={kind}>{choiceName(kind, t)}</option>)}
+        </select>
+        <ProviderNotes hintKey={descriptor.setupHintKey} error={apiKeyAuth ? "" : modelError ?? ""} />
+      </label> : null}
       {apiKeyAuth ? <>
         {descriptor.needsBaseUrl ? <label>{t("provider.url")}
           <input type="url" required value={provider.baseUrl} disabled={locked} onChange={(event) => onChange({ ...form, provider: { ...provider, baseUrl: event.target.value } })} />
         </label> : null}
         <label>{t("provider.keyEnv")}
-          <input value={provider.apiKeyEnv} disabled={locked} placeholder="OPENAI_API_KEY" onChange={(event) => onChange({ ...form, provider: { ...provider, apiKeyEnv: event.target.value } })} />
+          <input value={provider.apiKeyEnv} disabled={locked} placeholder={descriptor.apiKeyEnv || "OPENAI_API_KEY"} onChange={(event) => onChange({ ...form, provider: { ...provider, apiKeyEnv: event.target.value } })} />
           <small>{t("provider.keyHint")}</small>
         </label>
         <small>{t("provider.modelHint")}</small>
@@ -360,8 +368,29 @@ function ModelField({ label, models, value, disabled, onChange, custom }: {
   );
 }
 
-/** The select label of a provider: a localized name for generic entries, else the product name. */
-function providerName(kind: ProviderKind, t: Translate): string {
-  const descriptor = describeProvider(kind);
-  return descriptor.labelKey ? t(descriptor.labelKey) : descriptor.label;
+const PROVIDER_ENTRIES = providerEntries();
+
+/** The provider select entry with this option value. */
+function selectedEntry(id: string): ProviderEntry {
+  return PROVIDER_ENTRIES.find((item) => item.id === id) ?? PROVIDER_ENTRIES[0];
+}
+
+/** The select label of an entry: a localized name for generic entries, else the product name. */
+function entryName(entry: ProviderEntry, t: Translate): string {
+  return entry.labelKey ? t(entry.labelKey) : entry.label;
+}
+
+/** The sign-in option label of a provider inside a vendor entry. */
+function choiceName(kind: ProviderKind, t: Translate): string {
+  const { choiceKey, label } = describeProvider(kind);
+  return choiceKey ? t(choiceKey) : label;
+}
+
+/** The provider's setup note and a catalog error, shown under the provider choice. */
+function ProviderNotes({ hintKey, error }: { hintKey?: TranslationKey; error: string }) {
+  const { t } = useI18n();
+  return <>
+    {hintKey ? <small>{t(hintKey)}</small> : null}
+    {error ? <small role="status">{error}</small> : null}
+  </>;
 }
