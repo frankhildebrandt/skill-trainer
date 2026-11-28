@@ -8,8 +8,8 @@ directories:
   output: release
   buildResources: build
 
-# electron-vite bundles the app into out/. The production node_modules (@cursor/sdk and its
-# platform package) are added by electron-builder itself. The window and dock icon are read
+# electron-vite bundles the app into out/. The production node_modules (@cursor/sdk,
+# @anthropic-ai/claude-agent-sdk and their platform packages) are added by electron-builder itself. The window and dock icon are read
 # from resources/icon.png next to the app at runtime.
 files:
   - out/**
@@ -19,12 +19,14 @@ files:
 # No asar archive: @cursor/sdk locates rg, its sandbox helper and tree-sitter by walking up
 # from its own __filename and spawns them from there. Inside app.asar that path cannot be
 # executed, and the SDK has no app.asar.unpacked fallback, so asarUnpack alone is not enough.
+# The Claude Agent SDK likewise spawns the Claude Code binary from its platform package.
 asar: false
 
-# No dependency compiles native code; the Cursor SDK ships prebuilt binaries per platform.
+# No dependency compiles native code; both agent SDKs ship prebuilt binaries per platform.
 npmRebuild: false
 
-# Fails the build when @cursor/sdk-<platform>-<arch> is missing, e.g. an x64 build on arm64.
+# Fails the build when @cursor/sdk-<platform>-<arch> or @anthropic-ai/claude-agent-sdk-<platform>-<arch>
+# is missing, e.g. an x64 build on arm64.
 beforePack: build/platform-package.mjs
 
 icon: resources/icon.png
