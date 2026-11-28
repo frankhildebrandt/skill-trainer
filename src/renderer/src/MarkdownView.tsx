@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { parseInline, parseMarkdown, type Inline } from "./markdown";
+import { parseMarkdown, type Inline } from "./markdown";
 
 export function MarkdownView({ text }: { text: string }) {
   const blocks = parseMarkdown(text);
