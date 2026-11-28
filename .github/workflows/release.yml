@@ -95,6 +95,12 @@ jobs:
           APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
         run: |
+          # electron-builder treats an empty CSC_LINK as set and resolves it to the working
+          # directory ("… not a file"), so drop every signing variable without a secret.
+          for var in CSC_LINK CSC_KEY_PASSWORD WIN_CSC_LINK WIN_CSC_KEY_PASSWORD APPLE_ID \
+            APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID APPLE_API_KEY_ID APPLE_API_ISSUER; do
+            [[ -n "${!var}" ]] || unset "$var"
+          done
           args=(--publish never)
           if [[ "$RUNNER_OS" == macOS && -z "$CSC_LINK" ]]; then
             args+=(-c.mac.identity=- -c.mac.hardenedRuntime=false)
