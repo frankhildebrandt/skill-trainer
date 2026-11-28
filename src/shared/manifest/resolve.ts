@@ -1,4 +1,4 @@
-import type { ManifestScenario, ManifestSettings, ManifestSkill, ProjectManifest } from "./schema";
+import type { ManifestScenario, ManifestSettings, ManifestSkill, ProjectManifest } from "./types";
 
 /** A scenario with the project defaults and its skill's overrides merged into one set of settings. */
 export interface ResolvedScenario extends ManifestScenario {

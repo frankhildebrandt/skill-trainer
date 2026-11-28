@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_SETTINGS } from "../settings";
 import { applyScenario, setupForm } from "./apply";
 import { resolveScenario, resolveScenarios } from "./resolve";
-import type { ProjectManifest } from "./schema";
+import type { ProjectManifest } from "./types";
 
 const manifest: ProjectManifest = {
   version: 1,

@@ -1,41 +1,34 @@
-import { z } from "zod";
-
 /** Format version of `.skill-trainer/state.json`. */
 export const STATE_VERSION = 1;
 
-const digest = z.string().regex(/^sha256:[0-9a-f]{64}$/);
-
-const scoreSchema = z.object({
+/** Passing runs, total runs and mean tool calls of the passing runs. */
+export interface RecordedScore {
   /** Runs whose check exited 0. */
-  passes: z.int().nonnegative(),
-  runs: z.int().nonnegative(),
-  /** Mean tool calls of the passing runs. */
-  toolCalls: z.number().nonnegative(),
-});
+  passes: number;
+  runs: number;
+  toolCalls: number;
+}
 
-export const recordSchema = z.object({
+/** The last measured result of one scenario. */
+export interface ScenarioRecord {
   /** ISO timestamp of the measurement. */
-  trainedAt: z.string(),
+  trainedAt: string;
   /** Digest of the skill folder this record describes. */
-  skillDigest: digest,
+  skillDigest: string;
   /** Digest of task, extra tasks and verification the skill was measured with. */
-  scenarioDigest: digest,
-  target: z.object({ provider: z.string(), model: z.string() }),
-  baseline: scoreSchema,
-  best: scoreSchema,
+  scenarioDigest: string;
+  target: { provider: string; model: string };
+  baseline: RecordedScore;
+  best: RecordedScore;
   /** Whether training changed the skill; false when no candidate beat it. */
-  improved: z.boolean(),
-});
+  improved: boolean;
+}
 
 /** Training state of a project: per skill folder, per scenario ID, the last measured result. */
-export const stateSchema = z.object({
-  version: z.literal(STATE_VERSION),
-  skills: z.record(z.string(), z.record(z.string(), recordSchema)),
-});
-
-export type ScenarioRecord = z.infer<typeof recordSchema>;
-export type RecordedScore = z.infer<typeof scoreSchema>;
-export type ProjectState = z.infer<typeof stateSchema>;
+export interface ProjectState {
+  version: 1;
+  skills: Record<string, Record<string, ScenarioRecord>>;
+}
 
 /** The state of a project that was never trained. */
 export function emptyState(): ProjectState {

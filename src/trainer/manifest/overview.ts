@@ -6,7 +6,7 @@ import { providerKindOf } from "../../shared/manifest/apply";
 import type { ProjectOverview, ScenarioOverview, SkillOverview, SkillWarning } from "../../shared/manifest/overview";
 import { resolveScenarios, type ResolvedScenario } from "../../shared/manifest/resolve";
 import { fieldsOfScenario } from "../../shared/manifest/scenario-fields";
-import type { ProjectManifest } from "../../shared/manifest/schema";
+import type { ProjectManifest } from "../../shared/manifest/types";
 import { skillPathName } from "../../shared/manifest/skill-uri";
 import { emptyState, type ProjectState } from "../../shared/manifest/state";
 import { scenarioStatus } from "../../shared/manifest/status";

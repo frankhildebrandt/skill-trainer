@@ -3,7 +3,8 @@ import path from "node:path";
 import { parseDocument } from "yaml";
 import { LocalizedError } from "../../shared/localized-error";
 import { MANIFEST_FILE } from "../../shared/manifest/paths";
-import { describeIssues, manifestSchema, type ProjectManifest } from "../../shared/manifest/schema";
+import { describeIssues, manifestSchema } from "../../shared/manifest/schema";
+import type { ProjectManifest } from "../../shared/manifest/types";
 
 const MAX_BYTES = 512 * 1024;
 

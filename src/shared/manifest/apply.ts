@@ -1,7 +1,7 @@
 import { describeProvider, restoreProvider, type ProviderConfig } from "../provider";
 import type { FormState } from "../form-state";
 import type { ResolvedScenario } from "./resolve";
-import type { ManifestProvider } from "./schema";
+import type { ManifestProvider } from "./types";
 
 /**
  * The settings panel for training one scenario of a skill. The scenario decides task,

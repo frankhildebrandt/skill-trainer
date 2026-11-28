@@ -1,6 +1,6 @@
 import { extraLines } from "../extra-lines";
 import type { VerifyMode } from "../types";
-import type { ManifestScenario } from "./schema";
+import type { ManifestScenario } from "./types";
 
 /** What a scenario asks for and how it is checked: the part of a session the state's scenario digest covers. */
 export interface ScenarioFields {

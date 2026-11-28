@@ -3,7 +3,8 @@ import path from "node:path";
 import { LocalizedError } from "../../shared/localized-error";
 import { STATE_FILE } from "../../shared/manifest/paths";
 import { describeIssues } from "../../shared/manifest/schema";
-import { emptyState, stateSchema, type ProjectState, type ScenarioRecord } from "../../shared/manifest/state";
+import { emptyState, type ProjectState, type ScenarioRecord } from "../../shared/manifest/state";
+import { stateSchema } from "../../shared/manifest/state-schema";
 import { writeProjectFile } from "./project-file";
 
 /** Absolute path of a project's training state, whether or not it exists. */

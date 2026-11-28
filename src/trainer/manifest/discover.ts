@@ -1,7 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { toRepoPath } from "../../shared/manifest/paths";
-import type { ProjectManifest } from "../../shared/manifest/schema";
+import type { ProjectManifest } from "../../shared/manifest/types";
 import { skillUri } from "../../shared/manifest/skill-uri";
 import type { ProjectSkill } from "../../shared/types";
 import { findSkills, projectRoot, skillAt } from "../project-skills";

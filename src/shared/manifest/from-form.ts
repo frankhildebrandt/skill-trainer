@@ -2,7 +2,7 @@ import { extraLines } from "../extra-lines";
 import type { FormState } from "../form-state";
 import { describeProvider, restoreProvider } from "../provider";
 import type { ScenarioFields } from "./scenario-fields";
-import type { ManifestProvider, ManifestSettings, ManifestSource } from "./schema";
+import type { ManifestProvider, ManifestSettings, ManifestSource } from "./types";
 
 /** Task, extra tasks and verification as the settings panel currently holds them. */
 export function fieldsOfForm(form: FormState): ScenarioFields {

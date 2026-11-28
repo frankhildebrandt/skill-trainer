@@ -3,6 +3,7 @@ import { PROVIDER_KINDS, type ProviderKind } from "../provider";
 import { isRepoPath } from "./paths";
 import { SCENARIO_ID } from "./scenario-id";
 import { isSkillUri, isUriPrefix } from "./skill-uri";
+import type { ProjectManifest } from "./types";
 
 /** Format version this app reads and writes. */
 export const MANIFEST_VERSION = 1;
@@ -90,12 +91,11 @@ export const manifestSchema = z.strictObject({
   skills: z.record(repoPath, skillSchema).optional().describe("Per skill folder, relative to the project root."),
 });
 
-export type ProjectManifest = z.infer<typeof manifestSchema>;
-export type ManifestSource = z.infer<typeof sourceSchema>;
-export type ManifestSkill = z.infer<typeof skillSchema>;
-export type ManifestScenario = z.infer<typeof scenarioSchema>;
-export type ManifestSettings = NonNullable<ProjectManifest["defaults"]>;
-export type ManifestProvider = z.infer<typeof provider>;
+/** True only when both types are assignable to each other. */
+type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
+
+/** Compile-time proof that the schema accepts exactly the hand-written manifest types. */
+export const SCHEMA_MATCHES_TYPES: Same<z.infer<typeof manifestSchema>, ProjectManifest> = true;
 
 /** The first few schema violations as `path: message`, for a one-line error. */
 export function describeIssues(error: z.ZodError, limit = 4): string {

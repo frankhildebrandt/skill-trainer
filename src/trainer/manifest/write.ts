@@ -1,7 +1,8 @@
 import { Document, isSeq, parseDocument, type YAMLMap } from "yaml";
 import { LocalizedError } from "../../shared/localized-error";
 import { MANIFEST_FILE } from "../../shared/manifest/paths";
-import { describeIssues, manifestSchema, MANIFEST_VERSION, type ManifestScenario, type ManifestSettings, type ManifestSource } from "../../shared/manifest/schema";
+import { describeIssues, manifestSchema, MANIFEST_VERSION } from "../../shared/manifest/schema";
+import type { ManifestScenario, ManifestSettings, ManifestSource } from "../../shared/manifest/types";
 import { readManifestText } from "./load";
 import { writeProjectFile } from "./project-file";
 
