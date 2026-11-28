@@ -2,7 +2,7 @@
   "name": "skill-trainer",
   "version": "0.1.0",
   "private": true,
-  "description": "Train a Cursor agent skill against a folder and a task. Edits stick only when a fresh held-out run scores higher.",
+  "description": "Train an agent skill (SKILL.md) against a real project, task and test. The model stays fixed; edits stick only when they win a fresh, paired gate.",
   "license": "MIT",
   "author": "Frank Hildebrandt",
   "homepage": "https://frankhildebrandt.github.io/skill-trainer/",

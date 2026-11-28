@@ -1,0 +1,75 @@
+name: Bug report
+description: Something in Skill Trainer does not work as documented.
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please check the [troubleshooting guide](https://frankhildebrandt.github.io/skill-trainer/docs/fehlerbehebung/) first.
+        **Never paste API keys or tokens.** Redact paths or project details you do not want to share.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: App version from the release you installed, or the commit if you run from source.
+      placeholder: "0.1.0 or 38aa218"
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Operating system
+      options:
+        - macOS (Apple Silicon)
+        - macOS (Intel)
+        - Linux x64
+        - Windows x64
+    validations:
+      required: true
+  - type: dropdown
+    id: provider
+    attributes:
+      label: Inference provider
+      options:
+        - Cursor
+        - OpenAI (ChatGPT subscription via Codex)
+        - OpenAI (API key)
+        - Anthropic Claude
+        - OpenRouter
+        - Ollama, MLX or LM Studio
+        - Other OpenAI-compatible endpoint
+        - Not provider-related
+    validations:
+      required: true
+  - type: dropdown
+    id: workflow
+    attributes:
+      label: Workflow
+      options:
+        - Fine-tuning
+        - Pretraining
+        - Create Skill
+        - Not workflow-related
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Choose project …
+        2. Set the test command to …
+        3. Click Start …
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error message or log excerpt
+      description: The message from the run history or the agent pane, if any.
+      render: text
