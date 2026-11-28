@@ -15,6 +15,14 @@ describe("provider descriptors", () => {
     expect(describeProvider("openrouter").apiKeyEnv).toBe("OPENROUTER_API_KEY");
   });
 
+  it("describes Anthropic Claude as an API-key provider without base URL or sign-in", () => {
+    expect(describeProvider("anthropic")).toEqual({
+      label: "Anthropic Claude", auth: "apiKeyEnv", needsBaseUrl: false, baseUrl: "", apiKeyEnv: "ANTHROPIC_API_KEY",
+      setupHintKey: "form.anthropicSetup", defaultModel: { id: "claude-opus-5-5", label: "Claude Opus 5.5" },
+    });
+    expect(restoreProvider({ kind: "anthropic" })).toEqual({ kind: "anthropic", baseUrl: "", apiKeyEnv: "ANTHROPIC_API_KEY" });
+  });
+
   it("offers a fallback model only where the catalog always has one", () => {
     expect(describeProvider("cursor").defaultModel).toEqual({ id: "composer-2.5", label: "Composer 2.5" });
     expect(describeProvider("codex").defaultModel).toBeUndefined();

@@ -3,6 +3,7 @@ import type { Translations } from "./types";
 const de = {
   "form.provider": "Inference-Anbieter",
   "form.codexSetup": "Benötigt die Codex CLI. Mit „Anmelden“ verbinden oder zuvor codex login ausführen.",
+  "form.anthropicSetup": "Nur mit API-Schlüssel aus der Claude Console, abgerechnet pro Token. Eine Anmeldung mit einem Claude-Abo bietet Anthropic für Drittanbieter-Apps nicht an.",
   "form.fromSkill": "Aus dem Skill",
   "form.analyzing": "Analysiert…",
   "form.fillWithModel": "Mit Modell füllen",
@@ -82,6 +83,7 @@ export const formMessages = {
   en: {
   "form.provider": "Inference provider",
   "form.codexSetup": "Requires the Codex CLI. Connect with “Sign in” or run codex login first.",
+  "form.anthropicSetup": "API key from the Claude Console only, billed per token. Anthropic does not allow third-party apps to offer sign-in with a Claude subscription.",
     "form.fromSkill": "From the skill",
     "form.analyzing": "Analyzing…",
     "form.fillWithModel": "Fill using model",
@@ -158,6 +160,7 @@ export const formMessages = {
   fr: {
   "form.provider": "Fournisseur d’inférence",
   "form.codexSetup": "Nécessite Codex CLI. Connectez-vous avec « Se connecter » ou exécutez d’abord codex login.",
+  "form.anthropicSetup": "Uniquement avec une clé API de la Claude Console, facturée au token. Anthropic n’autorise pas les applications tierces à proposer la connexion avec un abonnement Claude.",
     "form.fromSkill": "À partir de la compétence",
     "form.analyzing": "Analyse en cours…",
     "form.fillWithModel": "Remplir avec le modèle",
@@ -234,6 +237,7 @@ export const formMessages = {
   it: {
   "form.provider": "Provider di inferenza",
   "form.codexSetup": "Richiede Codex CLI. Collegati con «Accedi» oppure esegui prima codex login.",
+  "form.anthropicSetup": "Solo con una chiave API della Claude Console, fatturata per token. Anthropic non consente alle app di terze parti di offrire l’accesso con un abbonamento Claude.",
     "form.fromSkill": "Dalla skill",
     "form.analyzing": "Analisi in corso…",
     "form.fillWithModel": "Compila con il modello",
@@ -310,6 +314,7 @@ export const formMessages = {
   es: {
   "form.provider": "Proveedor de inferencia",
   "form.codexSetup": "Requiere Codex CLI. Conecta con «Iniciar sesión» o ejecuta antes codex login.",
+  "form.anthropicSetup": "Solo con una clave API de la Claude Console, facturada por token. Anthropic no permite que las aplicaciones de terceros ofrezcan el inicio de sesión con una suscripción de Claude.",
     "form.fromSkill": "Desde la habilidad",
     "form.analyzing": "Analizando…",
     "form.fillWithModel": "Rellenar con el modelo",
@@ -386,6 +391,7 @@ export const formMessages = {
   nl: {
   "form.provider": "Inferentieprovider",
   "form.codexSetup": "Vereist Codex CLI. Verbind via ‘Aanmelden’ of voer eerst codex login uit.",
+  "form.anthropicSetup": "Alleen met een API-sleutel uit de Claude Console, afgerekend per token. Anthropic staat apps van derden niet toe om inloggen met een Claude-abonnement aan te bieden.",
     "form.fromSkill": "Uit de skill",
     "form.analyzing": "Analyseren…",
     "form.fillWithModel": "Invullen met model",

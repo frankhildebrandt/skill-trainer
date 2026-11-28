@@ -1,4 +1,5 @@
 import { restoreProvider, type ProviderConfig, type ProviderKind } from "../../shared/provider";
+import { anthropicProvider } from "./anthropic";
 import { codexProvider } from "./codex";
 import { compatibleProvider } from "./compatible";
 import { cursorProvider } from "./cursor";
@@ -18,6 +19,7 @@ const REGISTRY: Record<ProviderKind, (config: ProviderConfig) => InferenceProvid
   cursor: () => cursorProvider,
   codex: () => codexProvider,
   openai: compatibleProvider,
+  anthropic: anthropicProvider,
   openrouter: compatibleProvider,
   ollama: compatibleProvider,
   mlx: compatibleProvider,

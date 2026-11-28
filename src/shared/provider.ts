@@ -29,12 +29,19 @@ export interface ProviderDescriptor {
 /** Cursor model that is always offered, even when the catalog cannot be loaded. */
 export const CURSOR_DEFAULT_MODEL = { id: "composer-2.5", label: "Composer 2.5" } as const;
 
+/** Claude model that is always offered; the Anthropic catalog is a short static list. */
+export const CLAUDE_DEFAULT_MODEL = { id: "claude-opus-5-5", label: "Claude Opus 5.5" } as const;
+
 const ENDPOINT = { auth: "apiKeyEnv", needsBaseUrl: true } as const;
 
 export const PROVIDERS = {
   cursor: { label: "Cursor", auth: "signIn", needsBaseUrl: false, baseUrl: "", apiKeyEnv: "", defaultModel: CURSOR_DEFAULT_MODEL },
   codex: { label: "Codex App Server", auth: "signIn", needsBaseUrl: false, baseUrl: "", apiKeyEnv: "", setupHintKey: "form.codexSetup" },
   openai: { label: "OpenAI", ...ENDPOINT, baseUrl: "https://api.openai.com/v1", apiKeyEnv: "OPENAI_API_KEY" },
+  anthropic: {
+    label: "Anthropic Claude", auth: "apiKeyEnv", needsBaseUrl: false, baseUrl: "", apiKeyEnv: "ANTHROPIC_API_KEY",
+    setupHintKey: "form.anthropicSetup", defaultModel: CLAUDE_DEFAULT_MODEL,
+  },
   openrouter: { label: "OpenRouter", ...ENDPOINT, baseUrl: "https://openrouter.ai/api/v1", apiKeyEnv: "OPENROUTER_API_KEY" },
   ollama: { label: "Ollama", ...ENDPOINT, baseUrl: "http://localhost:11434/v1", apiKeyEnv: "" },
   mlx: { label: "MLX", ...ENDPOINT, baseUrl: "http://localhost:8080/v1", apiKeyEnv: "" },
