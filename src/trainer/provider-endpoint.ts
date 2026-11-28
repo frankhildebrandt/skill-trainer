@@ -1,6 +1,6 @@
 import { LocalizedError } from "../shared/localized-error";
 
-const KEY_ENV_NAME = /^[A-Z_][A-Z0-9_]*$/;
+const KEY_ENV_NAME = /^[A-Z][A-Z0-9_]*_(?:KEY|TOKEN|SECRET)$/;
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 /**
@@ -21,7 +21,11 @@ export function checkedBaseUrl(raw: string): URL {
   return url;
 }
 
-/** Returns the trimmed key variable name, or undefined when none is set; malformed names are refused. */
+/**
+ * Returns the trimmed key variable name, or undefined when none is set. Only key-like names
+ * (uppercase, ending in _KEY, _API_KEY, _TOKEN or _SECRET) are accepted, so a setting can never
+ * make the app read and send an unrelated variable such as PATH or HOME.
+ */
 export function checkedKeyEnv(raw: string | undefined): string | undefined {
   const name = raw?.trim();
   if (!name) return undefined;

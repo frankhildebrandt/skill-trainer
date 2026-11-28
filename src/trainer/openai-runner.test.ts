@@ -45,16 +45,16 @@ describe("compatible endpoints", () => {
     }
   });
   it("rejects malformed key variable names before reading the environment", async () => {
-    for (const apiKeyEnv of ["path", "MY-KEY", "1KEY", "KEY NAME"]) {
+    for (const apiKeyEnv of ["path", "PATH", "MY-KEY", "1KEY", "KEY NAME"]) {
       await expect(listCompatibleModels({ ...provider, apiKeyEnv })).rejects.toThrow(/Ungültiger Name/);
     }
     expect(fetchMock).not.toHaveBeenCalled();
   });
   it("keeps the configured key variable out of child processes", async () => {
-    vi.stubEnv("LOCAL_LLM", "test-secret");
+    vi.stubEnv("LOCAL_LLM_KEY", "test-secret");
     fetchMock.mockResolvedValue({ ok: true, json: async () => ({ data: [] }) });
-    await listCompatibleModels({ ...provider, apiKeyEnv: "LOCAL_LLM" });
-    expect(childEnv()).not.toHaveProperty("LOCAL_LLM");
+    await listCompatibleModels({ ...provider, apiKeyEnv: "LOCAL_LLM_KEY" });
+    expect(childEnv()).not.toHaveProperty("LOCAL_LLM_KEY");
   });
   it("loads model IDs and names using the configured key without sending it in the URL", async () => {
     vi.stubEnv("TEST_MODEL_KEY", "test-secret");
