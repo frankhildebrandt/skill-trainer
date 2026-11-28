@@ -13,9 +13,13 @@ Alle nennenswerten Änderungen an Skill Trainer stehen in dieser Datei. Das Form
 - CI für Lint, Typecheck, Tests und Build auf Ubuntu und macOS, ESLint mit typescript-eslint und React-Hooks-Regeln, MIT-Lizenz.
 - `CONTRIBUTING.md` mit Entwicklungsablauf und Release-Schritten.
 - Issue-Vorlagen für Fehler und Wünsche, eine Pull-Request-Vorlage und Repository-Labels für Anbieter, Bereiche und Plattformen.
+- Doku-Seite **Anbieter & Abrechnung**: welcher Anbieter mit Abo und welcher pro Token läuft, warum Claude nur mit API-Schlüssel geht und wie die App das erzwingt.
+- **Glossar** der Begriffe aus Formular und Bericht in der Dokumentation.
+- Fragezeichen mit Tooltip an den erklärungsbedürftigen Formularfeldern; ein Klick öffnet den passenden Glossar-Eintrag.
 
 ### Geändert
 
+- Der Hinweis beim Anbieter Anthropic Claude erklärt ausführlicher, warum kein Claude-Abo möglich ist, und verlinkt die Dokumentation.
 - Das README ist jetzt ein kompakter englischer Einstieg mit Badges; die Details stehen in der Dokumentation. Diese beschreibt zusätzlich Oberflächensprachen, Wiederholungen bei OpenAI-kompatiblen Endpunkten und den Bezug zu SkillOpt.
 - Die Produktseite nennt alle Anbieter, das gepaarte Gate und die Installer und liest ihre Versionsangabe aus `package.json`.
 - OpenAI erscheint in der Anbieterwahl einmal, mit der Wahl zwischen ChatGPT-Abo (Codex App Server) und API-Schlüssel. Gespeicherte Einstellungen laden unverändert.

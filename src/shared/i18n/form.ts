@@ -3,7 +3,7 @@ import type { Translations } from "./types";
 const de = {
   "form.provider": "Inference-Anbieter",
   "form.codexSetup": "Benötigt die Codex CLI. Mit „Anmelden“ verbinden oder zuvor codex login ausführen.",
-  "form.anthropicSetup": "Nur mit API-Schlüssel aus der Claude Console, abgerechnet pro Token. Eine Anmeldung mit einem Claude-Abo bietet Anthropic für Drittanbieter-Apps nicht an.",
+  "form.anthropicSetup": "Anthropic erlaubt Drittanbieter-Apps ohne vorherige Genehmigung nicht, die claude.ai-Anmeldung oder Abo-Kontingente (Pro, Max) anzubieten. Das gilt auch für Apps auf Basis des Claude Agent SDK. Skill Trainer nutzt Claude deshalb nur mit einem API-Schlüssel aus der Claude Console, abgerechnet pro Token. Die App erzwingt das technisch, auch wenn du in Claude Code mit einem Abo angemeldet bist.",
   "form.fromSkill": "Aus dem Skill",
   "form.analyzing": "Analysiert…",
   "form.fillWithModel": "Mit Modell füllen",
@@ -83,7 +83,7 @@ export const formMessages = {
   en: {
   "form.provider": "Inference provider",
   "form.codexSetup": "Requires the Codex CLI. Connect with “Sign in” or run codex login first.",
-  "form.anthropicSetup": "API key from the Claude Console only, billed per token. Anthropic does not allow third-party apps to offer sign-in with a Claude subscription.",
+  "form.anthropicSetup": "Without prior approval, Anthropic does not allow third-party apps to offer claude.ai login or subscription limits (Pro, Max). This also applies to apps built on the Claude Agent SDK. Skill Trainer therefore uses Claude only with an API key from the Claude Console, billed per token. The app enforces this technically, even if you are signed in to Claude Code with a subscription.",
     "form.fromSkill": "From the skill",
     "form.analyzing": "Analyzing…",
     "form.fillWithModel": "Fill using model",
@@ -160,7 +160,7 @@ export const formMessages = {
   fr: {
   "form.provider": "Fournisseur d’inférence",
   "form.codexSetup": "Nécessite Codex CLI. Connectez-vous avec « Se connecter » ou exécutez d’abord codex login.",
-  "form.anthropicSetup": "Uniquement avec une clé API de la Claude Console, facturée au token. Anthropic n’autorise pas les applications tierces à proposer la connexion avec un abonnement Claude.",
+  "form.anthropicSetup": "Sans autorisation préalable, Anthropic n’autorise pas les applications tierces à proposer la connexion claude.ai ou les quotas d’abonnement (Pro, Max). Cela vaut aussi pour les applications basées sur le Claude Agent SDK. Skill Trainer utilise donc Claude uniquement avec une clé API de la Claude Console, facturée au token. L’application l’impose techniquement, même si vous êtes connecté à Claude Code avec un abonnement.",
     "form.fromSkill": "À partir de la compétence",
     "form.analyzing": "Analyse en cours…",
     "form.fillWithModel": "Remplir avec le modèle",
@@ -237,7 +237,7 @@ export const formMessages = {
   it: {
   "form.provider": "Provider di inferenza",
   "form.codexSetup": "Richiede Codex CLI. Collegati con «Accedi» oppure esegui prima codex login.",
-  "form.anthropicSetup": "Solo con una chiave API della Claude Console, fatturata per token. Anthropic non consente alle app di terze parti di offrire l’accesso con un abbonamento Claude.",
+  "form.anthropicSetup": "Senza approvazione preventiva, Anthropic non consente alle app di terze parti di offrire l’accesso claude.ai o i limiti di un abbonamento (Pro, Max). Vale anche per le app basate sul Claude Agent SDK. Skill Trainer usa quindi Claude solo con una chiave API della Claude Console, fatturata per token. L’app lo impone tecnicamente, anche se hai effettuato l’accesso a Claude Code con un abbonamento.",
     "form.fromSkill": "Dalla skill",
     "form.analyzing": "Analisi in corso…",
     "form.fillWithModel": "Compila con il modello",
@@ -314,7 +314,7 @@ export const formMessages = {
   es: {
   "form.provider": "Proveedor de inferencia",
   "form.codexSetup": "Requiere Codex CLI. Conecta con «Iniciar sesión» o ejecuta antes codex login.",
-  "form.anthropicSetup": "Solo con una clave API de la Claude Console, facturada por token. Anthropic no permite que las aplicaciones de terceros ofrezcan el inicio de sesión con una suscripción de Claude.",
+  "form.anthropicSetup": "Sin aprobación previa, Anthropic no permite que las aplicaciones de terceros ofrezcan el inicio de sesión de claude.ai ni los límites de una suscripción (Pro, Max). Esto también se aplica a las aplicaciones basadas en el Claude Agent SDK. Por eso Skill Trainer usa Claude solo con una clave API de la Claude Console, facturada por token. La app lo impone técnicamente, aunque hayas iniciado sesión en Claude Code con una suscripción.",
     "form.fromSkill": "Desde la habilidad",
     "form.analyzing": "Analizando…",
     "form.fillWithModel": "Rellenar con el modelo",
@@ -391,7 +391,7 @@ export const formMessages = {
   nl: {
   "form.provider": "Inferentieprovider",
   "form.codexSetup": "Vereist Codex CLI. Verbind via ‘Aanmelden’ of voer eerst codex login uit.",
-  "form.anthropicSetup": "Alleen met een API-sleutel uit de Claude Console, afgerekend per token. Anthropic staat apps van derden niet toe om inloggen met een Claude-abonnement aan te bieden.",
+  "form.anthropicSetup": "Zonder voorafgaande toestemming staat Anthropic apps van derden niet toe om inloggen via claude.ai of abonnementslimieten (Pro, Max) aan te bieden. Dat geldt ook voor apps op basis van de Claude Agent SDK. Skill Trainer gebruikt Claude daarom alleen met een API-sleutel uit de Claude Console, afgerekend per token. De app dwingt dit technisch af, ook als je met een abonnement bij Claude Code bent ingelogd.",
     "form.fromSkill": "Uit de skill",
     "form.analyzing": "Analyseren…",
     "form.fillWithModel": "Invullen met model",

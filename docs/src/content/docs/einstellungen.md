@@ -5,7 +5,7 @@ section: Referenz
 order: 70
 ---
 
-Die Werte auf dieser Seite gelten für eine neue Konfiguration. Die App lädt beim Start gespeicherte Einstellungen; deshalb kann dein Formular davon abweichen. Während eines Trainings sind die Einstellungen dieser Sitzung gesperrt.
+Die Werte auf dieser Seite gelten für eine neue Konfiguration. Kurze Erklärungen der Begriffe stehen im [Glossar](/docs/glossar/). Die App lädt beim Start gespeicherte Einstellungen; deshalb kann dein Formular davon abweichen. Während eines Trainings sind die Einstellungen dieser Sitzung gesperrt.
 
 ![Trainingsformular und Budgets der App](/screenshots/settings.png)
 
@@ -71,7 +71,7 @@ Cursor ist voreingestellt. Zusätzlich stehen OpenAI, Anthropic Claude, OpenRout
 
 **Umgebungsvariable für API-Schlüssel** enthält den Namen der Variable, deren Wert der App-Prozess beim Start erbt. Für OpenAI ist `OPENAI_API_KEY` voreingestellt, für Anthropic Claude `ANTHROPIC_API_KEY` (ein leeres Feld steht dort ebenfalls dafür), für OpenRouter `OPENROUTER_API_KEY`. Lokale Server ohne Anmeldung lassen dieses Feld leer. Der Name besteht aus Großbuchstaben, Ziffern und Unterstrichen und endet auf `_KEY`, `_API_KEY`, `_TOKEN` oder `_SECRET`; so kann die Einstellung keine fremde Variable wie `PATH` auslesen. Die App speichert nur den Variablennamen, keinen Schlüsselwert. Siehe [Installation](/docs/installation/).
 
-Der Anbieter gilt auch für **Mit Modell füllen** und die Erstellung von Prüfskripten. OpenAI-kompatible Anbieter und Anthropic Claude benötigen keine Cursor- oder Codex-Anmeldung. Anthropic Claude läuft nur mit API-Schlüssel und wird pro Token abgerechnet, eine Anmeldung mit Claude-Abo bietet die App nicht an; siehe [Installation](/docs/installation/#mit-anthropic-claude-verbinden). Für Projektanalyse und Training müssen Modell und Endpunkt Tool Calling unterstützen. Diese Anbindung verwendet Chat Completions; Aktivität erscheint nach jeder abgeschlossenen Modellrunde. Cursor und Codex liefern ihre Aktivität als Stream, Anthropic Claude nach jeder Modellantwort.
+Der Anbieter gilt auch für **Mit Modell füllen** und die Erstellung von Prüfskripten. OpenAI-kompatible Anbieter und Anthropic Claude benötigen keine Cursor- oder Codex-Anmeldung. Anthropic Claude läuft nur mit API-Schlüssel und wird pro Token abgerechnet, eine Anmeldung mit Claude-Abo bietet die App nicht an; siehe [Anbieter & Abrechnung](/docs/anbieter-und-abrechnung/#warum-kein-claude-abo). Für Projektanalyse und Training müssen Modell und Endpunkt Tool Calling unterstützen. Diese Anbindung verwendet Chat Completions; Aktivität erscheint nach jeder abgeschlossenen Modellrunde. Cursor und Codex liefern ihre Aktivität als Stream, Anthropic Claude nach jeder Modellantwort.
 
 Bei OpenAI-kompatiblen Endpunkten wiederholt die App Ratenlimits (HTTP 429), Serverfehler (5xx) und Netzwerkfehler bis zu dreimal mit wachsender Wartezeit und beachtet `Retry-After`. Fehler wie HTTP 401, 403 oder 404 und Fehler, die nach den Wiederholungen bestehen bleiben, beenden die Sitzung mit einer Fehlermeldung.
 
