@@ -86,6 +86,21 @@ describe("executeClaudeAgent", () => {
     await expect(executeClaudeAgent(request())).rejects.toBeInstanceOf(RunFailure);
   });
 
+  it("reports the tokens and the SDK cost of the session", async () => {
+    const tokens = { inputTokens: 10, outputTokens: 4, cacheReadInputTokens: 30, cacheCreationInputTokens: 0 };
+    session([init(), result({ result: "ok", total_cost_usd: 0.02, modelUsage: { "claude-opus-5-5": tokens } })]);
+    const onUsage = vi.fn();
+    await executeClaudeAgent(request({ onUsage }));
+    expect(onUsage).toHaveBeenCalledExactlyOnceWith({ inputTokens: 40, cachedInputTokens: 30, outputTokens: 4, costUsd: 0.02 });
+  });
+
+  it("reports the usage of a run that hit a per-run limit", async () => {
+    session([init(), result({ subtype: "error_max_turns", is_error: true, errors: [], total_cost_usd: 0.5, modelUsage: {} })]);
+    const onUsage = vi.fn();
+    await expect(executeClaudeAgent(request({ onUsage }))).rejects.toBeInstanceOf(RunFailure);
+    expect(onUsage).toHaveBeenCalledWith(expect.objectContaining({ costUsd: 0.5 }));
+  });
+
   it("classifies the error result the SDK throws after", async () => {
     session([init(), result({ is_error: true, api_error_status: 401, result: "Invalid API key" })], async (index) => {
       if (index === 1) throw new Error("Claude Code returned an error result: Invalid API key");

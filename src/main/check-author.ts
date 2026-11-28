@@ -7,6 +7,7 @@ import { buildCheckAuthorPrompt } from "../trainer/prompts";
 import { providerFor } from "../trainer/providers";
 import { t } from "./locale";
 import type { Emit } from "./session-events";
+import { reportUsage } from "./session-usage";
 
 /** How the runs of a session are graded: a shell command and any checks planted before it runs. */
 export interface Grading {
@@ -27,7 +28,7 @@ export async function prepareGrading(config: NormalizedTrain, sessionDir: string
 
 /**
  * Lets the target model write the grading script in a project copy and keeps the harvested
- * checks in the session. A failed attempt keeps its copy for inspection.
+ * checks in the session. Its tokens count for the target model. A failed attempt keeps its copy for inspection.
  */
 async function authorChecks(
   config: NormalizedTrain,
@@ -47,6 +48,7 @@ async function authorChecks(
       timeoutMs: config.attemptTimeoutMs,
       settingSources: [],
       onActivity: (update) => emit({ type: "run_activity", runId: AUTHOR_RUN, update }),
+      onUsage: reportUsage(emit, AUTHOR_RUN, "target"),
     });
     if (controller.signal.aborted || trace.status === "cancelled") throw abortError("backend.cancelled");
     const files = await harvestChecks(iso.dir);

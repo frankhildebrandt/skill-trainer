@@ -1,5 +1,6 @@
 import type { ActivityUpdate } from "./run-log";
 import type { AttemptGround, LocalizedLabel, SessionSummary, StepRecord, TrainingResult, Trajectory } from "./types";
+import type { TokenUsage, UsageRole } from "./usage";
 import type { DraftWorkflow } from "./workflow";
 
 /** A numbered phase of one optimization step, such as `train:2`. */
@@ -19,6 +20,8 @@ export type TrainerEvent =
   /** Ends an agent that has no trajectory, optionally with a closing note. */
   | { type: "run_settled"; runId: string; update?: ActivityUpdate }
   | { type: "run_finished"; run: Trajectory }
+  /** Tokens of one model call or agent run; an agent can report several times, for example on a retry. */
+  | { type: "run_usage"; runId: string; role: UsageRole; usage: TokenUsage }
   | { type: "step"; step: StepRecord }
   | { type: "done"; summary: SessionSummary }
   | { type: "error"; message: string };

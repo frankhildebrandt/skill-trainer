@@ -5,6 +5,8 @@ import { abortError } from "./abort";
 import { CodexAppServer, type CodexNotification } from "./codex-client";
 import { inferenceConfig, isolatedThreadConfig, requireCodexVersion } from "./codex-config";
 import { codexFileTools } from "./codex-tools";
+import { codexUsage } from "./codex-usage";
+import type { TokenUsage } from "../shared/usage";
 import { readProjectInstructions } from "./project-instructions";
 
 interface TurnInput extends ExecuteRequest {
@@ -12,7 +14,10 @@ interface TurnInput extends ExecuteRequest {
   outputSchema?: unknown;
 }
 
-/** Runs a fresh ephemeral Codex conversation and maps its events to trainer activity. */
+/**
+ * Runs a fresh ephemeral Codex conversation and maps its events to trainer activity. The
+ * thread's last reported token usage is passed to `onUsage` when the turn ends, however it ends.
+ */
 export async function runCodexTurn(input: TurnInput): Promise<AgentTrace & { sawRead: boolean }> {
   if (input.signal.aborted) throw abortError();
   await requireCodexVersion();
@@ -25,6 +30,7 @@ export async function runCodexTurn(input: TurnInput): Promise<AgentTrace & { saw
   const activity = turnActivity(input.onActivity);
   let stop: (() => void) | undefined;
   let stopFailure: (() => void) | undefined;
+  let usage: TokenUsage | undefined;
   try {
     const config = await isolatedThreadConfig(client, input.cwd);
     const thread = await client.request<{ thread: { id: string } }>("thread/start", {
@@ -49,6 +55,7 @@ export async function runCodexTurn(input: TurnInput): Promise<AgentTrace & { saw
     const completed = new Promise<any>((resolve, reject) => {
       stop = client.subscribe((message) => {
         if (message.params?.threadId !== threadId) return;
+        if (message.method === "thread/tokenUsage/updated") usage = codexUsage(message.params) ?? usage;
         activity.receive(message);
         if (message.method === "turn/completed") resolve(message.params.turn);
       });
@@ -76,6 +83,7 @@ export async function runCodexTurn(input: TurnInput): Promise<AgentTrace & { saw
       finalText: activity.finalText(),
     };
   } finally {
+    if (usage) input.onUsage?.(usage);
     stop?.();
     stopFailure?.();
     activity.end();

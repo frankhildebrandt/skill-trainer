@@ -6,6 +6,7 @@ Alle nennenswerten Änderungen an Skill Trainer stehen in dieser Datei. Das Form
 
 ### Hinzugefügt
 
+- Verbrauchsanzeige: Jeder Anbieter meldet die Tokens pro Lauf, Anthropic und OpenRouter auch den Betrag. Der Verlauf zeigt sie pro Lauf, das Sitzungspanel live als Summe, der Bericht getrennt nach Zielmodell und Optimierer. `summary.json` speichert Summen und Läufe. Ohne Angabe des Anbieters erscheinen nur Tokens, bei Abo-Anbietern (Codex, Cursor) nie ein Betrag.
 - Anbieter **Anthropic Claude** über das Claude Agent SDK, nur mit API-Schlüssel (`ANTHROPIC_API_KEY`, Variablenname anpassbar). Eine Anmeldung mit Claude-Abo gibt es nicht, weil Anthropic sie Drittanbieter-Apps nicht erlaubt; die App erzwingt die Anmeldung per Schlüssel und bricht andernfalls ab. Im leeren Gate erhält Claude nur die eingeschränkten Dateiwerkzeuge der App.
 - Die installierte App übernimmt unter macOS und Linux beim Start die Umgebung der Login-Shell (`PATH` und fehlende Variablen wie API-Schlüssel), auch wenn sie aus Finder, Dock oder einem Desktop-Menü gestartet wird.
 - Installer für macOS (dmg und zip, Apple Silicon und Intel), Linux (AppImage) und Windows (NSIS) über electron-builder, dazu `npm run pack` und `npm run dist`.

@@ -238,6 +238,13 @@ describe("skill workflow IPC", () => {
       model: "composer-2.5",
       skill: expect.stringContaining("Read the log format first."),
     }));
+    const usage = { inputTokens: 10, cachedInputTokens: 0, outputTokens: 2 };
+    mocks.derive.mockImplementation(async (input: { onUsage: (next: typeof usage) => void }) => {
+      input.onUsage(usage);
+      input.onUsage(usage);
+      return { goal: "G", task: "T" };
+    });
+    expect(await mocks.handlers.get("skill:derive")!(null, skill, "composer-2.5")).toEqual({ goal: "G", task: "T", usage: { ...usage, inputTokens: 20, outputTokens: 4 } });
     await expect(mocks.handlers.get("skill:derive")!(null, skill, "  ")).rejects.toThrow(/Modell/);
     await expect(mocks.handlers.get("skill:derive")!(null, path.join(root, "missing"), "composer-2.5")).rejects.toThrow(/existiert nicht/);
   });
@@ -359,6 +366,36 @@ describe("Codex inference provider IPC", () => {
     expect(lastSummary().bestSkill).toBe(document);
     expect(JSON.parse(await fs.readFile(path.join(result.sessionDir, "request.json"), "utf8")).provider).toMatchObject({ kind: "codex" });
     expect(JSON.parse(await fs.readFile(path.join(mocks.userData, "settings.json"), "utf8")).provider).toMatchObject({ kind: "codex" });
+  });
+
+  it("records the usage of every agent by the role its call site gives it", async () => {
+    const tokens = (inputTokens: number) => ({ inputTokens, cachedInputTokens: 0, outputTokens: 1 });
+    mocks.codexPropose.mockImplementation(async (input) => {
+      input.onUsage(tokens(100));
+      return input.kind === "create" ? proposal() : { reasoning: "Keep it.", edits: [], files: [], slow: null };
+    });
+    mocks.codexExecute.mockImplementation(async (input) => {
+      input.onUsage(tokens(10));
+      const checks = path.join(input.cwd, ".skill-trainer/checks");
+      await fs.mkdir(checks, { recursive: true });
+      await fs.writeFile(path.join(checks, "run.sh"), "#!/bin/sh\nexit 1\n");
+      return { status: "finished", finalText: "Authored", toolCalls: 1, transcript: "", durationMs: 1 };
+    });
+    mocks.verify.mockResolvedValue({ exitCode: 1, output: "not implemented" });
+    mocks.attempt.mockImplementation(async (input) => {
+      input.onUsage(tokens(1));
+      return { runId: input.runId, phase: input.phase, ground: input.ground, taskPrompt: input.taskPrompt, summary: "done", diffStat: "", keptWorkspace: null,
+        score: { hard: 1, soft: 1, gate: 1, verifyExitCode: 0, verifyOutput: "ok", toolCalls: 1, durationMs: 1, status: "finished" } };
+    });
+    const result = await start(request({ provider: { kind: "codex" }, trainAfterDraft: true, verifyMode: "agent", task: "Implement the parser.", targetModel: "codex-model", optimizerModel: "codex-optimizer" }));
+    const usage = lastSummary().usage ?? [];
+    expect(usage.find((run) => run.runId === "testskript")).toMatchObject({ role: "target", usage: tokens(10) });
+    expect(usage.find((run) => run.runId === "baseline-1")).toMatchObject({ role: "target", usage: tokens(1) });
+    expect(usage.filter((run) => run.role === "optimizer").map((run) => run.runId)).toEqual(["optimizer-1", "optimizer-2"]);
+    expect(events.some((event) => event.type === "run_usage")).toBe(true);
+    const saved = JSON.parse(await fs.readFile(path.join(result.sessionDir, "summary.json"), "utf8"));
+    expect(saved.usage.totals.optimizer).toEqual({ inputTokens: 200, cachedInputTokens: 0, outputTokens: 2 });
+    expect(saved.usage.runs).toHaveLength(usage.length);
   });
 
   it("routes test authoring, baseline, training and optimizer calls to Codex", async () => {

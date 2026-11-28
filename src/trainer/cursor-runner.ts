@@ -1,6 +1,6 @@
 import { DEFAULT_LOCALE, defaultTranslate, translate, type Translate, type Locale } from "../shared/i18n";
 import { LocalizedError, localizedMessage } from "../shared/localized-error";
-import { Agent, JsonlLocalAgentStore, type SDKMessage } from "@cursor/sdk";
+import { Agent, JsonlLocalAgentStore, type SDKMessage, type TokenUsage as CursorTokenUsage } from "@cursor/sdk";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -14,8 +14,10 @@ import type { ProposeCall } from "./loop";
 import { buildOptimizerPrompt } from "./prompts";
 import { abortError, isAbortError } from "./abort";
 import { buildSkillFieldsPrompt, readSkillFields, type SkillFields } from "./skill-fields";
+import { cursorUsage } from "./cursor-usage";
+import type { TokenUsage } from "../shared/usage";
 
-/** Runs the target model as a local Cursor agent in the attempt or check-author folder. */
+/** Runs the target model as a local Cursor agent in the attempt or check-author folder and reports the run's tokens. */
 export async function executeAgent(input: ExecuteRequest): Promise<AgentTrace> {
   const started = Date.now();
   const agent = await Agent.create({
@@ -48,6 +50,7 @@ export async function executeAgent(input: ExecuteRequest): Promise<AgentTrace> {
 
     const result = await run.wait();
     input.signal.removeEventListener("abort", cancel);
+    forwardUsage(result.usage, input.onUsage);
 
     if (toolCalls === 0 && run.supports("conversation")) {
       try {
@@ -75,12 +78,12 @@ export async function executeAgent(input: ExecuteRequest): Promise<AgentTrace> {
 
 /** Proposes skill edits with a Cursor agent; drafts may use read-only tools on the project. */
 export async function proposeWithCursor(
-  input: ProposeCall & { model: string; cwd: string; onActivity?: (update: ActivityUpdate) => void; translate?: Translate },
+  input: ProposeCall & { model: string; cwd: string; onActivity?: (update: ActivityUpdate) => void; onUsage?: (usage: TokenUsage) => void; translate?: Translate },
 ): Promise<Proposal> {
   const t: Translate = input.translate ?? defaultTranslate;
   const prompt = buildOptimizerPrompt(input);
   const inspectDir = draftWorkspace(input);
-  const request: CompletionRequest = { model: input.model, prompt, signal: input.signal, onActivity: input.onActivity, t, check: proposalCheck(t), inspectDir };
+  const request: CompletionRequest = { model: input.model, prompt, signal: input.signal, onActivity: input.onActivity, onUsage: input.onUsage, t, check: proposalCheck(t), inspectDir };
   return extractProposal(await completeInScratch(request, (dir) => completeTextOnce(dir, input.cwd, request)));
 }
 
@@ -92,10 +95,11 @@ export async function deriveSkillFields(input: {
   signal: AbortSignal;
   locale?: Locale;
   translate?: Translate;
+  onUsage?: (usage: TokenUsage) => void;
 }): Promise<SkillFields> {
   const t: Translate = input.translate ?? ((key, values) => translate(input.locale ?? DEFAULT_LOCALE, key, values));
   const prompt = buildSkillFieldsPrompt({ skill: input.skill, files: input.files, locale: input.locale });
-  const request: CompletionRequest = { model: input.model, prompt, signal: input.signal, t, check: fieldsCheck(t) };
+  const request: CompletionRequest = { model: input.model, prompt, signal: input.signal, onUsage: input.onUsage, t, check: fieldsCheck(t) };
   return readSkillFields(await completeInScratch(request, (dir) => completeTextOnce(dir, os.tmpdir(), request)));
 }
 
@@ -140,12 +144,12 @@ async function completeTextOnce(dir: string, storeCwd: string, request: Completi
   }
 }
 
-type SdkAgent = { send: (message: string) => Promise<{ stream: () => AsyncIterable<SDKMessage>; supports: (feature: "cancel") => boolean; cancel: () => Promise<void> | void; wait: () => Promise<{ status: string; result?: string; error?: { message?: string } }> }> };
+type SdkAgent = { send: (message: string) => Promise<{ stream: () => AsyncIterable<SDKMessage>; supports: (feature: "cancel") => boolean; cancel: () => Promise<void> | void; wait: () => Promise<{ status: string; result?: string; error?: { message?: string }; usage?: CursorTokenUsage }> }> };
 
 /**
  * Sends one message and follows the stream. As soon as the streamed text is an acceptable
  * reply (after a read, when the project must be inspected), the turn is cancelled and that
- * text returned; otherwise the run's final result is used.
+ * text returned; otherwise the run's final result is used. The run's tokens are reported either way.
  */
 async function sendOnce(agent: SdkAgent, prompt: string, request: CompletionRequest): Promise<{ text: string; sawTool: boolean }> {
   const { signal, onActivity, t, check } = request;
@@ -177,12 +181,19 @@ async function sendOnce(agent: SdkAgent, prompt: string, request: CompletionRequ
   }
   const result = await run.wait();
   signal.removeEventListener("abort", cancel);
+  forwardUsage(result.usage, request.onUsage);
   if (proposal) return { text: proposal, sawTool };
   if (result.status === "cancelled") throw abortError(check.abortKey);
   if (result.status === "error") {
     throw result.error?.message ? new Error(result.error.message) : new LocalizedError(check.failureKey);
   }
   return { text: result.result ?? assistant, sawTool };
+}
+
+/** Passes a run's tokens on, when the SDK reported any. */
+function forwardUsage(usage: CursorTokenUsage | undefined, onUsage?: (usage: TokenUsage) => void): void {
+  const tokens = cursorUsage(usage);
+  if (tokens) onUsage?.(tokens);
 }
 
 /** Rethrows cancellations and stalls; any other stream error becomes a note, since the run result still follows. */

@@ -1,7 +1,7 @@
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ActivityUpdate } from "../shared/run-log";
 import { LocalizedError } from "../shared/localized-error";
 import { isAbortError } from "./abort";
@@ -91,6 +91,20 @@ describe("performAttempt", () => {
       },
     }));
     await expect(fs.stat(runDir)).rejects.toMatchObject({ code: "ENOENT" });
+  });
+
+  it("hands the usage callback to the runner", async () => {
+    const root = await directory();
+    const onUsage = vi.fn();
+    const tokens = { inputTokens: 3, cachedInputTokens: 0, outputTokens: 1 };
+    await performAttempt(await attempt(root, {
+      onUsage,
+      execute: async (input) => {
+        input.onUsage?.(tokens);
+        return trace("finished");
+      },
+    }));
+    expect(onUsage).toHaveBeenCalledWith(tokens);
   });
 
   it("keeps the agent store of a failed run for debugging", async () => {

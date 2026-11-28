@@ -47,7 +47,7 @@ button.agent-link.on {
   font-size: 0.86rem;
 }
 
-.agent-state, .agent-time {
+.agent-state, .agent-time, .agent-usage {
   flex-shrink: 0;
   color: var(--muted);
   font-size: 0.76rem;

@@ -3,6 +3,7 @@ import { DEFAULT_LOCALE, defaultTranslate, translate } from "../shared/i18n";
 import { LocalizedError } from "../shared/localized-error";
 import type { ActivityUpdate } from "../shared/run-log";
 import type { SkillFile } from "../shared/types";
+import type { TokenUsage } from "../shared/usage";
 import { abortError } from "./abort";
 import type { AgentTrace, ExecuteRequest } from "./attempt";
 import { completeInScratch, draftWorkspace, fieldsCheck, proposalCheck, type CompletionRequest } from "./completion";
@@ -22,12 +23,12 @@ export type CompletionAgent = (input: ExecuteRequest & { readOnly?: boolean; noT
 /** Proposes skill edits with the agent; drafts must read the project with read-only tools first. */
 export async function proposeWithAgent(
   agent: CompletionAgent,
-  input: ProposeCall & { model: string; onActivity?: (update: ActivityUpdate) => void; translate?: Translate },
+  input: ProposeCall & { model: string; onActivity?: (update: ActivityUpdate) => void; onUsage?: (usage: TokenUsage) => void; translate?: Translate },
 ): Promise<Proposal> {
   const t = input.translate ?? defaultTranslate;
   const prompt = buildOptimizerPrompt(input);
   const inspectDir = draftWorkspace(input);
-  const request: CompletionRequest = { model: input.model, prompt, signal: input.signal, onActivity: input.onActivity, t, check: proposalCheck(t), inspectDir };
+  const request: CompletionRequest = { model: input.model, prompt, signal: input.signal, onActivity: input.onActivity, onUsage: input.onUsage, t, check: proposalCheck(t), inspectDir };
   return extractProposal(await completeInScratch(request, (dir) => completeOnce(agent, dir, request)));
 }
 
@@ -39,10 +40,11 @@ export async function deriveFieldsWithAgent(agent: CompletionAgent, input: {
   signal: AbortSignal;
   locale?: Locale;
   translate?: Translate;
+  onUsage?: (usage: TokenUsage) => void;
 }): Promise<SkillFields> {
   const t: Translate = input.translate ?? ((key, values) => translate(input.locale ?? DEFAULT_LOCALE, key, values));
   const prompt = buildSkillFieldsPrompt({ skill: input.skill, files: input.files, locale: input.locale });
-  const request: CompletionRequest = { model: input.model, prompt, signal: input.signal, t, check: fieldsCheck(t) };
+  const request: CompletionRequest = { model: input.model, prompt, signal: input.signal, onUsage: input.onUsage, t, check: fieldsCheck(t) };
   return readSkillFields(await completeInScratch(request, (dir) => completeOnce(agent, dir, request)));
 }
 
@@ -57,7 +59,8 @@ function completeOnce(agent: CompletionAgent, dir: string, request: CompletionRe
     const result = await agent({
       model: request.model, cwd: inspectDir || dir,
       prompt: replyPrompt(request.prompt, Boolean(inspectDir), Boolean(previous)),
-      signal: request.signal, timeoutMs: OPTIMIZER_TIMEOUT_MS, onActivity: request.onActivity, readOnly: true, noTools: !inspectDir,
+      signal: request.signal, timeoutMs: OPTIMIZER_TIMEOUT_MS, onActivity: request.onActivity, onUsage: request.onUsage,
+      readOnly: true, noTools: !inspectDir,
     });
     if (result.status === "cancelled") throw abortError(check.abortKey);
     if (inspectDir && result.toolCalls === 0) {

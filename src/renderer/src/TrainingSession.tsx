@@ -1,9 +1,10 @@
 import { useRef, useState } from "react";
 import { estimateSession } from "@shared/estimate";
-import type { Translate } from "@shared/i18n";
+import type { Locale, Translate } from "@shared/i18n";
 import { isSignInProvider, restoreProvider, type ProviderKind } from "@shared/provider";
 import { skillPathForWorkspace } from "@shared/project-skill";
 import type { FormState, ModelOption } from "@shared/types";
+import { usageTotals, type TokenUsage } from "@shared/usage";
 import { AgentPane } from "./AgentPane";
 import { messageOf } from "./format";
 import { HistoryFeed } from "./HistoryFeed";
@@ -13,6 +14,7 @@ import { isLive } from "./live-run";
 import { bundleChanged } from "./report";
 import { ResizeHandle, usePaneSizes } from "./ResizeHandle";
 import { SessionPanel } from "./SessionPanel";
+import { viewUsage } from "./session-view";
 import type { TabSnapshot } from "./tab-snapshot";
 import { TrainerForm } from "./TrainerForm";
 import { trainingLabel, trainingStatus } from "./training-status";
@@ -26,6 +28,7 @@ import { useSettingsAutosave } from "./useSettingsAutosave";
 import { useSkillInfo } from "./useSkillInfo";
 import { useStickToBottom } from "./useStickToBottom";
 import { useTabSnapshot } from "./useTabSnapshot";
+import { usageSummary } from "./usage-format";
 
 const NO_MODELS: ModelOption[] = [];
 
@@ -148,7 +151,7 @@ export function TrainingSession({
       const fields = await api.deriveSkillFields(skillPath, model, provider);
       if (generation !== deriveGen.current) return;
       setForm((prev) => ({ ...prev, skillBrief: fields.goal, task: fields.task }));
-      note(t("runner.fieldsFilled"));
+      note(fieldsFilledNote(fields.usage, t, locale));
     } catch (err) {
       if (generation !== deriveGen.current) return;
       note(messageOf(err));
@@ -200,6 +203,7 @@ export function TrainingSession({
         <SessionPanel
           estimate={estimate}
           runBudget={form.runBudget}
+          usage={usageTotals(viewUsage(view.runs)).total}
           running={running}
           deriving={deriving}
           phase={view.phase}
@@ -267,6 +271,12 @@ export function TrainingSession({
       </div>
     </div>
   );
+}
+
+/** The note after "fill with model", with the analysis' usage when the provider reported it. */
+function fieldsFilledNote(usage: TokenUsage | undefined, t: Translate, locale: Locale): string {
+  const filled = t("runner.fieldsFilled");
+  return usage ? `${filled} ${t("usage.analysis", { usage: usageSummary(usage, t, locale) })}` : filled;
 }
 
 /** The report's notice: an error text, or where the skill was saved and backed up. */

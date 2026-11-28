@@ -3,6 +3,7 @@ import type { TranslationKey, TranslationValues } from "./i18n";
 import type { Locale } from "./i18n/types";
 import type { CursorRunCatalog } from "./cursor-runs";
 import type { EditOp, FileEditOp } from "./edit-ops";
+import type { RunUsage, TokenUsage } from "./usage";
 import type { DraftWorkflow, SkillWorkflow } from "./workflow";
 
 export type { EditOp, FileEditOp } from "./edit-ops";
@@ -138,6 +139,8 @@ export interface SessionSummary extends TrainingResult {
   draft?: SkillDraft;
   /** True once fine-tuning measured a baseline. */
   fineTuned: boolean;
+  /** Tokens and reported costs per agent; absent in summaries written before usage was recorded. */
+  usage?: RunUsage[];
 }
 
 export type VerifyMode = "command" | "agent";
@@ -195,7 +198,8 @@ export interface TrainerApi {
   pickSkillDestination: () => Promise<string | null>;
   pickFolder: () => Promise<string | null>;
   listProjectSkills: (workspacePath: string) => Promise<ProjectSkill[]>;
-  deriveSkillFields: (skillPath: string, model: string, provider?: ProviderConfig) => Promise<{ goal: string; task: string }>;
+  /** Goal and task from the model, with the analysis' tokens when the provider reported them. */
+  deriveSkillFields: (skillPath: string, model: string, provider?: ProviderConfig) => Promise<{ goal: string; task: string; usage?: TokenUsage }>;
   readSkill: (skillPath: string) => Promise<{
     name: string;
     chars: number;

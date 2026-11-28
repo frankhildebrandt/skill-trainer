@@ -2,6 +2,7 @@ import { app } from "electron";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { aggregate } from "../shared/score";
+import { usageTotals } from "../shared/usage";
 import type { SessionSummary, SkillDraft, TrainRequest } from "../shared/types";
 import { isAbortError } from "../trainer/abort";
 import { normalizeRequest, type NormalizedTrain } from "../trainer/config";
@@ -13,6 +14,7 @@ import { fineTune } from "./fine-tune";
 import { currentLocale, t } from "./locale";
 import { sessionEmitter } from "./session-events";
 import { sessionProposer } from "./session-proposer";
+import { usageRecorder } from "./session-usage";
 import { stamp } from "./stamp";
 
 /** What a running session hands back to its training tab as soon as it is known. */
@@ -24,8 +26,9 @@ export interface SessionOutcome {
 
 /**
  * Runs one training tab: validates the request, drafts a skill for create and pretrain, then
- * fine-tunes when requested. Everything is recorded in a new session folder. Cancellation and
- * failures end in a summary that keeps the best skill so far; invalid requests throw.
+ * fine-tunes when requested. Everything is recorded in a new session folder, including the tokens
+ * and reported costs of every agent. Cancellation and failures end in a summary that keeps the
+ * best skill so far; invalid requests throw.
  */
 export async function runSession(
   request: TrainRequest,
@@ -39,7 +42,8 @@ export async function runSession(
   outcome.summary = null;
   outcome.skillRoot = bundle.root;
   const sessionDir = await createSessionDir(config, bundle);
-  const emit = sessionEmitter(sessionDir, sessionId);
+  const recorder = usageRecorder(sessionEmitter(sessionDir, sessionId));
+  const emit = recorder.emit;
   const propose = sessionProposer(config, sessionDir, emit);
   let summary = initialSummary(config, bundle, sessionDir);
   try {
@@ -65,6 +69,7 @@ export async function runSession(
       emit({ type: "error", message: summary.error });
     }
   }
+  summary = { ...summary, usage: recorder.runs() };
   await saveSessionResult(sessionDir, summary);
   outcome.summary = summary;
   emit({ type: "done", summary });
@@ -129,5 +134,6 @@ function summarize(summary: SessionSummary): unknown {
     best: summary.best,
     accepted: summary.steps.filter((step) => step.accepted).length,
     rejected: summary.rejected.length,
+    usage: { totals: usageTotals(summary.usage ?? []), runs: summary.usage ?? [] },
   };
 }

@@ -23,7 +23,7 @@ vi.mock("node:fs/promises", () => ({
   default: { mkdir: mocks.mkdir, mkdtemp: mocks.mkdtemp, rm: mocks.rm },
 }));
 
-import { deriveSkillFields, proposeWithCursor } from "./cursor-runner";
+import { deriveSkillFields, executeAgent, proposeWithCursor } from "./cursor-runner";
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -39,9 +39,10 @@ interface RunOptions {
   status?: "finished" | "cancelled" | "error";
   error?: string;
   streamError?: Error;
+  usage?: { inputTokens: number; outputTokens: number; cacheReadTokens: number; cacheWriteTokens: number; totalTokens: number };
 }
 
-function run({ chunks = [], events, result = "", status = "finished", error, streamError }: RunOptions = {}) {
+function run({ chunks = [], events, result = "", status = "finished", error, streamError, usage }: RunOptions = {}) {
   return {
     stream: vi.fn(async function* () {
       if (events) {
@@ -53,7 +54,7 @@ function run({ chunks = [], events, result = "", status = "finished", error, str
     }),
     supports: vi.fn((feature: string) => feature === "cancel"),
     cancel: vi.fn(),
-    wait: vi.fn(async () => ({ status, result, ...(error ? { error: { message: error } } : {}) })),
+    wait: vi.fn(async () => ({ status, result, ...(error ? { error: { message: error } } : {}), ...(usage ? { usage } : {}) })),
   };
 }
 
@@ -83,6 +84,30 @@ function proposalInput(extra: Partial<ProposeCall> & { translate?: Translate; on
 
 const proposal = { reasoning: "Keep this original reasoning: Überprüfung.", edits: [{ op: "append", content: "Run résumé.sh {count}." }], slow: null };
 const proposalJson = JSON.stringify(proposal);
+const cursorTokens = { inputTokens: 40, outputTokens: 8, cacheReadTokens: 100, cacheWriteTokens: 10, totalTokens: 48 };
+
+describe("Cursor usage", () => {
+  it("reports the tokens of a target run without a cost", async () => {
+    mocks.create.mockResolvedValue(agent(run({ result: "Done", usage: cursorTokens })));
+    const onUsage = vi.fn();
+    await executeAgent({ cwd: "/virtual/run/workspace", model: "composer", prompt: "Fix it", signal: new AbortController().signal, timeoutMs: 1000, onUsage });
+    expect(onUsage).toHaveBeenCalledExactlyOnceWith({ inputTokens: 150, cachedInputTokens: 100, outputTokens: 8 });
+  });
+
+  it("reports every optimizer turn, retries included", async () => {
+    mocks.create.mockResolvedValue(agent(run({ result: "not json", usage: cursorTokens }), run({ result: proposalJson, usage: cursorTokens })));
+    const onUsage = vi.fn();
+    await proposeWithCursor({ ...proposalInput(), onUsage });
+    expect(onUsage).toHaveBeenCalledTimes(2);
+  });
+
+  it("reports nothing when the SDK has no usage", async () => {
+    mocks.create.mockResolvedValue(agent(run({ result: "Done" })));
+    const onUsage = vi.fn();
+    await executeAgent({ cwd: "/virtual/run/workspace", model: "composer", prompt: "Fix it", signal: new AbortController().signal, timeoutMs: 1000, onUsage });
+    expect(onUsage).not.toHaveBeenCalled();
+  });
+});
 
 describe("localized model completions", () => {
   it.each<[Locale, string]>([

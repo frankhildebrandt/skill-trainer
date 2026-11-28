@@ -139,7 +139,7 @@ Beim Slow-Update wird die Lernnotiz auf den kleineren Wert aus „Zeichen pro Te
 
 **An:** Die Grenze für diese geplante Anzahl entfällt. Die Sitzung endet weiterhin nach ihren eingestellten Schritten; Zeitlimits bleiben bestehen. Schaltest du den Schalter wieder aus, setzt die App das Laufbudget auf 48.
 
-Die Schätzung unter dem Formular ist kein Kostenbetrag. Mit den Standardwerten im Fine-Tuning und eigenem Testbefehl sind es bis zu **34 Agent-Läufe**: 3 Baseline, 4 Training, 18 für zwei Gates und das Slow-Update-Gate, 6 Schlussmessung und 3 Optimierer. Der Wert 48 ist die erlaubte Obergrenze, nicht die standardmäßig ausgeführte Laufzahl.
+Die Schätzung unter dem Formular ist kein Kostenbetrag. Was eine laufende oder beendete Sitzung tatsächlich verbraucht hat, zeigt die Zeile **Verbrauch bisher** darunter, siehe [Verbrauch und Kosten](/docs/ergebnisse/#verbrauch-und-kosten). Mit den Standardwerten im Fine-Tuning und eigenem Testbefehl sind es bis zu **34 Agent-Läufe**: 3 Baseline, 4 Training, 18 für zwei Gates und das Slow-Update-Gate, 6 Schlussmessung und 3 Optimierer. Der Wert 48 ist die erlaubte Obergrenze, nicht die standardmäßig ausgeführte Laufzahl.
 
 Ein Entwurf ergänzt einen Optimierer-Lauf; ein Agent-Testskript einen weiteren Lauf. Gates ohne anwendbare Änderung entfallen, und die Schlussmessung läuft nur, wenn ein Kandidat übernommen wurde. Die tatsächliche Zahl kann deshalb geringer sein.
 
