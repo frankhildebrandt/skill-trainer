@@ -39,6 +39,15 @@ describe("Codex inference workflows", () => {
     await expect(proposeWithCodex({ ...proposal(), kind: "pretrain", workspacePath: "/tmp" })).rejects.toMatchObject({ key: "runner.unreadCodebase" });
   });
 
+  it("lets the optimizer leave a file's executable bit unchanged", async () => {
+    mocks.turn.mockResolvedValue({ ...trace, finalText: JSON.stringify({ reasoning: "", edits: [], slow: "",
+      files: [{ op: "replace", path: "scripts/run.sh", target: "a", content: "b", why: "", executable: null }] }) });
+    const result = await proposeWithCodex(proposal());
+    const schema = mocks.turn.mock.calls[0][0].outputSchema;
+    expect(schema.properties.files.items.properties.executable).toEqual({ type: ["boolean", "null"] });
+    expect(result.files?.[0]).not.toHaveProperty("executable");
+  });
+
   it("asks once more when the optimizer reply is not a proposal", async () => {
     const notes: string[] = [];
     mocks.turn.mockResolvedValueOnce({ ...trace, finalText: "I would add a note." }).mockResolvedValueOnce(trace);

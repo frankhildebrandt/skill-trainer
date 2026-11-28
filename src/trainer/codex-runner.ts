@@ -95,7 +95,7 @@ const proposalSchema = object({
   files: { type: "array", items: object({
     op: { type: "string", enum: ["write", "replace", "delete"] },
     path: { type: "string" }, content: { type: "string" }, target: { type: "string" },
-    why: { type: "string" }, executable: { type: "boolean" },
+    why: { type: "string" }, executable: { type: ["boolean", "null"] },
   }) },
   slow: { type: "string" },
 });
