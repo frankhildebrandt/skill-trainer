@@ -4,6 +4,8 @@ Alle nennenswerten Änderungen an Skill Trainer stehen in dieser Datei. Das Form
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-11-28
+
 ### Hinzugefügt
 
 - **Projekt-Metadatei** `.skill-trainer/project.yaml`: legt Skill-Quellen, die `skill://`-URIs eines MCP-Servers (SEP-2640), Projekt-Defaults, Einstellungen je Skill und Szenarien mit Auftrag und Prüfung fest. Das Format steht als JSON-Schema für Editoren bereit.
@@ -52,4 +54,5 @@ Alle nennenswerten Änderungen an Skill Trainer stehen in dieser Datei. Das Form
 - Anbieter-Endpunkte und Namen von Schlüsselvariablen werden geprüft; IPC prüft den Absender und öffnet nur vom Backend gemeldete Ordner.
 - Beide App-Fenster sind gehärtet, der Produktions-Build hat eine Content Security Policy.
 
-[Unreleased]: https://github.com/frankhildebrandt/skill-trainer/commits/main
+[Unreleased]: https://github.com/frankhildebrandt/skill-trainer/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/frankhildebrandt/skill-trainer/releases/tag/v0.1.0
