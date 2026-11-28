@@ -1,6 +1,6 @@
 import type { ProviderConfig } from "../shared/provider";
 import { executeCompatibleAgent } from "./openai-runner";
-import { translate, type Translate, type Locale, type TranslationKey } from "../shared/i18n";
+import { DEFAULT_LOCALE, defaultTranslate, translate, type Translate, type Locale, type TranslationKey } from "../shared/i18n";
 import { LocalizedError, localizedMessage } from "../shared/localized-error";
 import { Agent, CursorAgentError, JsonlLocalAgentStore, type SDKMessage } from "@cursor/sdk";
 import fs from "node:fs/promises";
@@ -84,7 +84,7 @@ export async function executeAgent(input: ExecuteRequest): Promise<AgentTrace> {
 export async function proposeWithCursor(
   input: ProposeCall & { provider?: ProviderConfig; model: string; cwd: string; onActivity?: (update: ActivityUpdate) => void; translate?: Translate },
 ): Promise<Proposal> {
-  const t: Translate = input.translate ?? ((key, values) => translate("de", key, values));
+  const t: Translate = input.translate ?? defaultTranslate;
   const prompt = buildOptimizerPrompt(input);
   const drafting = isDraftWorkflow(input.kind);
   if (drafting && !input.workspacePath?.trim()) throw new LocalizedError("trainer.chooseProject");
@@ -105,7 +105,7 @@ export async function deriveSkillFields(input: {
   locale?: Locale;
   translate?: Translate;
 }): Promise<SkillFields> {
-  const t: Translate = input.translate ?? ((key, values) => translate(input.locale ?? "de", key, values));
+  const t: Translate = input.translate ?? ((key, values) => translate(input.locale ?? DEFAULT_LOCALE, key, values));
   const prompt = buildSkillFieldsPrompt({ skill: input.skill, files: input.files, locale: input.locale });
   const text = await completeText(input.model, os.tmpdir(), prompt, input.signal, undefined, t, {
     provider: input.provider,

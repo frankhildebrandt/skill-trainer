@@ -1,5 +1,5 @@
 import { localizedMessage } from "../shared/localized-error";
-import { translate, type Translate } from "../shared/i18n";
+import { defaultTranslate, type Translate } from "../shared/i18n";
 import { learningRateAt } from "../shared/estimate";
 import { aggregate } from "../shared/score";
 import type {
@@ -84,7 +84,7 @@ export interface TrainLoopConfig {
  * skill supplies the reported baseline and best scores.
  */
 export async function trainSkill(config: TrainLoopConfig, deps: TrainerDeps): Promise<SessionSummary> {
-  const t: Translate = deps.translate ?? ((key, values) => translate("de", key, values));
+  const t: Translate = deps.translate ?? defaultTranslate;
   const original: Variant = { skill: config.skill, files: withDocument(config.files ?? [], config.skill) };
   let current = original;
   let cancelled = false;

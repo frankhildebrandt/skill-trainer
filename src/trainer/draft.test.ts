@@ -64,8 +64,8 @@ describe("skill drafting", () => {
   it("rejects malformed drafts and proposals whose edits were all over budget", async () => {
     const original = { root: "memory", document, files: [{ path: "SKILL.md", text: document }], name: "parser-helper" };
     const config = normalizeRequest({ ...request, workflow: "pretrain" });
-    await expect(prepareSkillDraft(config, original, new AbortController().signal, async () => ({ ...proposal, files: [{ op: "write", path: "SKILL.md", content: "# No frontmatter" }] }), () => undefined)).rejects.toThrow(/Frontmatter/);
-    await expect(prepareSkillDraft({ ...config, budget: { ...DEFAULT_BUDGET, maxFileChars: 1 } }, original, new AbortController().signal, async () => proposal, () => undefined)).rejects.toThrow(/keinen geänderten/);
+    await expect(prepareSkillDraft(config, original, new AbortController().signal, async () => ({ ...proposal, files: [{ op: "write", path: "SKILL.md", content: "# No frontmatter" }] }), () => undefined)).rejects.toThrow(/frontmatter/);
+    await expect(prepareSkillDraft({ ...config, budget: { ...DEFAULT_BUDGET, maxFileChars: 1 } }, original, new AbortController().signal, async () => proposal, () => undefined)).rejects.toThrow(/did not produce a changed/);
   });
 
   it("does not retain a draft produced after cancellation", async () => {

@@ -1,7 +1,7 @@
 import os from "node:os";
 import type { ActivityUpdate } from "../shared/run-log";
 import type { Locale, Translate } from "../shared/i18n";
-import { translate } from "../shared/i18n";
+import { defaultTranslate } from "../shared/i18n";
 import { LocalizedError } from "../shared/localized-error";
 import type { SkillFile } from "../shared/types";
 import type { AgentTrace, ExecuteRequest } from "./attempt";
@@ -33,7 +33,7 @@ export async function executeWithCodex(input: ExecuteRequest): Promise<AgentTrac
 export async function proposeWithCodex(
   input: ProposeCall & { model: string; cwd: string; onActivity?: (update: ActivityUpdate) => void; translate?: Translate },
 ): Promise<Proposal> {
-  const t: Translate = input.translate ?? ((key, values) => translate("de", key, values));
+  const t: Translate = input.translate ?? defaultTranslate;
   const drafting = isDraftWorkflow(input.kind);
   if (drafting && !input.workspacePath?.trim()) throw new LocalizedError("trainer.chooseProject");
   const cwd = drafting ? input.workspacePath! : input.cwd;

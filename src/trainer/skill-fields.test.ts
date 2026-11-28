@@ -7,7 +7,7 @@ import { buildSkillFieldsPrompt, parseSkillFields, readSkillFields } from "./ski
 describe("skill field draft", () => {
   it("asks for a German goal and a concrete assignment from the skill text", () => {
     const files: SkillFile[] = [{ path: "SKILL.md", text: "# Skill\n" }, { path: "scripts/run.sh", text: "echo ok\n", executable: true }];
-    const prompt = buildSkillFieldsPrompt({ skill: "Lies zuerst das Logformat.", files });
+    const prompt = buildSkillFieldsPrompt({ skill: "Lies zuerst das Logformat.", files, locale: "de" });
     expect(prompt).toContain("Lies zuerst das Logformat.");
     expect(prompt).toContain("scripts/run.sh");
     expect(prompt).toContain('"goal"');
@@ -62,7 +62,7 @@ describe("skill field draft", () => {
   it("accepts English keys and rejects an empty assignment", () => {
     expect(parseSkillFields({ goal: "Zweck.", task: "Tu das." })).toEqual({ goal: "Zweck.", task: "Tu das." });
     expect(parseSkillFields({ ziel: "Zweck.", auftrag: "Tu das." })).toEqual({ goal: "Zweck.", task: "Tu das." });
-    expect(() => parseSkillFields({ goal: "Zweck.", task: "  " })).toThrow(/fehlt/);
+    expect(() => parseSkillFields({ goal: "Zweck.", task: "  " })).toThrow(/missing/);
     expect(() => readSkillFields("kein json")).toThrow(/JSON/);
   });
 });

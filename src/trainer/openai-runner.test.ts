@@ -46,7 +46,7 @@ describe("compatible endpoints", () => {
   });
   it("rejects malformed key variable names before reading the environment", async () => {
     for (const apiKeyEnv of ["path", "PATH", "MY-KEY", "1KEY", "KEY NAME"]) {
-      await expect(listCompatibleModels({ ...provider, apiKeyEnv })).rejects.toThrow(/Ungültiger Name/);
+      await expect(listCompatibleModels({ ...provider, apiKeyEnv })).rejects.toThrow(/Invalid environment variable name/);
     }
     expect(fetchMock).not.toHaveBeenCalled();
   });

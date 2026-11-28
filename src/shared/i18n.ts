@@ -8,9 +8,9 @@ import { skillFileMessages } from "./i18n/skill-files";
 import { diagnosticMessages } from "./i18n/diagnostics";
 import { analysisMessages } from "./i18n/analysis";
 import { runnerMessages } from "./i18n/runner";
-import { SUPPORTED_LOCALES, type Locale } from "./i18n/types";
+import { DEFAULT_LOCALE, SUPPORTED_LOCALES, type Locale } from "./i18n/types";
 
-export { SUPPORTED_LOCALES, type Locale } from "./i18n/types";
+export { DEFAULT_LOCALE, SUPPORTED_LOCALES, type Locale } from "./i18n/types";
 
 export const LANGUAGE_NAMES: Record<Locale, string> = {
   de: "Deutsch",
@@ -39,7 +39,7 @@ export function isLocale(value: unknown): value is Locale {
 }
 
 /** Match regional system languages (for example fr-CH) in preference order. */
-export function resolveLocale(preferred: readonly string[], fallback: Locale = "en"): Locale {
+export function resolveLocale(preferred: readonly string[], fallback: Locale = DEFAULT_LOCALE): Locale {
   for (const language of preferred) {
     const base = language.toLowerCase().split(/[-_]/)[0];
     if (isLocale(base)) return base;
@@ -53,3 +53,6 @@ export function translate(locale: Locale, key: TranslationKey, values: Translati
     Object.hasOwn(values, name) ? String(values[name]) : token,
   );
 }
+
+/** Translator for callers that were not handed the user's language. */
+export const defaultTranslate: Translate = (key, values) => translate(DEFAULT_LOCALE, key, values);

@@ -60,7 +60,7 @@ describe("skill folder", () => {
     });
     expect(result.skill).toBe("# Skill\n");
     expect(result.applied).toEqual([]);
-    expect(result.skipped.map((item) => item.reason)).toEqual(["SKILL.md darf nicht leer sein"]);
+    expect(result.skipped.map((item) => item.reason)).toEqual(["SKILL.md must not be empty"]);
   });
 
   it("counts a SKILL.md rewrite against the learning rate", () => {
@@ -74,7 +74,7 @@ describe("skill folder", () => {
     });
     expect(result.skill).toContain("Run tests.");
     expect(result.appliedFiles).toEqual([]);
-    expect(result.skipped.map((item) => item.reason)).toEqual(["Lernrate erreicht"]);
+    expect(result.skipped.map((item) => item.reason)).toEqual(["Learning rate reached"]);
   });
 
   it("counts SKILL.md growth from file operations against the added-character budget", () => {
@@ -83,7 +83,7 @@ describe("skill folder", () => {
       skill: "# Skill\nOld.\n", files: [], learningRate: 3, budget,
       proposal: { reasoning: "", slow: null, edits: [], files: [{ op: "write", path: "SKILL.md", content }] },
     });
-    expect(grow(`# Skill\n${"x".repeat(80)}\n`).skipped.map((item) => item.reason)).toEqual(["Zeichenbudget erreicht"]);
+    expect(grow(`# Skill\n${"x".repeat(80)}\n`).skipped.map((item) => item.reason)).toEqual(["Character budget reached"]);
     expect(grow("# Skill\nNew text.\n").skill).toBe("# Skill\nNew text.\n");
   });
 
@@ -146,7 +146,7 @@ describe("skill folder", () => {
     expect(result.applied).toHaveLength(1);
     expect(result.files.find((file) => file.path === "scripts/run.py")?.text).toContain("print('new')");
     expect(result.skipped.map((item) => item.reason).join(" ")).toMatch(/SKILL.md/);
-    expect(result.skipped.map((item) => item.reason).join(" ")).toMatch(/ungültig/);
+    expect(result.skipped.map((item) => item.reason).join(" ")).toMatch(/invalid/);
   });
 
   it("rewrites the complete skill and deletes obsolete references", () => {
@@ -243,5 +243,5 @@ it("skips file operations whose paths collide with files or directories", () => 
   ], Infinity, { allowSkillDocument: true, maxFileChars: Infinity });
   expect(result.applied).toHaveLength(1);
   expect(result.skipped).toHaveLength(2);
-  expect(result.skipped.every((item) => item.reason.includes("kollidiert"))).toBe(true);
+  expect(result.skipped.every((item) => item.reason.includes("conflicts"))).toBe(true);
 });

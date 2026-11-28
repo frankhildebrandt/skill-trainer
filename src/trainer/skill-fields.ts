@@ -1,4 +1,4 @@
-import type { Locale } from "../shared/i18n";
+import { DEFAULT_LOCALE, type Locale } from "../shared/i18n";
 import { LocalizedError } from "../shared/localized-error";
 import type { SkillFile } from "../shared/types";
 import { extractJson } from "./json";
@@ -24,7 +24,7 @@ const OUTPUT_LANGUAGES: Record<Locale, string> = {
 
 /** Asks the selected model for goal and assignment fields in the form’s language. */
 export function buildSkillFieldsPrompt(input: { skill: string; files?: SkillFile[]; locale?: Locale }): string {
-  const language = OUTPUT_LANGUAGES[input.locale ?? "de"];
+  const language = OUTPUT_LANGUAGES[input.locale ?? DEFAULT_LOCALE];
   const skill = clipBlock(input.skill, SKILL_CHARS);
   return `You read one skill folder and fill two fields of a trainer form in ${language}. Do not call tools. Do not edit files. Do not search the disk.
 

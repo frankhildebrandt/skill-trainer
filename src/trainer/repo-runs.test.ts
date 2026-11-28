@@ -78,7 +78,7 @@ describe("repo catalog", () => {
       cloudRuns: async () => [],
     });
     expect(cloudCalled).toBe(false);
-    expect(catalog.warnings.some((warning) => warning.includes("Git-Remote"))).toBe(true);
+    expect(catalog.warnings.some((warning) => warning.includes("Git remote"))).toBe(true);
   });
 });
 

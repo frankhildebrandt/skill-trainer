@@ -3,7 +3,7 @@ import { spawn } from "node:child_process";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { translate, type Locale } from "../shared/i18n";
+import { DEFAULT_LOCALE, translate, type Locale } from "../shared/i18n";
 import { Agent, type ConversationTurn, type SDKAgentInfo } from "@cursor/sdk";
 import {
   cursorProjectSlug,
@@ -51,7 +51,7 @@ export async function listRepoRuns(
   workspacePath: string,
   deps: RepoRunDeps = defaultDeps(),
   scope: "all" | "local" | "cloud" = "all",
-  locale: Locale = "de",
+  locale: Locale = DEFAULT_LOCALE,
 ): Promise<CursorRunCatalog> {
   const resolved = path.resolve(workspacePath);
   const stat = await fs.stat(resolved).catch(() => null);

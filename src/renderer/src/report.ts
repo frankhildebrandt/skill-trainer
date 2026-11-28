@@ -1,5 +1,5 @@
 import type { SessionSummary } from "@shared/types";
-import { translate, type Locale } from "../../shared/i18n";
+import { DEFAULT_LOCALE, translate, type Locale } from "@shared/i18n";
 import { isImprovement } from "../../shared/score";
 
 export function bundleChanged(summary: SessionSummary): boolean {
@@ -18,7 +18,7 @@ export function measuredImprovement(summary: SessionSummary): boolean {
   return summary.best.runs > 0 && isImprovement(summary.best, summary.baseline);
 }
 
-export function resultTitle(summary: SessionSummary, locale: Locale = "de"): string {
+export function resultTitle(summary: SessionSummary, locale: Locale = DEFAULT_LOCALE): string {
   if (measuredImprovement(summary)) return translate(locale, "runs.report.improved");
   if (summary.draft && bundleChanged(summary)) {
     return translate(locale, summary.best.runs > 0 ? "runs.report.draftTrained" : "runs.report.draftPrepared");
@@ -27,7 +27,7 @@ export function resultTitle(summary: SessionSummary, locale: Locale = "de"): str
   return translate(locale, "runs.report.noImprovement");
 }
 
-export function reportBody(summary: SessionSummary, locale: Locale = "de"): string {
+export function reportBody(summary: SessionSummary, locale: Locale = DEFAULT_LOCALE): string {
   const t = (key: Parameters<typeof translate>[1], params?: Parameters<typeof translate>[2]) => translate(locale, key, params);
   const lines = [resultTitle(summary, locale)];
   if (summary.draft) {

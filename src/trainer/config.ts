@@ -1,5 +1,5 @@
 import { isKnownProvider, restoreProvider, type ProviderConfig } from "../shared/provider";
-import { translate, type Locale, type Translate } from "../shared/i18n";
+import { DEFAULT_LOCALE, translate, type Locale, type Translate } from "../shared/i18n";
 import { DEFAULT_BUDGET, DEFAULT_RUN_BUDGET } from "../shared/budget";
 import { isSkillWorkflow } from "../shared/workflow";
 import { estimateRuns } from "../shared/estimate";
@@ -34,7 +34,7 @@ export interface NormalizedTrain {
   verifyTimeoutMs: number;
 }
 
-export function normalizeRequest(request: TrainRequest, locale: Locale = "de"): NormalizedTrain {
+export function normalizeRequest(request: TrainRequest, locale: Locale = DEFAULT_LOCALE): NormalizedTrain {
   const t: Translate = (key, values) => translate(locale, key, values);
   if (!isKnownProvider(request.provider)) throw new Error(t("trainer.unknownProvider"));
   const workflow = request.workflow ?? "train";

@@ -5,7 +5,7 @@ import { LocalizedError, localizedMessage } from "./localized-error";
 describe("localized diagnostics", () => {
   it("keeps keys and literal values until the UI selects the language", () => {
     const error = new LocalizedError("runner.gitFailed", { command: "$& {path}", code: 128 });
-    expect(error.message).toBe("git $& {path} ist fehlgeschlagen (128)");
+    expect(error.message).toBe("git $& {path} failed (128)");
     expect(localizedMessage(error, (key, values) => translate("fr", key, values)))
       .toBe("git $& {path} a échoué (128)");
   });

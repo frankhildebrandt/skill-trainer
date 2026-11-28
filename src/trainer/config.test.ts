@@ -45,38 +45,38 @@ describe("normalizeRequest", () => {
   });
 
   it("still requires a command when the user grades with their own", () => {
-    expect(() => normalizeRequest(request({ verifyMode: "command", verifyCommand: "  " }))).toThrow(/Prüfbefehl/);
+    expect(() => normalizeRequest(request({ verifyMode: "command", verifyCommand: "  " }))).toThrow(/verification command/);
   });
 });
 
 it("accepts larger training schedules when the run budget is raised or removed", () => {
   const larger = request({ steps: 10, trainBatch: 8, selectionRepeats: 5, learningRate: 12 });
-  expect(() => normalizeRequest(larger)).toThrow(/Laufbudget/);
+  expect(() => normalizeRequest(larger)).toThrow(/run budget/);
   expect(normalizeRequest({ ...larger, runBudget: 205 }).steps).toBe(10);
   expect(normalizeRequest({ ...larger, runBudget: null }).runBudget).toBeNull();
 });
 
 it("counts optimizer and check-author calls and both arms of paired gates in the run budget", () => {
-  expect(() => normalizeRequest(request({ runBudget: 3, verifyMode: "agent" }))).toThrow(/8 Agent-Läufe/);
+  expect(() => normalizeRequest(request({ runBudget: 3, verifyMode: "agent" }))).toThrow(/8 agent runs/);
 });
 
 it("requires a project for standalone create and pretraining, but not a test command", () => {
   const draft = request({ workflow: "create", skillName: "new-skill", skillBrief: "Create a reusable helper.", trainAfterDraft: false, workspacePath: "", task: "", verifyCommand: "" });
-  expect(() => normalizeRequest(draft)).toThrow(/Projektordner/);
+  expect(() => normalizeRequest(draft)).toThrow(/project folder/);
   const ready = normalizeRequest({ ...draft, workspacePath: "/tmp/project" });
   expect(ready.workflow).toBe("create");
   expect(ready.workspacePath).toBe("/tmp/project");
   expect(normalizeRequest({ ...draft, workflow: "pretrain", workspacePath: "/tmp/project" }).trainAfterDraft).toBe(false);
-  expect(() => normalizeRequest({ ...draft, trainAfterDraft: true, workspacePath: "/tmp/project" })).toThrow(/Auftrag fehlt/);
-  expect(() => normalizeRequest({ ...draft, skillName: "../escape", workspacePath: "/tmp/project" })).toThrow(/Skill-Name/);
-  expect(() => normalizeRequest({ ...draft, skillBrief: "", workspacePath: "/tmp/project" })).toThrow(/Beschreibe/);
+  expect(() => normalizeRequest({ ...draft, trainAfterDraft: true, workspacePath: "/tmp/project" })).toThrow(/task is missing/);
+  expect(() => normalizeRequest({ ...draft, skillName: "../escape", workspacePath: "/tmp/project" })).toThrow(/skill name/);
+  expect(() => normalizeRequest({ ...draft, skillBrief: "", workspacePath: "/tmp/project" })).toThrow(/Describe/);
 });
 
 it("preserves explicit edit budgets and rejects invalid numeric limits", () => {
   const budget = { unlimited: true, maxEditChars: 50000, maxAddedChars: 200000, maxFileEdits: 30, maxFileChars: 120000 };
   expect(normalizeRequest(request({ budget })).budget).toEqual(budget);
-  expect(() => normalizeRequest(request({ budget: { ...budget, maxFileEdits: 0 } }))).toThrow(/Datei-Edits/);
-  expect(() => normalizeRequest(request({ steps: 1.5 }))).toThrow(/ganze Zahl/);
+  expect(() => normalizeRequest(request({ budget: { ...budget, maxFileEdits: 0 } }))).toThrow(/File edits/);
+  expect(() => normalizeRequest(request({ steps: 1.5 }))).toThrow(/positive integer/);
 });
 
 
