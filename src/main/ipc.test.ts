@@ -198,6 +198,53 @@ describe("skill workflow IPC", () => {
     expect(await fs.readFile(path.join(input.skillPath, "SKILL.md"), "utf8")).toContain("Run npm test before editing.");
   });
 
+  it("lists manifest scenarios and records the training state once the changes are applied", async () => {
+    const workspacePath = path.join(root, "project");
+    const skillPath = path.join(workspacePath, "skills", "parser-helper");
+    await fs.mkdir(skillPath, { recursive: true });
+    await fs.writeFile(path.join(skillPath, "SKILL.md"), document);
+    const call = (channel: string, ...args: unknown[]) => mocks.handlers.get(channel)!(null, ...args);
+    const input = request({ workflow: "train", trainAfterDraft: true, skillPath, workspacePath, scenarioId: "parser",
+      task: "Implement the parser.", verifyCommand: "npm test" });
+    const scenario = async () => (await call("project:load", workspacePath)).skills[0].scenarios[0];
+
+    expect(await call("project:init", workspacePath, input)).toMatchObject({ skills: [{ key: "skills/parser-helper", scenarios: [] }] });
+    await expect(call("project:init", workspacePath, input)).rejects.toThrow(/schon eine Metadatei/);
+    await expect(call("project:scenario", { ...input, scenarioId: "Not valid" })).rejects.toThrow(/Szenario-ID/);
+    await expect(call("project:scenario", { ...input, verifyCommand: "" })).rejects.toThrow(/Auftrag und eine Prüfung/);
+    expect(await call("project:scenario", input)).toEqual({ scenarioId: "parser",
+      manifestPath: path.join(await fs.realpath(workspacePath), ".skill-trainer", "project.yaml") });
+    expect(await scenario()).toMatchObject({ status: "untrained", scenario: { id: "parser", task: "Implement the parser.",
+      settings: { target: { provider: "cursor", model: "composer-2.5" }, training: { steps: 1, batch: 1, gateRepeats: 1, concurrency: 1 } } } });
+
+    mocks.propose.mockResolvedValueOnce({ reasoning: "Use the documented command.", slow: null,
+      edits: [{ op: "append", target: "", content: "Run npm test before editing." }], files: [] });
+    mocks.verify.mockResolvedValue({ exitCode: 1, output: "not done yet" });
+    mocks.attempt.mockImplementation(async (attempt) => ({ runId: attempt.runId, phase: attempt.phase, ground: attempt.ground,
+      taskPrompt: attempt.taskPrompt, summary: "done", diffStat: "", keptWorkspace: null,
+      score: { hard: 1, soft: 1, gate: 1, verifyExitCode: 0, verifyOutput: "ok",
+        toolCalls: attempt.skill.includes("npm test") ? 1 : 8, durationMs: 1, status: "finished" } }));
+    await start(input);
+    expect(await scenario()).toMatchObject({ status: "untrained" });
+    const saved = await writeBack();
+    expect(saved.stateNote).toMatch(/^Trainingsstand gespeichert: .*state\.json$/);
+    expect(await scenario()).toMatchObject({ status: "current", record: { improved: true,
+      target: { provider: "cursor", model: "composer-2.5" }, baseline: { passes: 1, toolCalls: 8 }, best: { passes: 1, toolCalls: 1 } } });
+
+    mocks.propose.mockResolvedValue({ reasoning: "Nothing to add.", slow: null, edits: [], files: [] });
+    await start({ ...input, targetModel: "composer-3" });
+    expect(events.some((event) => event.type === "log" && event.message.startsWith("Trainingsstand gespeichert"))).toBe(true);
+    expect(await scenario()).toMatchObject({ status: "stale", reasons: ["target"], record: { improved: false, target: { model: "composer-3" } } });
+  });
+
+  it("leaves a project without a manifest untouched", async () => {
+    const workspacePath = path.join(root, "project");
+    mocks.propose.mockResolvedValue(proposal());
+    await start(request({ scenarioId: "parser", skillPath: path.join(workspacePath, "skills", "parser-helper") }));
+    expect((await writeBack()).stateNote).toBeNull();
+    await expect(fs.stat(path.join(workspacePath, ".skill-trainer"))).rejects.toMatchObject({ code: "ENOENT" });
+  });
+
   it("runs two trainings at once and keeps their results apart", async () => {
     let release: (() => void) | undefined;
     const gate = new Promise<void>((resolve) => {
