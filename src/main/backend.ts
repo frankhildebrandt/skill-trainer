@@ -425,16 +425,14 @@ async function runPrepared(
     if (grading.checks.length > 0) await plantChecks(preflight.dir, grading.checks);
     const result = await runVerify(grading.verifyCommand, preflight.dir, config.verifyTimeoutMs, controller.signal, t);
     if (controller.signal.aborted) throw abortError("backend.cancelled");
-    if (result.exitCode === 0 && config.gateOnEmptyRepo) {
-      throw new Error(t("backend.alreadyPassesEmpty"));
+    if (result.exitCode === 0) {
+      throw new Error(t(config.gateOnEmptyRepo ? "backend.alreadyPassesEmpty" : "backend.alreadyPasses"));
     }
     emit({
       type: "log",
-      message: result.exitCode === 0
-        ? t("backend.preflightContinues")
-        : config.gateOnEmptyRepo
-          ? t("backend.emptyReady", { code: result.exitCode ?? t("backend.noExitCode") })
-          : t("backend.preflightReady", { code: result.exitCode ?? t("backend.noExitCode") }),
+      message: config.gateOnEmptyRepo
+        ? t("backend.emptyReady", { code: result.exitCode ?? t("backend.noExitCode") })
+        : t("backend.preflightReady", { code: result.exitCode ?? t("backend.noExitCode") }),
     });
   } finally {
     await preflight.cleanup();

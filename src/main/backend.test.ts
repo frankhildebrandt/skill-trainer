@@ -151,18 +151,14 @@ describe("skill workflow IPC", () => {
     await expect(fs.stat(path.join(skillPath, "old.md"))).rejects.toMatchObject({ code: "ENOENT" });
   });
 
-  it("still fine-tunes when the project copy already passes the check", async () => {
+  it("stops before fine-tuning when the project copy already passes the check", async () => {
     const workspacePath = path.join(root, "project");
     mocks.propose.mockResolvedValue(proposal());
     mocks.verify.mockResolvedValue({ exitCode: 0, output: "already green" });
-    mocks.attempt.mockImplementation(async (input) => ({ runId: input.runId, phase: input.phase, ground: input.ground,
-      taskPrompt: input.taskPrompt, summary: "done", diffStat: "", keptWorkspace: null,
-      score: { hard: 1, soft: 0.5, gate: 0.925, verifyExitCode: 0, verifyOutput: "ok", toolCalls: 1, durationMs: 1, status: "finished" } }));
     await start(request({ trainAfterDraft: true, workspacePath, auftrag: "Implement the parser.", verifyCommand: "npm test" }));
-    expect(events.some((event) => event.type === "log" && event.message.includes("Fine-Tuning startet trotzdem"))).toBe(true);
-    expect(mocks.attempt).toHaveBeenCalled();
-    expect(lastSummary()).toMatchObject({ fineTuned: true, draft: { kind: "create" } });
-    expect(lastSummary().error).toBeUndefined();
+    expect(lastSummary()).toMatchObject({ fineTuned: false, draft: { kind: "create" } });
+    expect(lastSummary().error).toContain("frischen Kopie schon erfolgreich");
+    expect(mocks.attempt).not.toHaveBeenCalled();
   });
 
   it("stops before fine-tuning when an empty repository already passes the check", async () => {
