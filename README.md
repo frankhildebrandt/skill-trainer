@@ -68,6 +68,15 @@ Ein Skill darf ein Ordner sein: `SKILL.md` plus Skripte, Referenzen und weitere 
 
 Während der Läufe bekommt der Agent den Skill-Text direkt in den Prompt und den Skill-Ordner in der Kopie (`.cursor/skills/…`, plus der ursprüngliche Pfad, wenn der Skill im Projekt liegt). Cursor lädt in normalen Projektläufen Projekt-Settings und keine globalen Settings. Codex deaktiviert globale Skills und konfigurierte MCP-Server für die Inference-Läufe. Im leeren Gate sind bei allen Anbietern ausschließlich auf die Laufkopie beschränkte Dateiwerkzeuge verfügbar.
 
+## Sicherheit
+
+Prüfbefehle und Shell-Befehle der Agenten laufen als dein Benutzer, ohne Sandbox des Betriebssystems. Sie sehen dieselben Dateien wie du. Trainiere deshalb nur mit Projekten, Skills und Prüfskripten, denen du vertraust.
+
+- **Keine Schlüssel in Kindprozessen:** Prüfbefehle, das Shell-Werkzeug und die Git-Aufrufe des Trainers bekommen eine Umgebung ohne Zugangsdaten. Entfernt werden bekannte Variablen wie `OPENAI_API_KEY`, `CURSOR_API_KEY` oder `GITHUB_TOKEN`, alles, was auf `_KEY`, `_TOKEN`, `_SECRET`, `_PASSWORD` und Ähnliches endet, sowie die eingestellte Schlüsselvariable des Anbieters.
+- **Dateiwerkzeuge bleiben in der Laufkopie:** Pfade mit `..`, symbolische Links und `.git` werden abgewiesen. So kann ein Agent im leeren Gate keine Git-Konfiguration einschleusen, die der Trainer beim Diff ausführen würde. Git läuft zusätzlich ohne fsmonitor, Hooks und externe Diff-Treiber.
+- **Prozesse werden vollständig beendet:** Zeitlimit und Abbruch beenden die ganze Prozessgruppe eines Prüfbefehls, auch Hintergrundprozesse wie Dev-Server.
+- **Endpunkte:** Entfernte OpenAI-kompatible Endpunkte brauchen HTTPS; HTTP ist nur für `localhost`, `127.0.0.1` und `::1` erlaubt.
+
 ## Sprachen
 
 Die Oberfläche unterstützt Deutsch, Englisch, Französisch, Italienisch, Spanisch und Niederländisch. Die Sprachwahl steht oben im Fenster und wirkt sofort, auch in der Lauf-Auswahl. Beim ersten Start wird die erste unterstützte Systemsprache verwendet, andernfalls Englisch. Eine manuell gewählte Sprache bleibt für spätere Starts gespeichert, unabhängig von den Trainingseinstellungen.
