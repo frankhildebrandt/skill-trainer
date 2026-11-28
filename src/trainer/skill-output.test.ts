@@ -49,7 +49,7 @@ describe("saveSkillOutput", () => {
       destination,
       create: false,
       stamp: "now",
-      originalFiles: [{ path: "SKILL.md" }, { path: "scripts/old.sh" }],
+      originalFiles: [{ path: "SKILL.md", text: "" }, { path: "scripts/old.sh", text: "" }],
       files: [{ path: "SKILL.md", text: "# After\n" }, { path: "references/new.md", text: "reference\n" }],
     });
     expect(await fs.readFile(path.join(destination, "personal.txt"), "utf8")).toBe("unrelated\n");
@@ -157,6 +157,6 @@ it("can replace an emptied managed directory with a companion file", async () =>
   await fs.mkdir(path.join(destination, "refs"), { recursive: true });
   await fs.writeFile(path.join(destination, "SKILL.md"), "# Before\n");
   await fs.writeFile(path.join(destination, "refs/old.md"), "old");
-  await saveSkillOutput({ destination, create: false, stamp: "now", originalFiles: [{ path: "SKILL.md" }, { path: "refs/old.md" }], files: [{ path: "SKILL.md", text: "# After\n" }, { path: "refs", text: "new reference" }] });
+  await saveSkillOutput({ destination, create: false, stamp: "now", originalFiles: [{ path: "SKILL.md", text: "" }, { path: "refs/old.md", text: "" }], files: [{ path: "SKILL.md", text: "# After\n" }, { path: "refs", text: "new reference" }] });
   expect(await fs.readFile(path.join(destination, "refs"), "utf8")).toBe("new reference");
 });

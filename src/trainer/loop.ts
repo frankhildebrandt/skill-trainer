@@ -6,11 +6,11 @@ import type {
   AggregateScore,
   OptimizerBudget,
   Rejection,
-  SessionSummary,
+  LoopEvent,
+  TrainingResult,
   SkillFile,
   StepRecord,
   ProposalKind,
-  TrainerEvent,
   Trajectory,
 } from "../shared/types";
 import { applyProposal } from "./candidate";
@@ -53,7 +53,7 @@ export interface TrainerDeps {
   translate?: Translate;
   runAttempt: (input: AttemptCall) => Promise<Trajectory>;
   propose: (input: ProposeCall) => Promise<Proposal>;
-  emit: (event: TrainerEvent) => void;
+  emit: (event: LoopEvent) => void;
 }
 
 export interface TrainLoopConfig {
@@ -83,7 +83,7 @@ export interface TrainLoopConfig {
  * When any candidate was accepted, a final paired measurement of original and best
  * skill supplies the reported baseline and best scores.
  */
-export async function trainSkill(config: TrainLoopConfig, deps: TrainerDeps): Promise<SessionSummary> {
+export async function trainSkill(config: TrainLoopConfig, deps: TrainerDeps): Promise<TrainingResult> {
   const t: Translate = deps.translate ?? defaultTranslate;
   const original: Variant = { skill: config.skill, files: withDocument(config.files ?? [], config.skill) };
   let current = original;
@@ -97,8 +97,8 @@ export async function trainSkill(config: TrainLoopConfig, deps: TrainerDeps): Pr
   let best = currentScore;
   let lastTrain: Trajectory[] = [];
 
-  const finish = (): SessionSummary => {
-    const summary: SessionSummary = {
+  const finish = (): TrainingResult => {
+    const summary: TrainingResult = {
       originalSkill: original.skill,
       bestSkill: current.skill,
       originalFiles: original.files,

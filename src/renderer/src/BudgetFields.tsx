@@ -1,5 +1,5 @@
-import { DEFAULT_BUDGET, DEFAULT_RUN_BUDGET } from "@shared/budget";
-import type { OptimizerBudget, TrainRequest } from "@shared/types";
+import { DEFAULT_RUN_BUDGET } from "@shared/budget";
+import type { OptimizerBudget, FormState } from "@shared/types";
 import { NumberField } from "./NumberField";
 import { useI18n } from "./i18n";
 
@@ -8,13 +8,12 @@ export function BudgetFields({
   running,
   onChange,
 }: {
-  form: TrainRequest;
+  form: FormState;
   running: boolean;
-  onChange: (form: TrainRequest) => void;
+  onChange: (form: FormState) => void;
 }) {
   const { t } = useI18n();
-  const budget = form.budget ?? DEFAULT_BUDGET;
-  const runBudget = form.runBudget === undefined ? DEFAULT_RUN_BUDGET : form.runBudget;
+  const { budget, runBudget } = form;
   function setBudget(patch: Partial<OptimizerBudget>) {
     onChange({ ...form, budget: { ...budget, ...patch } });
   }

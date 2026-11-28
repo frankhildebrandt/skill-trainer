@@ -2,12 +2,15 @@ import type { ProviderConfig } from "./provider";
 import type { TranslationKey, TranslationValues } from "./i18n";
 import type { Locale } from "./i18n/types";
 import type { CursorRunCatalog } from "./cursor-runs";
-import type { ActivityUpdate } from "./run-log";
 import type { EditOp, FileEditOp } from "./edit-ops";
 import type { DraftWorkflow, SkillWorkflow } from "./workflow";
 
 export type { EditOp, FileEditOp } from "./edit-ops";
 export type { DraftWorkflow, ProposalKind, SkillWorkflow } from "./workflow";
+export type { FormState, TrainRequest } from "./form-state";
+export type { LoopEvent, SessionEvent, SessionPhase, StepPhase, TrainerEvent } from "./events";
+import type { SessionEvent } from "./events";
+import type { FormState } from "./form-state";
 
 export interface AggregateScore {
   gate: number;
@@ -44,13 +47,25 @@ export interface SkippedEdit {
   reason: string;
 }
 
-/** One file inside a skill directory. Binary files are copied and not edited. */
-export interface SkillFile {
+interface SkillFileBase {
   path: string;
-  text?: string;
-  base64?: string;
   executable?: boolean;
 }
+
+/** A UTF-8 file of a skill directory; the optimizer may edit it. */
+export interface TextSkillFile extends SkillFileBase {
+  text: string;
+  base64?: never;
+}
+
+/** A binary file of a skill directory; it is copied unchanged. */
+export interface BinarySkillFile extends SkillFileBase {
+  base64: string;
+  text?: never;
+}
+
+/** One file inside a skill directory, either text or binary. */
+export type SkillFile = TextSkillFile | BinarySkillFile;
 
 export interface FileEdit {
   op: FileEditOp;
@@ -101,14 +116,12 @@ export interface Rejection {
   gateRuns: Trajectory[];
 }
 
-export interface SessionSummary {
-  workflow?: SkillWorkflow;
-  draft?: SkillDraft;
-  fineTuned?: boolean;
+/** What the training loop measured and kept. */
+export interface TrainingResult {
   originalSkill: string;
   bestSkill: string;
-  originalFiles?: SkillFile[];
-  bestFiles?: SkillFile[];
+  originalFiles: SkillFile[];
+  bestFiles: SkillFile[];
   baseline: AggregateScore;
   best: AggregateScore;
   steps: StepRecord[];
@@ -116,6 +129,15 @@ export interface SessionSummary {
   cancelled: boolean;
   error?: string;
   sessionDir: string;
+}
+
+/** A finished session as the report shows it: the loop result plus the workflow around it. */
+export interface SessionSummary extends TrainingResult {
+  workflow: SkillWorkflow;
+  /** Present for create and pretrain once the optimizer delivered a draft. */
+  draft?: SkillDraft;
+  /** True once fine-tuning measured a baseline. */
+  fineTuned: boolean;
 }
 
 export type VerifyMode = "command" | "agent";
@@ -138,37 +160,6 @@ export interface SkillDraft {
   files: SkillFile[];
 }
 
-export interface TrainRequest {
-  provider?: ProviderConfig;
-  workflow?: SkillWorkflow;
-  skillName?: string;
-  skillBrief?: string;
-  trainAfterDraft?: boolean;
-  budget?: OptimizerBudget;
-  /** null disables the run-count cap; finite sessions still use steps and batches. */
-  runBudget?: number | null;
-  skillPath: string;
-  workspacePath: string;
-  task: string;
-  extraTasks: string;
-  /** `command`: the user supplies the shell command. `agent`: the target model writes a check script first. */
-  verifyMode: VerifyMode;
-  verifyCommand: string;
-  targetModel: string;
-  optimizerModel: string;
-  steps: number;
-  trainBatch: number;
-  selectionRepeats: number;
-  concurrency: number;
-  learningRate: number;
-  slowUpdate: boolean;
-  /** Train in the project folder. Score baseline and gate in a fresh empty git repo. */
-  gateOnEmptyRepo: boolean;
-  /** Whether the optimizer should keep the skill reusable or fit it to this assignment. */
-  skillScope?: SkillScope;
-  attemptTimeoutMin: number;
-  verifyTimeoutSec: number;
-}
 
 export interface AuthStatus {
   state: "logged-in" | "logged-out" | "error";
@@ -193,19 +184,6 @@ export interface LocalizedLabel {
   values?: TranslationValues;
 }
 
-export type TrainerEvent =
-  | { type: "log"; message: string }
-  | { type: "phase"; phase: string }
-  | { type: "run_started"; run: { runId: string; phase: Trajectory["phase"]; ground: AttemptGround; taskPrompt: string } }
-  | { type: "run_activity"; runId: string; update?: ActivityUpdate; title?: string; label?: LocalizedLabel; settled?: boolean }
-  | { type: "run_finished"; run: Trajectory }
-  | { type: "step"; step: StepRecord }
-  | { type: "done"; summary: SessionSummary }
-  | { type: "error"; message: string };
-
-/** A trainer event tagged for one global training tab. */
-export type SessionEvent = TrainerEvent & { sessionId: string };
-
 export interface TrainerApi {
   loadLocale: () => Promise<Locale>;
   saveLocale: (locale: Locale) => Promise<void>;
@@ -226,9 +204,9 @@ export interface TrainerApi {
     fileCount: number;
     files: string[];
   }>;
-  loadSettings: () => Promise<TrainRequest | null>;
-  saveSettings: (request: TrainRequest) => Promise<void>;
-  start: (request: TrainRequest, sessionId: string) => Promise<{ sessionDir: string; sessionId: string }>;
+  loadSettings: () => Promise<FormState | null>;
+  saveSettings: (request: FormState) => Promise<void>;
+  start: (request: FormState, sessionId: string) => Promise<{ sessionDir: string; sessionId: string }>;
   cancel: (sessionId: string) => Promise<void>;
   writeBack: (sessionId: string) => Promise<{ backupPath: string | null; skillPath: string }>;
   openPath: (target: string) => Promise<void>;

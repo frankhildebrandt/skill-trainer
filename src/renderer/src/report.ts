@@ -4,8 +4,8 @@ import { isImprovement } from "@shared/score";
 
 export function bundleChanged(summary: SessionSummary): boolean {
   if (summary.bestSkill.trim() !== summary.originalSkill.trim()) return true;
-  const left = summary.originalFiles ?? [];
-  const right = summary.bestFiles ?? [];
+  const left = summary.originalFiles;
+  const right = summary.bestFiles;
   if (left.length !== right.length) return true;
   return right.some((file) => {
     const other = left.find((item) => item.path === file.path);

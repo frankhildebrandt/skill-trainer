@@ -6,7 +6,7 @@ import { app, BrowserWindow, dialog, ipcMain, shell, type IpcMainInvokeEvent } f
 import { Cursor, CursorAgentError } from "@cursor/sdk";
 import fs from "node:fs/promises";
 import path from "node:path";
-import type { AuthStatus, LocalizedLabel, ModelOption, ProposalKind, SessionEvent, SessionSummary, SkillDraft, TrainRequest, TrainerEvent, Trajectory } from "../shared/types";
+import type { AuthStatus, LocalizedLabel, LoopEvent, ModelOption, ProposalKind, SessionEvent, SessionSummary, SkillDraft, TrainingResult, TrainRequest, TrainerEvent, Trajectory } from "../shared/types";
 import { aggregate } from "../shared/score";
 import { isLocale, resolveLocale, translate, type Locale, type TranslationKey } from "../shared/i18n";
 import { readSavedLocale, writeSavedLocale } from "./locale-store";
@@ -314,7 +314,7 @@ async function runSession(
     }
   }
   await fs.writeFile(path.join(sessionDir, "best.md"), summary.bestSkill);
-  await writeSkillTree(path.join(sessionDir, "best-skill"), summary.bestFiles ?? bundle.files);
+  await writeSkillTree(path.join(sessionDir, "best-skill"), summary.bestFiles);
   await fs.writeFile(path.join(sessionDir, "summary.json"), JSON.stringify(summarize(summary), null, 2));
   record.summary = summary;
   emit({ type: "done", summary });
@@ -345,17 +345,17 @@ function sessionProposer(
     const label = optimizerLabel(input.kind, counter);
     const title = t(label.key, label.values);
     emit({ type: "log", message: t(config.budget.unlimited ? "backend.optimizeUnlimited" : "backend.optimizeConfigured", { title }) });
-    emit({ type: "run_activity", runId, title, label });
+    emit({ type: "run_opened", runId, title, label });
     const cwd = path.join(sessionDir, "optimizer", runId);
     await fs.mkdir(cwd, { recursive: true });
     try {
       const propose = config.provider.kind === "codex" ? proposeWithCodex : proposeWithCursor;
       const proposal = await propose({ ...input, provider: config.provider, translate: t, model: config.optimizerModel, cwd,
         onActivity: (update) => emit({ type: "run_activity", runId, update }) });
-      emit({ type: "run_activity", runId, update: { op: "note", text: t("backend.proposalReady") }, settled: true });
+      emit({ type: "run_settled", runId, update: { op: "note", text: t("backend.proposalReady") } });
       return proposal;
     } catch (err) {
-      emit({ type: "run_activity", runId, update: { op: "note", text: explain(err).message }, settled: true });
+      emit({ type: "run_settled", runId, update: { op: "note", text: explain(err).message } });
       throw err;
     }
   };
@@ -388,7 +388,7 @@ async function authorChecks(
   const iso = await isolateWorkspace(config.workspacePath, dest);
   let keep = false;
   try {
-    emit({ type: "run_activity", runId: "testskript", title: t("backend.testScript"), label: { key: "backend.testScript" } });
+    emit({ type: "run_opened", runId: "testskript", title: t("backend.testScript"), label: { key: "backend.testScript" } });
     const execute = config.provider.kind === "codex" ? executeWithCodex : executeAgent;
     const trace = await execute({
       provider: config.provider,
@@ -415,7 +415,7 @@ async function authorChecks(
     }
     throw err;
   } finally {
-    emit({ type: "run_activity", runId: "testskript", settled: true });
+    emit({ type: "run_settled", runId: "testskript" });
     if (!keep) await iso.cleanup().catch(() => undefined);
   }
 }
@@ -426,9 +426,9 @@ async function runPrepared(
   grading: Grading,
   sessionDir: string,
   controller: AbortController,
-  emit: (event: TrainerEvent) => void,
+  emit: (event: LoopEvent) => void,
   propose: TrainerDeps["propose"],
-): Promise<SessionSummary> {
+): Promise<TrainingResult> {
   const skill = bundle.document;
   const preflightDir = path.join(sessionDir, "preflight");
   const preflight = config.gateOnEmptyRepo
@@ -558,7 +558,7 @@ async function runOne(
 async function writeBack(record: SessionRecord): Promise<{ backupPath: string | null; skillPath: string }> {
   if (!record.summary || !record.skillRoot) throw new Error(t("backend.noFinishedRun"));
   const summary = record.summary;
-  const files = summary.bestFiles ?? [];
+  const files = summary.bestFiles;
   if (sameBundle(summary.originalSkill, summary.bestSkill, summary.originalFiles, files)) {
     throw new Error(t("backend.noChanges"));
   }

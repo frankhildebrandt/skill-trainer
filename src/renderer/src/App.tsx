@@ -1,5 +1,4 @@
 import { CURSOR_DEFAULT_MODEL, PROVIDERS, restoreProvider, type ProviderKind } from "@shared/provider";
-import { DEFAULT_RUN_BUDGET } from "@shared/budget";
 import { DEFAULT_SETTINGS } from "@shared/settings";
 import { isDraftWorkflow } from "@shared/workflow";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -7,7 +6,7 @@ import { LANGUAGE_NAMES, SUPPORTED_LOCALES, type Locale, type Translate } from "
 import { useI18n } from "./i18n";
 import { estimateRuns } from "@shared/estimate";
 import { skillPathForWorkspace } from "@shared/project-skill";
-import { applyRunUpdate, type RunBlock } from "@shared/run-log";
+import { applyRunUpdate, type ActivityUpdate, type RunBlock } from "@shared/run-log";
 import { changedLines } from "@shared/text-diff";
 import type {
   AuthStatus,
@@ -17,7 +16,8 @@ import type {
   SessionSummary,
   SkillFile,
   StepRecord,
-  TrainRequest,
+  FormState,
+  TrainerEvent,
   Trajectory,
 } from "@shared/types";
 import {
@@ -68,13 +68,13 @@ interface TabSnapshot {
   status: string;
   tone: "idle" | "live" | "good" | "bad";
   running: boolean;
-  form: TrainRequest;
+  form: FormState;
 }
 
 interface TrainingTab {
   id: string;
   ordinal: number;
-  initialForm: TrainRequest;
+  initialForm: FormState;
 }
 
 type BuiltinProvider = "cursor" | "codex";
@@ -86,7 +86,7 @@ function isBuiltinProvider(kind: ProviderKind): kind is BuiltinProvider {
 
 type ProviderCatalogs = Record<BuiltinProvider, { models: ModelOption[]; error?: string }>;
 
-function newTrainingTab(ordinal: number, form: TrainRequest): TrainingTab {
+function newTrainingTab(ordinal: number, form: FormState): TrainingTab {
   return { id: crypto.randomUUID(), ordinal, initialForm: structuredClone(form) };
 }
 
@@ -320,14 +320,14 @@ function TrainingSession({
 }: {
   sessionId: string;
   ordinal: number;
-  initialForm: TrainRequest;
+  initialForm: FormState;
   active: boolean;
   catalogs: ProviderCatalogs;
   onSnapshot: (snapshot: TabSnapshot) => void;
 }) {
   const { locale, t } = useI18n();
   const api = window.trainer;
-  const [form, setForm] = useState<TrainRequest>(initialForm);
+  const [form, setForm] = useState<FormState>(initialForm);
   const provider = restoreProvider(form.provider);
   const builtinProvider = isBuiltinProvider(provider.kind) ? provider.kind : null;
   const catalog = builtinProvider ? catalogs[builtinProvider] : undefined;
@@ -455,41 +455,42 @@ function TrainingSession({
         ]);
         rememberAgent(event.run.runId);
       }
-      if (event.type === "run_activity") {
+      const activity = agentActivity(event);
+      if (activity) {
         setRuns((prev) => {
-          const index = prev.findIndex((run) => run.runId === event.runId);
+          const index = prev.findIndex((run) => run.runId === activity.runId);
           if (index < 0) {
             const startedAt = Date.now();
             return [
               ...prev,
               {
-                runId: event.runId,
+                runId: activity.runId,
                 phase: "train",
                 ground: "repo",
-                taskPrompt: event.title ?? event.runId,
-                title: event.title,
-                label: event.label,
-                blocks: event.update ? applyRunUpdate([], event.update) : [],
+                taskPrompt: activity.title ?? activity.runId,
+                title: activity.title,
+                label: activity.label,
+                blocks: activity.update ? applyRunUpdate([], activity.update) : [],
                 startedAt,
-                endedAt: event.settled ? startedAt : undefined,
-                settled: event.settled,
+                endedAt: activity.settled ? startedAt : undefined,
+                settled: activity.settled,
               },
             ];
           }
           return prev.map((run) =>
-            run.runId === event.runId
+            run.runId === activity.runId
               ? {
                   ...run,
-                  title: event.title ?? run.title,
-                  label: event.label ?? run.label,
-                  blocks: event.update ? applyRunUpdate(run.blocks, event.update) : run.blocks,
-                  settled: event.settled || run.settled,
-                  endedAt: run.endedAt ?? (event.settled ? Date.now() : undefined),
+                  title: activity.title ?? run.title,
+                  label: activity.label ?? run.label,
+                  blocks: activity.update ? applyRunUpdate(run.blocks, activity.update) : run.blocks,
+                  settled: activity.settled || run.settled,
+                  endedAt: run.endedAt ?? (activity.settled ? Date.now() : undefined),
                 }
               : run,
           );
         });
-        rememberAgent(event.runId);
+        rememberAgent(activity.runId);
       }
       if (event.type === "run_finished") {
         setRuns((prev) => prev.map((run) => (run.runId === event.run.runId ? { ...run, trajectory: event.run } : run)));
@@ -534,7 +535,7 @@ function TrainingSession({
   }, [sessionId, tabLabelText, tabState.status, tabState.tone, running, form]);
 
   const hasDraft = isDraftWorkflow(form.workflow);
-  const fineTune = !hasDraft || form.trainAfterDraft !== false;
+  const fineTune = !hasDraft || form.trainAfterDraft;
   const estimate = useMemo(() => {
     const train = fineTune ? estimateRuns(form) : { attempts: 0, optimizer: 0 };
     const checks = fineTune && form.verifyMode === "agent" ? 1 : 0;
@@ -588,7 +589,7 @@ function TrainingSession({
 
   async function deriveFields() {
     const skillPath = form.skillPath.trim();
-    const fineTune = form.workflow === "train" || form.trainAfterDraft !== false;
+    const fineTune = form.workflow === "train" || form.trainAfterDraft;
     const model = (fineTune ? form.targetModel : form.optimizerModel).trim();
     if (!skillPath || form.workflow === "create") {
       pushFeed({ type: "note", text: t("runner.chooseSkill") });
@@ -706,7 +707,7 @@ function TrainingSession({
               {t("app.estimate", { total: estimate.total, attempts: estimate.attempts, optimizer: estimate.optimizer })}
               {estimate.checks ? ` · ${t("app.checkEstimate", { count: estimate.checks })}` : ""}
             </p>
-            {form.runBudget !== null && estimate.total > (form.runBudget ?? DEFAULT_RUN_BUDGET) ? (
+            {form.runBudget !== null && estimate.total > form.runBudget ? (
               <p className="budget-error" role="status">{t("app.budgetExceeded")}</p>
             ) : null}
             <div className="actions">
@@ -884,6 +885,22 @@ function TrainingSession({
       </div>
     </div>
   );
+}
+
+interface AgentActivity {
+  runId: string;
+  title?: string;
+  label?: LocalizedLabel;
+  update?: ActivityUpdate;
+  settled?: boolean;
+}
+
+/** Folds the three agent lifecycle events into one shape for the run list. */
+function agentActivity(event: TrainerEvent): AgentActivity | null {
+  if (event.type === "run_opened") return { runId: event.runId, title: event.title, label: event.label };
+  if (event.type === "run_activity") return { runId: event.runId, update: event.update };
+  if (event.type === "run_settled") return { runId: event.runId, update: event.update, settled: true };
+  return null;
 }
 
 function Backdrop() {
@@ -1169,8 +1186,8 @@ function skillLabel(preview: { name: string; fileCount: number }, t: Translate):
 }
 
 function fileChanges(summary: SessionSummary, t: Translate): { path: string; diff: string }[] {
-  const left = summary.originalFiles ?? [];
-  const right = summary.bestFiles ?? [];
+  const left = summary.originalFiles;
+  const right = summary.bestFiles;
   const paths = [...new Set([...left.map((file) => file.path), ...right.map((file) => file.path)])].sort();
   const changes: { path: string; diff: string }[] = [];
   for (const path of paths) {
@@ -1194,8 +1211,8 @@ function sameFile(left: SkillFile | undefined, right: SkillFile | undefined): bo
   return (left?.text ?? "") === (right?.text ?? "") && (left?.base64 ?? "") === (right?.base64 ?? "") && Boolean(left?.executable) === Boolean(right?.executable);
 }
 
-function trainingLabel(form: TrainRequest, ordinal: number, skillName: string | null, t: Translate): string {
-  const created = form.skillName?.trim();
+function trainingLabel(form: FormState, ordinal: number, skillName: string | null, t: Translate): string {
+  const created = form.skillName.trim();
   if (form.workflow === "create" && created) return created;
   if (skillName) return skillName.split(" · ")[0] || skillName;
   const skill = form.skillPath.trim().split(/[/\\]/).filter(Boolean).pop();

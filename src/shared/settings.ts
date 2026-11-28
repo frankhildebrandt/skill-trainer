@@ -1,15 +1,16 @@
 import { CURSOR_DEFAULT_MODEL, restoreProvider } from "./provider";
-import type { TrainRequest } from "./types";
-import { DEFAULT_RUN_BUDGET, restoreBudget } from "./budget";
+import type { FormState } from "./types";
+import { DEFAULT_BUDGET, DEFAULT_RUN_BUDGET, restoreBudget } from "./budget";
 import { isSkillWorkflow } from "./workflow";
 
 /** The settings panel of a fresh install; also the fallback for every missing saved field. */
-export const DEFAULT_SETTINGS: TrainRequest = {
+export const DEFAULT_SETTINGS: FormState = {
   provider: { kind: "cursor" },
   workflow: "train",
   skillName: "",
   skillBrief: "",
   trainAfterDraft: true,
+  budget: DEFAULT_BUDGET,
   runBudget: DEFAULT_RUN_BUDGET,
   skillPath: "",
   workspacePath: "",
@@ -35,7 +36,7 @@ export const DEFAULT_SETTINGS: TrainRequest = {
  * Turns a saved form or an older session `request.json` back into the settings panel.
  * Fields renamed since then (`auftrag` → `task`, millisecond timeouts) are migrated.
  */
-export function restoreSettings(raw: unknown): TrainRequest | null {
+export function restoreSettings(raw: unknown): FormState | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const record = raw as Record<string, unknown>;
   const provider = restoreProvider(record.provider);
@@ -75,7 +76,7 @@ export function restoreSettings(raw: unknown): TrainRequest | null {
   };
 }
 
-export function settingsHaveWork(settings: TrainRequest): boolean {
+export function settingsHaveWork(settings: FormState): boolean {
   return Boolean(settings.skillPath.trim() || settings.workspacePath.trim() || settings.task.trim());
 }
 

@@ -5,8 +5,11 @@ import { bundleChanged, measuredImprovement, reportBody, resultTitle } from "./r
 function summary(patch: Partial<SessionSummary> = {}): SessionSummary {
   const score = { gate: 0, hard: 0, soft: 0, runs: 0, passes: 0, toolCalls: 0 };
   return {
+    workflow: "create",
     originalSkill: "",
     bestSkill: "# New skill",
+    originalFiles: [],
+    bestFiles: [],
     baseline: score,
     best: score,
     steps: [],

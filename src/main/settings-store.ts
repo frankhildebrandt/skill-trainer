@@ -2,9 +2,9 @@ import { app } from "electron";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { restoreSettings, settingsHaveWork } from "../shared/settings";
-import type { TrainRequest } from "../shared/types";
+import type { FormState } from "../shared/types";
 
-export async function readSavedSettings(): Promise<TrainRequest | null> {
+export async function readSavedSettings(): Promise<FormState | null> {
   const file = settingsFile();
   try {
     return restoreSettings(JSON.parse(await fs.readFile(file, "utf8")));
@@ -14,7 +14,7 @@ export async function readSavedSettings(): Promise<TrainRequest | null> {
   return readNewestSession();
 }
 
-export async function writeSavedSettings(request: TrainRequest): Promise<void> {
+export async function writeSavedSettings(request: unknown): Promise<void> {
   const restored = restoreSettings(request);
   if (!restored) return;
   const file = settingsFile();
@@ -22,7 +22,7 @@ export async function writeSavedSettings(request: TrainRequest): Promise<void> {
   await fs.writeFile(file, `${JSON.stringify(restored, null, 2)}\n`);
 }
 
-async function readNewestSession(): Promise<TrainRequest | null> {
+async function readNewestSession(): Promise<FormState | null> {
   const sessions = path.join(app.getPath("userData"), "sessions");
   let names: string[];
   try {

@@ -1,7 +1,7 @@
 import { PROVIDERS, restoreProvider, type ProviderKind } from "@shared/provider";
 import { useEffect, useId, useRef, useState } from "react";
 import { matchesSkill } from "@shared/project-skill";
-import type { ModelOption, ProjectSkill, TrainRequest } from "@shared/types";
+import type { ModelOption, ProjectSkill, FormState } from "@shared/types";
 import { BudgetFields } from "./BudgetFields";
 import { NumberField } from "./NumberField";
 import { useI18n } from "./i18n";
@@ -23,7 +23,7 @@ export function TrainerForm({
   onDerive,
   deriving,
 }: {
-  form: TrainRequest;
+  form: FormState;
   running: boolean;
   deriving: boolean;
   models: ModelOption[];
@@ -31,7 +31,7 @@ export function TrainerForm({
   skillName: string | null;
   projectSkills: ProjectSkill[];
   skillsNote: string | null;
-  onChange: (form: TrainRequest) => void;
+  onChange: (form: FormState) => void;
   onProviderChange: (provider: ProviderKind) => void;
   onChooseSkill: () => void;
   onChooseDestination: () => void;
@@ -63,9 +63,9 @@ export function TrainerForm({
     return () => { cancelled = true; clearTimeout(timer); };
   }, [provider.kind, provider.baseUrl, provider.apiKeyEnv]);
   const paths = useRef({ create: "", existing: "" });
-  const workflow = form.workflow ?? "train";
+  const workflow = form.workflow;
   const draft = workflow !== "train";
-  const fineTune = !draft || form.trainAfterDraft !== false;
+  const fineTune = !draft || form.trainAfterDraft;
   const locked = running || deriving;
   const deriveModelId = fineTune ? form.targetModel : form.optimizerModel;
   const deriveModel = models.find((model) => model.id === deriveModelId)?.label ?? deriveModelId;
@@ -111,7 +111,7 @@ export function TrainerForm({
           <label>
             {t("form.skillName")}
             <input
-              value={form.skillName ?? ""}
+              value={form.skillName}
               disabled={locked}
               required
               pattern="[a-z0-9]+(-[a-z0-9]+)*"
@@ -175,7 +175,7 @@ export function TrainerForm({
           <label>
             {workflow === "create" ? t("form.describeSkill") : t("form.pretrainGoal")}
             <textarea
-              value={form.skillBrief ?? ""}
+              value={form.skillBrief}
               disabled={locked}
               required
               rows={5}
@@ -186,7 +186,7 @@ export function TrainerForm({
           <label className="check">
             <input
               type="checkbox"
-              checked={form.trainAfterDraft !== false}
+              checked={form.trainAfterDraft}
               disabled={locked}
               onChange={(event) => onChange({ ...form, trainAfterDraft: event.target.checked })}
             />
@@ -256,7 +256,7 @@ export function TrainerForm({
           <label>
             {t("form.ownWords")}
             <textarea
-              value={form.skillBrief ?? ""}
+              value={form.skillBrief}
               disabled={locked}
               rows={3}
               placeholder={t("form.goalPlaceholder")}
@@ -294,7 +294,7 @@ export function TrainerForm({
           </details>
         </>
       ) : null}
-      {!form.budget?.unlimited ? <NumberField label={t("form.learningRate")} value={form.learningRate} disabled={locked} onChange={(learningRate) => onChange({ ...form, learningRate })} /> : null}
+      {!form.budget.unlimited ? <NumberField label={t("form.learningRate")} value={form.learningRate} disabled={locked} onChange={(learningRate) => onChange({ ...form, learningRate })} /> : null}
       <BudgetFields form={form} running={locked} onChange={onChange} />
     </>
   );
@@ -309,12 +309,12 @@ function SkillField({
   onChange,
   onChooseSkill,
 }: {
-  form: TrainRequest;
+  form: FormState;
   running: boolean;
   skillName: string | null;
   projectSkills: ProjectSkill[];
   skillsNote: string | null;
-  onChange: (form: TrainRequest) => void;
+  onChange: (form: FormState) => void;
   onChooseSkill: () => void;
 }) {
   const { t } = useI18n();
