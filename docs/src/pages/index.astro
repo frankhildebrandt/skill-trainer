@@ -46,7 +46,7 @@ const guides = [
       <div class="wrap">
         <div class="section-heading"><div><p class="eyebrow">Von der Aufgabe zum besseren Ablauf</p><h2 id="workflow-title">Ein klarer Lernzyklus.</h2></div><p>Jeder Vorschlag muss sich bewähren.<br />Ein Gleichstand reicht am Gate nicht aus.</p></div>
         <ol class="phase-grid">{phases.map((phase) => <li><div class="phase-number">{phase.number}<span aria-hidden="true">→</span></div><h3>{phase.title}</h3><p>{phase.text}</p><code>{phase.code}</code></li>)}</ol>
-        <div class="gate-note"><span class="gate-symbol" aria-hidden="true">✓</span><p><strong>Erst die Aufgabe lösen. Dann auf Effizienz schauen.</strong> Der Gate-Score gewichtet Testerfolg mit 85 % und weniger Werkzeugaufrufe mit 15 %.</p><a href={withBase("/docs/pruefung/")}>So wird geprüft <span aria-hidden="true">→</span></a></div>
+        <div class="gate-note"><span class="gate-symbol" aria-hidden="true">✓</span><p><strong>Erst die Aufgabe lösen. Dann auf Effizienz schauen.</strong> Das Gate zählt zuerst bestandene Tests; nur bei gleich vielen Treffern entscheiden deutlich weniger Werkzeugaufrufe.</p><a href={withBase("/docs/pruefung/")}>So wird geprüft <span aria-hidden="true">→</span></a></div>
       </div>
     </section>
 

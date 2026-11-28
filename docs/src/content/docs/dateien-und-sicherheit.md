@@ -15,7 +15,7 @@ Bei einem Git-Projekt wird der aktuelle Commit exportiert und um uncommittete Ä
 
 `node_modules`, `.venv` und `venv` werden, wenn vorhanden, als eigene Verzeichnisse über `cp -cR` kopiert. Sie werden nicht auf die ursprünglichen Abhängigkeiten verlinkt. Andere große generierte Verzeichnisse wie `dist`, `out` oder `coverage` werden beim zusätzlichen Kopieren ausgelassen.
 
-Erfolgreiche und abgebrochene Laufkopien werden aufgeräumt. Fehlgeschlagene Kopien bleiben zur Untersuchung erhalten; die App bietet dann **Kopie öffnen** an.
+Erfolgreiche und abgebrochene Laufkopien werden samt Laufordner und Agent-Speicher aufgeräumt. Fehlgeschlagene Kopien bleiben zur Untersuchung erhalten, auch wenn der Lauf am Zeitlimit scheiterte; die App bietet dann **Kopie öffnen** an.
 
 Bei eingeschaltetem leeren Gate bleiben Trainingsläufe in Projektkopien. Vorprüfung, Baseline und Gates verwenden neue leere Repositories mit Skill und gegebenenfalls Prüfskript.
 

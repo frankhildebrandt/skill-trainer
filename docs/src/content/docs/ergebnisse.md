@@ -5,13 +5,13 @@ section: Anwendung
 order: 60
 ---
 
-Der Abschlussbericht im Verlauf zeigt die beste Fassung der Sitzung und ihre Änderungen. Bei gemessenen Läufen enthält er außerdem Baseline- und Bestwert sowie die Anzahl erfolgreicher Wiederholungen.
+Der Abschlussbericht im Verlauf zeigt die beste Fassung der Sitzung und ihre Änderungen. Bei gemessenen Läufen enthält er außerdem Baseline- und Bestwert sowie die Anzahl erfolgreicher Wiederholungen. Wurde ein Kandidat übernommen, stammen beide Werte aus der gepaarten [Schlussmessung](/docs/training/#7-schlussmessung).
 
 ## Was bedeutet der Ergebnisstatus?
 
 | Status | Bedeutung |
 | --- | --- |
-| **Bessere Fassung gemessen** | Der beste Gate-Score liegt über der Baseline. |
+| **Bessere Fassung gemessen** | Die beste Fassung schlägt die Baseline im [lexikografischen Vergleich](/docs/training/#wie-verglichen-wird): mehr Treffer oder bei gleich vielen Treffern deutlich weniger Werkzeugaufrufe. |
 | **Entwurf vorbereitet · ungemessen** | Vortraining oder Create Skill hat einen geänderten Entwurf erstellt; eine Leistungsmessung liegt noch nicht vor. |
 | **Entwurf trainiert** | Der Entwurf wurde gemessen, das anschließende Fine-Tuning hat aber keine zusätzliche Verbesserung gegenüber seiner Baseline gefunden. |
 | **Keine Verbesserung** | Es gibt keine bessere Fassung gegenüber dem Ausgangsskill. |
@@ -21,7 +21,7 @@ Bei einem Entwurfsworkflow beziehen sich Baseline und gemessene Verbesserung auf
 
 ## Schritte und Läufe untersuchen
 
-Eine Schrittkarte zeigt die Begründung, angewandte Änderungen und die Gate-Werte vor und nach dem Vorschlag. **Übernommen** bedeutet hier: als beste Fassung innerhalb der Sitzung angenommen. Dein ursprünglicher Skill-Ordner ist dadurch noch nicht geändert.
+Eine Schrittkarte zeigt die Begründung, angewandte Änderungen und die Werte beider Seiten des gepaarten Gates: die frisch gemessene bisherige Fassung und den Kandidaten, jeweils mit ihren Treffern. **Übernommen** bedeutet hier: als beste Fassung innerhalb der Sitzung angenommen. Dein ursprünglicher Skill-Ordner ist dadurch noch nicht geändert.
 
 **Verworfen** bedeutet, dass der Kandidat keine strikte Verbesserung erreicht hat oder keine Änderung angewendet werden konnte. **Kein Gate** erscheint bei Schritten ohne anwendbare Änderung.
 
@@ -31,7 +31,7 @@ Klicke im Verlauf einen Lauf an. Rechts kannst du die Ausgabe, Werkzeugaufrufe, 
 
 Der Bericht zeigt Änderungen an `SKILL.md` und an Begleitdateien. Kontrolliere insbesondere neue oder geänderte Skripte, konkrete Pfade und Aussagen, die nur für das Trainingsprojekt gelten.
 
-Der [Gate-Score](/docs/training/#wie-der-score-entsteht) bewertet die gewählte Prüfung und Werkzeugaufrufe. Ein höherer Score belegt eine Verbesserung für diese Messung; andere Aufgaben oder ungetestete Eigenschaften wurden damit nicht automatisch geprüft.
+Der [Gate-Vergleich](/docs/training/#wie-verglichen-wird) bewertet die gewählte Prüfung und Werkzeugaufrufe. Eine gemessene Verbesserung belegt eine Verbesserung für diese Messung; andere Aufgaben oder ungetestete Eigenschaften wurden damit nicht automatisch geprüft.
 
 ## In den Skill-Ordner schreiben
 
