@@ -1,14 +1,19 @@
 import { useId } from "react";
+import type { HelpTopic } from "@shared/field-help";
+import { HelpLabel } from "./FieldHelp";
 import { useI18n } from "./i18n";
 
+/** A positive integer input with stepper buttons and an optional help mark after its label. */
 export function NumberField({
   label,
+  help,
   value,
   min = 1,
   disabled,
   onChange,
 }: {
   label: string;
+  help?: HelpTopic;
   value: number;
   min?: number;
   disabled?: boolean;
@@ -18,7 +23,7 @@ export function NumberField({
   const id = useId();
   return (
     <div className="num">
-      <label htmlFor={id}>{label}</label>
+      <label htmlFor={id}>{help ? <HelpLabel text={label} topic={help} /> : label}</label>
       <div className="stepper">
         <button
           type="button"

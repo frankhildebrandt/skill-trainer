@@ -1,5 +1,6 @@
 import { DEFAULT_RUN_BUDGET } from "@shared/budget";
 import type { OptimizerBudget, FormState } from "@shared/types";
+import { HelpLabel } from "./FieldHelp";
 import { NumberField } from "./NumberField";
 import { useI18n } from "./i18n";
 
@@ -27,15 +28,15 @@ export function BudgetFields({
           checked={budget.unlimited}
           onChange={(event) => setBudget({ unlimited: event.target.checked })}
         />
-        {t("form.unlimitedEdits")}
+        <HelpLabel text={t("form.unlimitedEdits")} topic="editBudget" />
       </label>
       <small>{t("form.optimizerHint")}</small>
       {!budget.unlimited ? (
         <div className="grid">
-          <NumberField label={t("form.editChars")} value={budget.maxEditChars} onChange={(maxEditChars) => setBudget({ maxEditChars })} />
-          <NumberField label={t("form.addedChars")} value={budget.maxAddedChars} onChange={(maxAddedChars) => setBudget({ maxAddedChars })} />
-          <NumberField label={t("form.fileEdits")} value={budget.maxFileEdits} onChange={(maxFileEdits) => setBudget({ maxFileEdits })} />
-          <NumberField label={t("form.fileChars")} value={budget.maxFileChars} onChange={(maxFileChars) => setBudget({ maxFileChars })} />
+          <NumberField label={t("form.editChars")} help="textEdit" value={budget.maxEditChars} onChange={(maxEditChars) => setBudget({ maxEditChars })} />
+          <NumberField label={t("form.addedChars")} help="textEdit" value={budget.maxAddedChars} onChange={(maxAddedChars) => setBudget({ maxAddedChars })} />
+          <NumberField label={t("form.fileEdits")} help="fileOperation" value={budget.maxFileEdits} onChange={(maxFileEdits) => setBudget({ maxFileEdits })} />
+          <NumberField label={t("form.fileChars")} help="fileOperation" value={budget.maxFileChars} onChange={(maxFileChars) => setBudget({ maxFileChars })} />
         </div>
       ) : (
         <small>{t("form.unlimitedHint")}</small>
@@ -46,10 +47,10 @@ export function BudgetFields({
           checked={runBudget === null}
           onChange={(event) => onChange({ ...form, runBudget: event.target.checked ? null : DEFAULT_RUN_BUDGET })}
         />
-        {t("form.unlimitedRuns")}
+        <HelpLabel text={t("form.unlimitedRuns")} topic="runBudget" />
       </label>
       {runBudget !== null ? (
-        <NumberField label={t("form.maxRuns")} value={runBudget} onChange={(value) => onChange({ ...form, runBudget: value })} />
+        <NumberField label={t("form.maxRuns")} help="runBudget" value={runBudget} onChange={(value) => onChange({ ...form, runBudget: value })} />
       ) : null}
       <small>{t("form.limitsHint")}</small>
     </fieldset>

@@ -1,3 +1,4 @@
+import type { DocsLink } from "./docs-links";
 import type { TranslationKey } from "./i18n";
 
 /**
@@ -25,6 +26,8 @@ export interface ProviderDescriptor {
   apiKeyEnv: string;
   /** Setup note shown under the provider select. */
   setupHintKey?: TranslationKey;
+  /** Documentation linked from the setup note. */
+  setupDocs?: DocsLink;
   /** Model that is always offered, even when the catalog cannot be loaded. */
   defaultModel?: { id: string; label: string };
   /** Vendor entry this provider is listed under, with `choiceKey` naming its sign-in option. */
@@ -52,7 +55,8 @@ export const PROVIDERS = {
   },
   anthropic: {
     label: "Anthropic Claude", auth: "apiKeyEnv", needsBaseUrl: false, baseUrl: "", apiKeyEnv: "ANTHROPIC_API_KEY",
-    setupHintKey: "form.anthropicSetup", defaultModel: CLAUDE_DEFAULT_MODEL,
+    setupHintKey: "form.anthropicSetup", setupDocs: { page: "anbieter-und-abrechnung", anchor: "warum-kein-claude-abo" },
+    defaultModel: CLAUDE_DEFAULT_MODEL,
   },
   openrouter: { label: "OpenRouter", ...ENDPOINT, baseUrl: "https://openrouter.ai/api/v1", apiKeyEnv: "OPENROUTER_API_KEY" },
   ollama: { label: "Ollama", ...ENDPOINT, baseUrl: "http://localhost:11434/v1", apiKeyEnv: "" },

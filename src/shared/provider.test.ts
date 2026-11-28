@@ -18,7 +18,8 @@ describe("provider descriptors", () => {
   it("describes Anthropic Claude as an API-key provider without base URL or sign-in", () => {
     expect(describeProvider("anthropic")).toEqual({
       label: "Anthropic Claude", auth: "apiKeyEnv", needsBaseUrl: false, baseUrl: "", apiKeyEnv: "ANTHROPIC_API_KEY",
-      setupHintKey: "form.anthropicSetup", defaultModel: { id: "claude-opus-5-5", label: "Claude Opus 5.5" },
+      setupHintKey: "form.anthropicSetup", setupDocs: { page: "anbieter-und-abrechnung", anchor: "warum-kein-claude-abo" },
+      defaultModel: { id: "claude-opus-5-5", label: "Claude Opus 5.5" },
     });
     expect(restoreProvider({ kind: "anthropic" })).toEqual({ kind: "anthropic", baseUrl: "", apiKeyEnv: "ANTHROPIC_API_KEY" });
   });

@@ -4,9 +4,13 @@ import { useId, useRef } from "react";
 import { matchesSkill } from "@shared/project-skill";
 import type { ModelOption, ProjectSkill, FormState } from "@shared/types";
 import { BudgetFields } from "./BudgetFields";
+import { DocsAnchor } from "./DocsAnchor";
+import { HelpLabel } from "./FieldHelp";
 import { NumberField } from "./NumberField";
 import { useI18n } from "./i18n";
 import { useEndpointModels } from "./useEndpointModels";
+import type { DocsLink } from "@shared/docs-links";
+import type { HelpTopic } from "@shared/field-help";
 import type { Translate, TranslationKey } from "@shared/i18n";
 
 /** The settings form of a training tab: provider, workflow, skill, task, verification, models and budgets. */
@@ -69,18 +73,18 @@ export function TrainerForm({
   return (
     <>
       <label>
-        {t("form.provider")}
+        <HelpLabel text={t("form.provider")} topic="provider" />
         <select value={entry.id} disabled={locked} onChange={(event) => onProviderChange(selectedEntry(event.target.value).kinds[0])}>
           {PROVIDER_ENTRIES.map((item) => <option key={item.id} value={item.id}>{entryName(item, t)}</option>)}
         </select>
-        {entry.choiceKey ? null : <ProviderNotes hintKey={descriptor.setupHintKey} error={apiKeyAuth ? "" : modelError ?? ""} />}
+        {entry.choiceKey ? null : <ProviderNotes hintKey={descriptor.setupHintKey} docs={descriptor.setupDocs} error={apiKeyAuth ? "" : modelError ?? ""} />}
       </label>
       {entry.choiceKey ? <label>
         {t(entry.choiceKey)}
         <select value={provider.kind} disabled={locked} onChange={(event) => onProviderChange(event.target.value as ProviderKind)}>
           {entry.kinds.map((kind) => <option key={kind} value={kind}>{choiceName(kind, t)}</option>)}
         </select>
-        <ProviderNotes hintKey={descriptor.setupHintKey} error={apiKeyAuth ? "" : modelError ?? ""} />
+        <ProviderNotes hintKey={descriptor.setupHintKey} docs={descriptor.setupDocs} error={apiKeyAuth ? "" : modelError ?? ""} />
       </label> : null}
       {apiKeyAuth ? <>
         {descriptor.needsBaseUrl ? <label>{t("provider.url")}
@@ -94,7 +98,7 @@ export function TrainerForm({
         {modelError ? <p role="status">{t("provider.listError", { reason: modelError })}</p> : null}
       </> : null}
       <label>
-        {t("form.workflow")}
+        <HelpLabel text={t("form.workflow")} topic="workflow" />
         <select value={workflow} disabled={locked} onChange={(event) => changeWorkflow(event.target.value as typeof workflow)}>
           <option value="train">{t("form.fineTune")}</option>
           <option value="pretrain">{t("form.pretrain")}</option>
@@ -194,7 +198,7 @@ export function TrainerForm({
         <>
           <div className="field">
             <div className="field-head">
-              <span>{t("form.task")}</span>
+              <HelpLabel text={t("form.task")} topic="task" />
               <button
                 type="button"
                 onClick={onPickRun}
@@ -215,11 +219,11 @@ export function TrainerForm({
             <small>{t("form.runHint")}</small>
           </div>
           <label>
-            {t("form.extraTasks")}
+            <HelpLabel text={t("form.extraTasks")} topic="extraTasks" />
             <textarea value={form.extraTasks} disabled={locked} onChange={(event) => onChange({ ...form, extraTasks: event.target.value })} rows={2} placeholder={t("form.extraPlaceholder")} />
           </label>
           <fieldset className="choice" disabled={locked}>
-            <legend>{t("form.verification")}</legend>
+            <legend><HelpLabel text={t("form.verification")} topic="verification" /></legend>
             <label className="check">
               <input type="radio" name="verifyMode" checked={form.verifyMode === "command"} onChange={() => onChange({ ...form, verifyMode: "command" })} />
               {t("form.testCommand")}
@@ -238,7 +242,7 @@ export function TrainerForm({
         </>
       ) : null}
       <fieldset className="choice" disabled={locked}>
-        <legend>{t("form.scope")}</legend>
+        <legend><HelpLabel text={t("form.scope")} topic="scope" /></legend>
         <label className="check">
           <input type="radio" name="skillScope" checked={form.skillScope !== "specific"} onChange={() => onChange({ ...form, skillScope: "general" })} />
           {t("form.general")}
@@ -261,27 +265,27 @@ export function TrainerForm({
         ) : null}
       </fieldset>
       <div className="grid">
-        {fineTune ? <ModelField custom={apiKeyAuth} label={t("form.targetModel")} models={models} value={form.targetModel} disabled={locked} onChange={(targetModel) => onChange({ ...form, targetModel })} /> : null}
-        <ModelField custom={apiKeyAuth} label={t("form.optimizer")} models={models} value={form.optimizerModel} disabled={locked} onChange={(optimizerModel) => onChange({ ...form, optimizerModel })} />
+        {fineTune ? <ModelField custom={apiKeyAuth} label={t("form.targetModel")} help="targetModel" models={models} value={form.targetModel} disabled={locked} onChange={(targetModel) => onChange({ ...form, targetModel })} /> : null}
+        <ModelField custom={apiKeyAuth} label={t("form.optimizer")} help="optimizer" models={models} value={form.optimizerModel} disabled={locked} onChange={(optimizerModel) => onChange({ ...form, optimizerModel })} />
       </div>
       {fineTune ? (
         <>
           <div className="grid nums">
-            <NumberField label={t("form.steps")} value={form.steps} disabled={locked} onChange={(steps) => onChange({ ...form, steps })} />
-            <NumberField label={t("form.training")} value={form.trainBatch} disabled={locked} onChange={(trainBatch) => onChange({ ...form, trainBatch })} />
-            <NumberField label={t("form.gate")} value={form.selectionRepeats} disabled={locked} onChange={(selectionRepeats) => onChange({ ...form, selectionRepeats })} />
-            <NumberField label={t("form.parallel")} value={form.concurrency} disabled={locked} onChange={(concurrency) => onChange({ ...form, concurrency })} />
+            <NumberField label={t("form.steps")} help="steps" value={form.steps} disabled={locked} onChange={(steps) => onChange({ ...form, steps })} />
+            <NumberField label={t("form.training")} help="training" value={form.trainBatch} disabled={locked} onChange={(trainBatch) => onChange({ ...form, trainBatch })} />
+            <NumberField label={t("form.gate")} help="gate" value={form.selectionRepeats} disabled={locked} onChange={(selectionRepeats) => onChange({ ...form, selectionRepeats })} />
+            <NumberField label={t("form.parallel")} help="parallel" value={form.concurrency} disabled={locked} onChange={(concurrency) => onChange({ ...form, concurrency })} />
           </div>
           <label className="check">
             <input type="checkbox" checked={form.gateOnEmptyRepo} disabled={locked} onChange={(event) => onChange({ ...form, gateOnEmptyRepo: event.target.checked })} />
-            {t("form.emptyGate")}
+            <HelpLabel text={t("form.emptyGate")} topic="emptyGate" />
           </label>
           <label className="check">
             <input type="checkbox" checked={form.slowUpdate} disabled={locked} onChange={(event) => onChange({ ...form, slowUpdate: event.target.checked })} />
-            {t("form.slowUpdate")}
+            <HelpLabel text={t("form.slowUpdate")} topic="slowUpdate" />
           </label>
           <details className="settings-details">
-            <summary>{t("form.timeouts")}</summary>
+            <summary><HelpLabel text={t("form.timeouts")} topic="timeouts" /></summary>
             <div className="grid">
               <NumberField label={t("form.attemptMinutes")} value={form.attemptTimeoutMin} disabled={locked} onChange={(attemptTimeoutMin) => onChange({ ...form, attemptTimeoutMin })} />
               <NumberField label={t("form.verifySeconds")} value={form.verifyTimeoutSec} disabled={locked} onChange={(verifyTimeoutSec) => onChange({ ...form, verifyTimeoutSec })} />
@@ -289,7 +293,7 @@ export function TrainerForm({
           </details>
         </>
       ) : null}
-      {!form.budget.unlimited ? <NumberField label={t("form.learningRate")} value={form.learningRate} disabled={locked} onChange={(learningRate) => onChange({ ...form, learningRate })} /> : null}
+      {!form.budget.unlimited ? <NumberField label={t("form.learningRate")} help="learningRate" value={form.learningRate} disabled={locked} onChange={(learningRate) => onChange({ ...form, learningRate })} /> : null}
       <BudgetFields form={form} running={locked} onChange={onChange} />
     </>
   );
@@ -343,9 +347,10 @@ function SkillField({
 }
 
 /** A model select for sign-in providers, or a free model ID input with suggestions for key-based ones. */
-function ModelField({ label, models, value, disabled, onChange, custom }: {
+function ModelField({ label, help, models, value, disabled, onChange, custom }: {
   custom?: boolean;
   label: string;
+  help: HelpTopic;
   models: ModelOption[];
   value: string;
   disabled: boolean;
@@ -356,7 +361,7 @@ function ModelField({ label, models, value, disabled, onChange, custom }: {
   const choices = !value || models.some((model) => model.id === value) ? models : [{ id: value, label: value }, ...models];
   return (
     <label>
-      {label}
+      <HelpLabel text={label} topic={help} />
       {custom ? <>
         <input required list={listId} value={value} disabled={disabled} onChange={(event) => onChange(event.target.value)} />
         <datalist id={listId}>{models.map((model) => <option key={model.id} value={model.id}>{model.label}</option>)}</datalist>
@@ -386,11 +391,13 @@ function choiceName(kind: ProviderKind, t: Translate): string {
   return choiceKey ? t(choiceKey) : label;
 }
 
-/** The provider's setup note and a catalog error, shown under the provider choice. */
-function ProviderNotes({ hintKey, error }: { hintKey?: TranslationKey; error: string }) {
+/** The provider's setup note, as a notice with a documentation link when it has one, and a catalog error. */
+function ProviderNotes({ hintKey, docs, error }: { hintKey?: TranslationKey; docs?: DocsLink; error: string }) {
   const { t } = useI18n();
   return <>
-    {hintKey ? <small>{t(hintKey)}</small> : null}
+    {hintKey && docs ? <small className="provider-notice">
+      {t(hintKey)} <DocsAnchor link={docs}>{t("help.learnMore")}</DocsAnchor>
+    </small> : hintKey ? <small>{t(hintKey)}</small> : null}
     {error ? <small role="status">{error}</small> : null}
   </>;
 }
