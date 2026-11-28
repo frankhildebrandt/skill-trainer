@@ -7,6 +7,7 @@ import { BudgetFields } from "./BudgetFields";
 import { DocsAnchor } from "./DocsAnchor";
 import { HelpLabel } from "./FieldHelp";
 import { NumberField } from "./NumberField";
+import { ScenarioField } from "./ScenarioField";
 import { useI18n } from "./i18n";
 import { useEndpointModels } from "./useEndpointModels";
 import type { DocsLink } from "@shared/docs-links";
@@ -34,6 +35,7 @@ export function TrainerForm({
   onChooseFolder,
   onPickRun,
   onDerive,
+  onSaveScenario,
   deriving,
 }: {
   form: FormState;
@@ -53,6 +55,7 @@ export function TrainerForm({
   onChooseFolder: () => void;
   onPickRun: () => void;
   onDerive: () => void;
+  onSaveScenario: () => void;
 }) {
   const { t } = useI18n();
   const descriptor = describeProvider(provider.kind);
@@ -245,6 +248,7 @@ export function TrainerForm({
               <input value={form.verifyCommand} required disabled={locked} onChange={(event) => onChange({ ...form, verifyCommand: event.target.value })} placeholder="npm test" />
             </label>
           ) : null}
+          {workflow === "train" ? <ScenarioField form={form} disabled={locked} onChange={onChange} onSave={onSaveScenario} /> : null}
         </>
       ) : null}
       <fieldset className="choice" disabled={locked}>

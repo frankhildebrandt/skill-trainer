@@ -25,7 +25,7 @@ describe("restoreSettings from the flat version 1 form", () => {
     });
     expect(settings.tab).toEqual({
       workflow: "pretrain", skillName: "", skillBrief: "Keep tests green.", trainAfterDraft: false,
-      skillPath: "/tmp/skill", workspacePath: "/tmp/project", task: "Baue das Modul.", extraTasks: "eine Variante",
+      skillPath: "/tmp/skill", workspacePath: "/tmp/project", scenarioId: "", task: "Baue das Modul.", extraTasks: "eine Variante",
       verifyMode: "command", verifyCommand: "npm test", gateOnEmptyRepo: true, skillScope: "specific",
       target: { connectionId: "openrouter", model: "small-model" },
       optimizer: { connectionId: "openrouter", model: "strong-model" },

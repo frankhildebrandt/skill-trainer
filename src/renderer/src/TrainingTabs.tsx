@@ -1,6 +1,6 @@
 import type { FormState } from "@shared/types";
 import { useI18n } from "./i18n";
-import { CloseIcon, PlusIcon } from "./icons";
+import { CloseIcon, FolderIcon, PlusIcon } from "./icons";
 import type { TabSnapshot } from "./tab-snapshot";
 
 /** A training tab of the window; its contents live in TrainingSession. */
@@ -10,18 +10,25 @@ export interface TrainingTab {
   initialForm: FormState;
 }
 
-/** The global tab bar: one tab per training with its live status, plus a button for a new one. */
+/**
+ * The global tab bar: the project view first, then one tab per training with its live status,
+ * plus a button for a new one. While the project view is open, no training tab is selected.
+ */
 export function TrainingTabs({
   tabs,
   snapshots,
   activeId,
+  projectOpen,
   onSelect,
+  onOpenProject,
   onClose,
   onAdd,
 }: {
   tabs: TrainingTab[];
   snapshots: Record<string, TabSnapshot>;
   activeId: string | null;
+  projectOpen: boolean;
+  onOpenProject: () => void;
   onSelect: (id: string) => void;
   onClose: (id: string) => void;
   onAdd: () => void;
@@ -29,9 +36,13 @@ export function TrainingTabs({
   const { t } = useI18n();
   return (
     <div className="global-tabs" role="tablist" aria-label={t("app.trainings")}>
+      <button type="button" className={projectOpen ? "project-tab on" : "project-tab"} role="tab" aria-selected={projectOpen} onClick={onOpenProject}>
+        <FolderIcon />
+        <span className="project-tab-label">{t("project.tab")}</span>
+      </button>
       {tabs.map((tab) => {
         const snapshot = snapshots[tab.id];
-        const selected = tab.id === activeId;
+        const selected = !projectOpen && tab.id === activeId;
         const tone = snapshot?.tone ?? "idle";
         const label = snapshot?.label ?? t("app.trainingNumber", { n: tab.ordinal });
         const status = snapshot?.status ?? t("app.ready");

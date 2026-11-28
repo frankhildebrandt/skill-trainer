@@ -61,7 +61,7 @@ export function replaceConnection(connections: readonly Connection[], connection
 }
 
 /** `base`, or `base-2`, `base-3` … whichever no connection uses yet. */
-function unusedId(connections: readonly Connection[], base: string): string {
+export function unusedId(connections: readonly Connection[], base: string): string {
   const taken = new Set(connections.map((connection) => connection.id));
   let id = base;
   for (let suffix = 2; taken.has(id); suffix += 1) id = `${base}-${suffix}`;

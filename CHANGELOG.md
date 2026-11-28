@@ -4,6 +4,12 @@ Alle nennenswerten Änderungen an Skill Trainer stehen in dieser Datei. Das Form
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- **Projekt-Metadatei** `.skill-trainer/project.yaml`: legt Skill-Quellen, die `skill://`-URIs eines MCP-Servers (SEP-2640), Projekt-Defaults, Einstellungen je Skill und Szenarien mit Auftrag und Prüfung fest. Das Format steht als JSON-Schema für Editoren bereit.
+- **Projektansicht** im neuen Tab **Projekt**: alle Skills eines Projekts mit Szenarien und Trainingsstand; **Trainieren** und **Nachtrainieren** öffnen ein Training mit ausgefülltem Formular. **Metadatei anlegen** und **Im Projekt speichern** schreiben die Metadatei aus der App.
+- **Trainingsstand** `.skill-trainer/state.json`: letztes Ergebnis je Szenario. Die Übersicht erkennt daran untrainierte, aktuelle und veraltete Szenarien und nennt, ob Skill, Auftrag, Prüfung oder Ziel geändert wurden.
+
 ## [0.1.0] - 2026-11-28
 
 ### Hinzugefügt

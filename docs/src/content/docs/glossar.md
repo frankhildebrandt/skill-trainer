@@ -80,6 +80,10 @@ Das Modell, das den Skill-Ordner überarbeitet. Es erhält den Skill, seine Begl
 
 Wie viele Läufe eines Trainings- oder Bewertungs-Batches höchstens gleichzeitig laufen. Die Gesamtzahl der Läufe ändert sich dadurch nicht.
 
+## Projekt-Metadatei
+
+Die Datei `.skill-trainer/project.yaml` im Repository. Sie legt fest, wo die Skills eines Projekts liegen, unter welcher URI ein MCP-Server sie ausliefert und mit welchen Einstellungen und [Szenarien](#szenario) jeder Skill trainiert wird. Aufbau und Schlüssel beschreibt [Projekt-Metadatei und Trainingsstand](/docs/projekt-metadatei/).
+
 ## Prüfung
 
 Das messbare Erfolgskriterium. Nach jedem Agent-Lauf führt die App den Prüfbefehl selbst aus; **Exit 0 bedeutet Erfolg**. Den Befehl gibst du entweder selbst vor (**Testbefehl**), oder das Zielmodell schreibt zuerst ein Testskript (**Agent schreibt das Testskript**). Details: [Prüfung und Testskripte](/docs/pruefung/).
@@ -96,6 +100,10 @@ Ein regulärer Zyklus aus [Trainingsläufen](#trainingslauf), [Optimierer](#opti
 
 Ein zusätzlicher Optimierer-Vorschlag nach den regulären Schritten. Er kann eine dauerhafte Lernnotiz im Skill ergänzen und weitere Änderungen vorschlagen. Auch er muss ein gepaartes Gate gewinnen. Ausgeschaltet entfallen dieser Vorschlag und sein Gate.
 
+## Szenario
+
+Ein [Trainingsauftrag](#trainingsauftrag) mit seiner [Prüfung](#prüfung), gespeichert unter einer ID in der [Projekt-Metadatei](#projekt-metadatei). Die Projektansicht öffnet daraus ein Training mit ausgefülltem Formular. Unter derselben ID vermerkt die App das Ergebnis im [Trainingsstand](#trainingsstand).
+
 ## Text-Edit
 
 Eine Änderung des Optimierers an einer Textstelle, etwa eine Ersetzung oder Einfügung in `SKILL.md`. Die [Lernrate](#lernrate) begrenzt ihre Anzahl, **Zeichen pro Text-Edit** die Länge eines einzelnen Edits und **Neue Zeichen pro Schritt** die Summe hinzugefügter Zeichen.
@@ -107,6 +115,10 @@ Die Hauptaufgabe, an der der Skill gemessen wird. Baseline, Gates und Schlussmes
 ## Trainingslauf
 
 Ein Agent-Lauf, dessen Ergebnis der Optimierer als Lernmaterial bekommt. **Training** legt fest, wie viele Trainingsläufe pro Schritt starten. Sie entscheiden nicht über Übernahme; das tut allein das Gate.
+
+## Trainingsstand
+
+Die Datei `.skill-trainer/state.json` im Repository. Die App hält darin je [Szenario](#szenario) das letzte Ergebnis fest, mit Prüfsummen von Skill und Szenario. Die Projektansicht zeigt daraus, ob ein Szenario untrainiert, aktuell oder veraltet ist.
 
 ## Treffer
 

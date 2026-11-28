@@ -17,6 +17,8 @@ export interface NormalizedTrain {
   runBudget: number | null;
   skillPath: string;
   workspacePath: string;
+  /** Project manifest scenario the session is recorded under; empty without one. */
+  scenarioId: string;
   task: string;
   extraTasks: string[];
   verifyMode: VerifyMode;
@@ -87,7 +89,7 @@ export function normalizeRequest(request: TrainRequest, locale: Locale = DEFAULT
   return {
     connection,
     workflow, skillName, skillBrief, trainAfterDraft, budget, runBudget,
-    skillPath, workspacePath, task, extraTasks: extras, verifyMode,
+    skillPath, workspacePath, scenarioId: request.scenarioId?.trim() ?? "", task, extraTasks: extras, verifyMode,
     verifyCommand: verifyMode === "agent" ? "" : verifyCommand,
     targetModel, optimizerModel, steps, trainBatch, selectionRepeats, concurrency, learningRate,
     slowUpdate: Boolean(request.slowUpdate),

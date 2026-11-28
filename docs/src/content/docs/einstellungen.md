@@ -39,6 +39,7 @@ Die Werte auf dieser Seite gelten für eine neue Konfiguration. Kurze Erklärung
 | **Prüfung → Testbefehl** | ausgewählt | Du gibst den auszuführenden Test selbst vor. |
 | **Testbefehl** | leer | Pflicht im Befehlsmodus. Exit 0 bedeutet Erfolg; die Vorprüfung muss zunächst fehlschlagen. |
 | **Prüfung → Agent schreibt das Testskript** | aus | Zielmodell erstellt zuerst `.skill-trainer/checks/run.sh`. Der Trainer stellt diese Prüfdateien vor Bewertungen wieder her. |
+| **Szenario** | leer | Nur Fine-Tuning. ID, unter der Auftrag und Prüfung in der [Projekt-Metadatei](/docs/projekt-metadatei/) stehen und das Ergebnis im Trainingsstand vermerkt wird. Kleinbuchstaben und Ziffern, getrennt durch `-` oder `_`. Ohne ID läuft das Training wie bisher und hinterlässt nichts im Projekt. |
 
 Beide Prüfmodi werden unter [Prüfung und Testskripte](/docs/pruefung/) erklärt.
 
@@ -155,7 +156,9 @@ Datei-, Pfad-, Prüf- und Optimierer-Meldungen folgen der gewählten Sprache. **
 
 - **Start:** Beginnt die Sitzung mit den aktuellen Einstellungen.
 - **Abbrechen:** Bricht diese Sitzung ab. Bereits vorbereitete Entwürfe und die beste Fassung bleiben im Sitzungsbericht verfügbar.
+- **Projekt:** Öffnet die [Projektansicht](/docs/projekt-metadatei/#projektansicht) mit allen Skills, Szenarien und dem Trainingsstand.
 - **+ Training:** Öffnet eine weitere Trainingssitzung und kopiert die Formulareinstellungen des aktiven Tabs.
+- **Im Projekt speichern:** Schreibt Auftrag und Prüfung unter der Szenario-ID in `.skill-trainer/project.yaml`.
 - **Änderungen übernehmen:** Speichert das geänderte Skill-Ergebnis mit Backup bei vorhandenen Skills.
 - **Sitzung öffnen:** Öffnet die gespeicherten Sitzungsunterlagen im Dateimanager.
 

@@ -37,6 +37,8 @@ export interface TabAssignment {
   trainAfterDraft: boolean;
   skillPath: string;
   workspacePath: string;
+  /** ID of the project manifest scenario this tab trains; empty for a training without one. */
+  scenarioId: string;
   task: string;
   extraTasks: string;
   /** `command`: the user supplies the shell command. `agent`: the target model writes a check script first. */
@@ -53,8 +55,12 @@ export interface TabAssignment {
 /** What one training tab edits: its assignment and its own copy of the training values. */
 export type FormState = TabAssignment & TrainingDefaults;
 
-/** A training request at the IPC boundary: a form whose roles carry their resolved connections. */
-export type TrainRequest = Omit<FormState, "target" | "optimizer"> & {
+/**
+ * A training request at the IPC boundary: a form whose roles carry their resolved connections.
+ * A request need not belong to a manifest scenario.
+ */
+export type TrainRequest = Omit<FormState, "target" | "optimizer" | "scenarioId"> & {
+  scenarioId?: string;
   target: ResolvedRole;
   optimizer: ResolvedRole;
 };

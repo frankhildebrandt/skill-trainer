@@ -45,6 +45,7 @@ function parseTab(record: JsonRecord, connections: readonly Connection[]): TabAs
     trainAfterDraft: record.trainAfterDraft !== false,
     skillPath: text("skillPath"),
     workspacePath: text("workspacePath"),
+    scenarioId: text("scenarioId").trim(),
     task: text("task"),
     extraTasks: typeof record.extraTasks === "string" ? record.extraTasks : DEFAULT_TAB.extraTasks,
     verifyMode: record.verifyMode === "agent" ? "agent" : "command",

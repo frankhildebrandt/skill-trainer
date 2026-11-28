@@ -7,7 +7,7 @@ import { restoreSessionRequest, sessionRecord, SESSION_RECORD_VERSION } from "./
 const laptop = { ...presetConnection("lmstudio"), id: "laptop", name: "LM Studio Laptop", baseUrl: "http://laptop:1234/v1" };
 const config: NormalizedTrain = {
   connection: laptop, workflow: "train", skillName: "", skillBrief: "", trainAfterDraft: true, budget: DEFAULT_BUDGET, runBudget: 48,
-  skillPath: "/tmp/skill", workspacePath: "/tmp/project", task: "Build it.", extraTasks: ["Variant A", "Variant B"],
+  skillPath: "/tmp/skill", scenarioId: "", workspacePath: "/tmp/project", task: "Build it.", extraTasks: ["Variant A", "Variant B"],
   verifyMode: "command", verifyCommand: "npm test", targetModel: "small", optimizerModel: "large",
   steps: 3, trainBatch: 2, selectionRepeats: 3, concurrency: 2, learningRate: 3, slowUpdate: true,
   gateOnEmptyRepo: false, skillScope: "general", attemptTimeoutMs: 720_000, verifyTimeoutMs: 180_000,

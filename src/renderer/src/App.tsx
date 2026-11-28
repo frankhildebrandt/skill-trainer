@@ -6,6 +6,8 @@ import type { Connection, FormState, SettingsFile } from "@shared/types";
 import { AppHeader } from "./AppHeader";
 import { AuthPill } from "./AuthPill";
 import { Backdrop } from "./Backdrop";
+import type { AppliedForm } from "@shared/manifest/apply";
+import { ProjectView } from "./ProjectView";
 import { useI18n } from "./i18n";
 import { sameSnapshot, type TabSnapshot } from "./tab-snapshot";
 import { TrainingSession } from "./TrainingSession";
@@ -19,9 +21,10 @@ function newTrainingTab(ordinal: number, form: FormState): TrainingTab {
 }
 
 /**
- * The main window: global training tabs, each a TrainingSession that keeps running while
- * hidden, and the title bar with the active tab's provider account. The provider
- * connections are app-wide; the visible tab's form is saved together with them.
+ * The main window: the project view, global training tabs, each a TrainingSession that keeps
+ * running while hidden, and the title bar with the active tab's provider account. The
+ * provider connections are app-wide; the active tab's form is saved together with them. The
+ * project view covers the active training tab while it is open.
  */
 export function App() {
   const { locale, setLocale, t, saveError } = useI18n();
@@ -31,6 +34,7 @@ export function App() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [snapshots, setSnapshots] = useState<Record<string, TabSnapshot>>({});
   const [connections, setConnections] = useState<Connection[]>(DEFAULT_SETTINGS.connections);
+  const [projectOpen, setProjectOpen] = useState(false);
   const ordinals = useRef(0);
   const activeForm = (activeId && snapshots[activeId]?.form) || tabs.find((tab) => tab.id === activeId)?.initialForm;
   const settings = useMemo(() => (activeForm ? settingsFromForm(connections, activeForm) : null), [connections, activeForm]);
@@ -68,11 +72,21 @@ export function App() {
     setSnapshots((prev) => (sameSnapshot(prev[snapshot.id], snapshot) ? prev : { ...prev, [snapshot.id]: snapshot }));
   }
 
-  function addTab() {
-    const source = activeForm ?? formFromSettings(DEFAULT_SETTINGS);
-    const tab = newTrainingTab(++ordinals.current, source);
+  function selectTab(id: string) {
+    setActiveId(id);
+    setProjectOpen(false);
+  }
+
+  function addTab(form: FormState = activeForm ?? formFromSettings(DEFAULT_SETTINGS)) {
+    const tab = newTrainingTab(++ordinals.current, form);
     setTabs((prev) => [...prev, tab]);
-    setActiveId(tab.id);
+    selectTab(tab.id);
+  }
+
+  /** Opens a training the project view prepared, with the connections its form needs. */
+  function openTraining(applied: AppliedForm) {
+    setConnections(applied.connections);
+    addTab(applied.form);
   }
 
   function closeTab(id: string) {
@@ -110,7 +124,8 @@ export function App() {
       ) : null}
       <AppHeader
         runningCount={runningCount}
-        tabs={<TrainingTabs tabs={tabs} snapshots={snapshots} activeId={activeId} onSelect={setActiveId} onClose={closeTab} onAdd={addTab} />}
+        tabs={<TrainingTabs tabs={tabs} snapshots={snapshots} activeId={activeId} projectOpen={projectOpen}
+          onSelect={selectTab} onOpenProject={() => setProjectOpen(true)} onClose={closeTab} onAdd={() => addTab()} />}
         account={
           <AuthPill
             kind={provider.kind}
@@ -123,13 +138,22 @@ export function App() {
           />
         }
       />
+      {tabs.length > 0 ? (
+        <ProjectView
+          active={projectOpen}
+          initialWorkspace={tabs[0]?.initialForm.workspacePath ?? ""}
+          baseForm={activeForm ?? formFromSettings(DEFAULT_SETTINGS)}
+          connections={connections}
+          onTrain={openTraining}
+        />
+      ) : null}
       {tabs.map((tab) => (
         <TrainingSession
           key={tab.id}
           sessionId={tab.id}
           ordinal={tab.ordinal}
           initialForm={tab.initialForm}
-          active={tab.id === activeId}
+          active={!projectOpen && tab.id === activeId}
           catalogs={accounts.catalogs}
           connections={connections}
           onConnectionChange={changeConnection}

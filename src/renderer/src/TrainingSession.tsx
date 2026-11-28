@@ -4,6 +4,7 @@ import type { Locale, Translate } from "@shared/i18n";
 import { connectionFor, ensureConnection } from "@shared/connection";
 import { isSignInProvider, type ProviderKind } from "@shared/provider";
 import { skillPathForWorkspace } from "@shared/project-skill";
+import { settingsFromForm } from "@shared/settings";
 import { resolveRequest } from "@shared/train-request";
 import type { Connection, FormState, ModelOption } from "@shared/types";
 import { usageTotals, type TokenUsage } from "@shared/usage";
@@ -33,7 +34,7 @@ import { usageSummary } from "./usage-format";
 
 const NO_MODELS: ModelOption[] = [];
 
-type Notice = string | { skillPath: string; backupPath: string | null } | null;
+type Notice = string | { skillPath: string; backupPath: string | null; stateNote: string | null } | null;
 
 /**
  * One training tab: the settings form, the session history and the agent pane. It owns the
@@ -169,6 +170,15 @@ export function TrainingSession({
     }
   }
 
+  async function saveScenario() {
+    try {
+      const saved = await api.saveScenario(settingsFromForm(connections, form));
+      note(t("project.scenarioSaved", { id: saved.scenarioId, path: saved.manifestPath }));
+    } catch (err) {
+      note(messageOf(err));
+    }
+  }
+
   async function start() {
     if (starting.current || deriving) return;
     starting.current = true;
@@ -236,6 +246,7 @@ export function TrainingSession({
             onChooseFolder={() => void chooseFolder()}
             onPickRun={() => void pickRun()}
             onDerive={() => void deriveFields()}
+            onSaveScenario={() => void saveScenario()}
             deriving={deriving}
           />
         </SessionPanel>
@@ -290,8 +301,9 @@ function fieldsFilledNote(usage: TokenUsage | undefined, t: Translate, locale: L
   return usage ? `${filled} ${t("usage.analysis", { usage: usageSummary(usage, t, locale) })}` : filled;
 }
 
-/** The report's notice: an error text, or where the skill was saved and backed up. */
+/** The report's notice: an error text, or where the skill was saved and backed up, plus the note about the training state. */
 function noticeText(notice: Notice, t: Translate): string | null {
   if (typeof notice === "string" || !notice) return notice;
-  return `${t("app.applied", { path: notice.skillPath })}${notice.backupPath ? ` ${t("app.backup", { path: notice.backupPath })}` : ""}`;
+  const backup = notice.backupPath ? t("app.backup", { path: notice.backupPath }) : "";
+  return [t("app.applied", { path: notice.skillPath }), backup, notice.stateNote ?? ""].filter(Boolean).join(" ");
 }

@@ -13,6 +13,7 @@ export const FIELD_HELP = {
   task: glossary("trainingsauftrag"),
   extraTasks: glossary("weitere-aufträge"),
   verification: glossary("prüfung"),
+  scenario: glossary("szenario"),
   scope: glossary("ziel"),
   targetModel: glossary("zielmodell"),
   optimizer: glossary("optimierer"),

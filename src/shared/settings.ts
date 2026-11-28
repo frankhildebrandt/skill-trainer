@@ -38,6 +38,7 @@ export const DEFAULT_TAB: TabAssignment = {
   trainAfterDraft: true,
   skillPath: "",
   workspacePath: "",
+  scenarioId: "",
   task: "",
   extraTasks: "",
   verifyMode: "command",
@@ -80,8 +81,8 @@ function trainingOf(form: FormState): TrainingDefaults {
 }
 
 function assignmentOf(form: FormState): TabAssignment {
-  const { workflow, skillName, skillBrief, trainAfterDraft, skillPath, workspacePath, task, extraTasks,
+  const { workflow, skillName, skillBrief, trainAfterDraft, skillPath, workspacePath, scenarioId, task, extraTasks,
     verifyMode, verifyCommand, gateOnEmptyRepo, skillScope, target, optimizer } = form;
-  return { workflow, skillName, skillBrief, trainAfterDraft, skillPath, workspacePath, task, extraTasks,
+  return { workflow, skillName, skillBrief, trainAfterDraft, skillPath, workspacePath, scenarioId, task, extraTasks,
     verifyMode, verifyCommand, gateOnEmptyRepo, skillScope, target, optimizer };
 }

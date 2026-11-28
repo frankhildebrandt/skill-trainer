@@ -5,6 +5,7 @@ import type { CursorRunCatalog } from "./cursor-runs";
 import type { EditOp, FileEditOp } from "./edit-ops";
 import type { RunUsage, TokenUsage } from "./usage";
 import type { DraftWorkflow, SkillWorkflow } from "./workflow";
+import type { ProjectOverview } from "./manifest/overview";
 
 export type { EditOp, FileEditOp } from "./edit-ops";
 export type { DraftWorkflow, ProposalKind, SkillWorkflow } from "./workflow";
@@ -201,6 +202,12 @@ export interface TrainerApi {
   pickSkillDestination: () => Promise<string | null>;
   pickFolder: () => Promise<string | null>;
   listProjectSkills: (workspacePath: string) => Promise<ProjectSkill[]>;
+  /** Skills, scenarios and training status of a project folder. */
+  loadProject: (workspacePath: string) => Promise<ProjectOverview>;
+  /** Creates the project manifest with defaults taken from the tab's form and its connections. */
+  createProjectManifest: (workspacePath: string, settings: SettingsFile) => Promise<ProjectOverview>;
+  /** Saves the tab's task and verification as a manifest scenario of its skill. */
+  saveScenario: (settings: SettingsFile) => Promise<{ manifestPath: string; scenarioId: string }>;
   /** Goal and task from the model, with the analysis' tokens when the provider reported them. */
   deriveSkillFields: (skillPath: string, model: string, provider?: ProviderConfig) => Promise<{ goal: string; task: string; usage?: TokenUsage }>;
   readSkill: (skillPath: string) => Promise<{
@@ -215,7 +222,7 @@ export interface TrainerApi {
   saveSettings: (settings: SettingsFile) => Promise<void>;
   start: (request: TrainRequest, sessionId: string) => Promise<{ sessionDir: string; sessionId: string }>;
   cancel: (sessionId: string) => Promise<void>;
-  writeBack: (sessionId: string) => Promise<{ backupPath: string | null; skillPath: string }>;
+  writeBack: (sessionId: string) => Promise<{ backupPath: string | null; skillPath: string; stateNote: string | null }>;
   openPath: (target: string) => Promise<void>;
   pickCursorRun: (workspacePath: string) => Promise<string | null>;
   listCursorRuns: (scope?: "local" | "cloud") => Promise<CursorRunCatalog>;

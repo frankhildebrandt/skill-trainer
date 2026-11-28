@@ -1,0 +1,127 @@
+/* ---------- Project view ---------- */
+
+.project-tab {
+  flex-shrink: 0;
+  gap: 0.4rem;
+  height: 2.15rem;
+  min-height: 0;
+  margin-right: 0.35rem;
+  padding: 0 0.7rem 0 0.6rem;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.project-tab .icon { width: 0.95rem; height: 0.95rem; color: var(--blue-soft); }
+
+.project-tab.on {
+  background: linear-gradient(180deg, rgb(21 48 111 / 0.6), rgb(14 31 77 / 0.45));
+  border-color: rgb(138 164 255 / 0.3);
+  color: var(--ink);
+}
+
+.workspace.project { background: var(--pane-soft); }
+
+.project-manifest,
+.scenario-empty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.project-manifest .quiet { overflow-wrap: anywhere; }
+
+.project-manifest button,
+.scenario-empty button,
+.scenario button { flex-shrink: 0; }
+
+.project-warning {
+  margin: 0;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid color-mix(in srgb, var(--bad) 35%, transparent);
+  border-radius: var(--radius-s);
+  background: color-mix(in srgb, var(--bad) 8%, transparent);
+  color: var(--ink-2);
+  font-size: 0.84rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.project-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  overflow-wrap: anywhere;
+}
+
+.scenarios {
+  display: flex;
+  flex-direction: column;
+  margin: 0.2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.scenario {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.65rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.scenario-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.scenario-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.scenario-head code {
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+}
+
+.scenario-status {
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 550;
+}
+
+.scenario-status.good { border-color: color-mix(in srgb, var(--good) 35%, transparent); color: var(--good); }
+.scenario-status.bad { border-color: color-mix(in srgb, var(--bad) 35%, transparent); color: var(--bad); }
+
+.scenario-task {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: var(--ink-2);
+  font-size: 0.86rem;
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+@media (max-width: 760px) {
+  .project-tab { width: 2.15rem; padding: 0; }
+  .project-tab-label { display: none; }
+  .scenario { align-items: stretch; flex-direction: column; }
+}

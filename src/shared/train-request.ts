@@ -11,7 +11,7 @@ export function resolveRequest(form: FormState, connections: readonly Connection
 export function settingsFromRequest(saved: SettingsFile | null, request: TrainRequest): SettingsFile {
   const { target, optimizer } = request;
   const connections = [target.connection, optimizer.connection].reduce(replaceConnection, saved?.connections ?? []);
-  return settingsFromForm(connections, { ...request, target: refOf(target), optimizer: refOf(optimizer) });
+  return settingsFromForm(connections, { ...request, scenarioId: request.scenarioId ?? "", target: refOf(target), optimizer: refOf(optimizer) });
 }
 
 function resolveRole(role: RoleRef, connections: readonly Connection[]): ResolvedRole {

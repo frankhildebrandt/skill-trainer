@@ -9,7 +9,7 @@ import { normalizeRequest, type NormalizedTrain } from "../trainer/config";
 import { prepareSkillDraft } from "../trainer/draft";
 import { sessionRecord } from "../trainer/session-record";
 import { assertSafeWorkspace } from "../trainer/isolate";
-import { loadSkillBundle, writeSkillTree, type SkillBundle } from "../trainer/skill-bundle";
+import { loadSkillBundle, sameBundle, writeSkillTree, type SkillBundle } from "../trainer/skill-bundle";
 import { explain } from "./errors";
 import { fineTune } from "./fine-tune";
 import { currentLocale, t } from "./locale";
@@ -17,19 +17,24 @@ import { sessionEmitter } from "./session-events";
 import { sessionProposer } from "./session-proposer";
 import { usageRecorder } from "./session-usage";
 import { stamp } from "./stamp";
+import { noteTrainingState } from "./training-state";
 
 /** What a running session hands back to its training tab as soon as it is known. */
 export interface SessionOutcome {
   summary: SessionSummary | null;
   /** Folder that "apply changes" writes the best skill into. */
   skillRoot: string | null;
+  /** The validated request, once the session accepted it. */
+  config: NormalizedTrain | null;
 }
 
 /**
  * Runs one training tab: validates the request, drafts a skill for create and pretrain, then
  * fine-tunes when requested. Everything is recorded in a new session folder, including the tokens
  * and reported costs of every agent. Cancellation and failures end in a summary that keeps the
- * best skill so far; invalid requests throw.
+ * best skill so far; invalid requests throw. A session that leaves the skill unchanged records
+ * its measurement in the project's training state right away; a changed skill is recorded once
+ * the changes are applied.
  */
 export async function runSession(
   request: TrainRequest,
@@ -42,6 +47,7 @@ export async function runSession(
   const bundle = config.workflow === "create" ? await newSkillBundle(config) : await loadSkillBundle(config.skillPath);
   outcome.summary = null;
   outcome.skillRoot = bundle.root;
+  outcome.config = config;
   const sessionDir = await createSessionDir(config, bundle);
   const recorder = usageRecorder(sessionEmitter(sessionDir, sessionId));
   const emit = recorder.emit;
@@ -72,6 +78,10 @@ export async function runSession(
   }
   summary = { ...summary, usage: recorder.runs() };
   await saveSessionResult(sessionDir, summary);
+  if (sameBundle(summary.originalSkill, summary.bestSkill, summary.originalFiles, summary.bestFiles)) {
+    const note = await noteTrainingState({ config, summary, skillRoot: bundle.root, improved: false });
+    if (note) emit({ type: "log", message: note });
+  }
   outcome.summary = summary;
   emit({ type: "done", summary });
   return summary;

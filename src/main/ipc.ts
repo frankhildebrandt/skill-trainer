@@ -1,7 +1,7 @@
 import { app, ipcMain, shell, type IpcMainInvokeEvent } from "electron";
 import { LocalizedError } from "../shared/localized-error";
 import type { TrainRequest } from "../shared/types";
-import { listProjectSkills } from "../trainer/project-skills";
+import { listManifestSkills } from "../trainer/manifest/discover";
 import { providerFor } from "../trainer/providers";
 import { isAppUrl } from "./app-origin";
 import { chooseFolder, chooseSkill, chooseSkillDestination } from "./dialogs";
@@ -9,6 +9,7 @@ import { explain } from "./errors";
 import { currentLocale, initLocale, localeReady, t } from "./locale";
 import { switchLocale } from "./locale-switch";
 import { isOpenable } from "./openable-paths";
+import { createProjectManifest, loadProject, saveFormScenario } from "./project";
 import { projectFolder } from "./project-folder";
 import { listModels, parseProvider, readAuth, signIn } from "./provider-auth";
 import { cancelRunPick, chooseRun, pickerCatalog, pickRun } from "./run-picker-window";
@@ -45,7 +46,10 @@ export function registerBackend(): void {
   handle("dialog:skill", () => chooseSkill());
   handle("dialog:folder", () => chooseFolder());
   handle("dialog:skill-destination", () => chooseSkillDestination());
-  handle("skills:list", async (_event, workspacePath: unknown) => listProjectSkills(await projectFolder(workspacePath)));
+  handle("skills:list", async (_event, workspacePath: unknown) => listManifestSkills(await projectFolder(workspacePath)));
+  handle("project:load", (_event, workspacePath: unknown) => loadProject(workspacePath));
+  handle("project:init", (_event, workspacePath: unknown, form: unknown) => createProjectManifest(workspacePath, form));
+  handle("project:scenario", (_event, form: unknown) => saveFormScenario(form));
   handle("settings:load", () => readSavedSettings());
   handle("settings:save", (_event, request: unknown) => writeSavedSettings(request));
   handle("skill:derive", (_event, skillPath: unknown, modelId: unknown, provider: unknown) => deriveFields(skillPath, modelId, parseProvider(provider)));

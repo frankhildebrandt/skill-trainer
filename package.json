@@ -25,6 +25,7 @@
     "docs:screenshots": "npm --prefix docs run screenshots",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "test": "vitest run",
+    "schema": "UPDATE_SCHEMA=1 vitest run src/trainer/manifest/json-schema.test.ts",
     "lint": "eslint . --max-warnings 0"
   },
   "dependencies": {
@@ -32,6 +33,7 @@
     "@anthropic-ai/sdk": "^1.14.0",
     "@cursor/sdk": "^1.5.2",
     "@modelcontextprotocol/sdk": "^1.32.2",
+    "yaml": "^2.9.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
