@@ -9,9 +9,10 @@ import { MarkdownView } from "./MarkdownView";
 import { ReportCard } from "./ReportCard";
 import { runDuration } from "./run-clock";
 import type { SessionView } from "./session-view";
+import { usageDetail, usageSummary } from "./usage-format";
 import { useStickToBottom } from "./useStickToBottom";
 
-/** The history column: notes, agent links, finding cards and the report, in arrival order. */
+/** The history column: notes, agent links with their usage, finding cards and the report, in arrival order. */
 export function HistoryFeed({
   view,
   openRun,
@@ -31,7 +32,7 @@ export function HistoryFeed({
   onApply: () => void;
   onOpenSession: (sessionDir: string) => void;
 }) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const scroll = useStickToBottom();
   const { feed, runs, steps, summary } = view;
   return (
@@ -69,6 +70,9 @@ export function HistoryFeed({
                 >
                   <LiveMark run={run} />
                   <span className="agent-name">{agentLabel(run, t)}</span>
+                  {run.usage ? (
+                    <span className="agent-usage" title={usageDetail(run.usage, t, locale)}>{usageSummary(run.usage, t, locale)}</span>
+                  ) : null}
                   <span className="agent-time">{runDuration(run, now)}</span>
                   <span className={`agent-state ${stateTone(run)}`}>{runState(run, t)}</span>
                 </button>

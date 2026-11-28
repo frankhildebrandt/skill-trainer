@@ -64,6 +64,18 @@ describe("Codex turn lifecycle", () => {
     expect(client.close).toHaveBeenCalledOnce();
   });
 
+  it("reports the thread's last cumulative token usage without a cost", async () => {
+    const breakdown = (inputTokens: number, outputTokens: number) => ({ totalTokens: inputTokens + outputTokens, inputTokens, cachedInputTokens: 20, cacheWriteInputTokens: 0, outputTokens, reasoningOutputTokens: 0 });
+    start = async () => {
+      emit("thread/tokenUsage/updated", { turnId: "turn", tokenUsage: { total: breakdown(100, 10), last: breakdown(100, 10), modelContextWindow: null } });
+      emit("thread/tokenUsage/updated", { turnId: "turn", tokenUsage: { total: breakdown(250, 30), last: breakdown(150, 20), modelContextWindow: null } });
+      emit("turn/completed", { turn: { status: "completed" } });
+    };
+    const onUsage = vi.fn();
+    await runCodexTurn({ ...input(), onUsage });
+    expect(onUsage).toHaveBeenCalledExactlyOnceWith({ inputTokens: 250, cachedInputTokens: 20, outputTokens: 30 });
+  });
+
   it("disables native environments for empty gates and counts custom tools once", async () => {
     await fs.writeFile(path.join(root, "README.md"), "repository");
     start = async () => {

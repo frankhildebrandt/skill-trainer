@@ -4,6 +4,7 @@ import type { Locale, Translate } from "../shared/i18n";
 import { defaultTranslate } from "../shared/i18n";
 import { LocalizedError } from "../shared/localized-error";
 import type { SkillFile } from "../shared/types";
+import type { TokenUsage } from "../shared/usage";
 import type { AgentTrace, ExecuteRequest } from "./attempt";
 import { extractProposal, proposalProblem, type Proposal } from "./json";
 import type { ProposeCall } from "./loop";
@@ -31,7 +32,7 @@ export async function executeWithCodex(input: ExecuteRequest): Promise<AgentTrac
 
 /** Proposes skill edits, with read-only project tools for create and pretrain workflows. */
 export async function proposeWithCodex(
-  input: ProposeCall & { model: string; cwd: string; onActivity?: (update: ActivityUpdate) => void; translate?: Translate },
+  input: ProposeCall & { model: string; cwd: string; onActivity?: (update: ActivityUpdate) => void; onUsage?: (usage: TokenUsage) => void; translate?: Translate },
 ): Promise<Proposal> {
   const t: Translate = input.translate ?? defaultTranslate;
   const drafting = isDraftWorkflow(input.kind);
@@ -43,7 +44,7 @@ export async function proposeWithCodex(
     const trace = await runCodexTurn({
       cwd, model: input.model, signal: input.signal, timeoutMs: OPTIMIZER_TIMEOUT_MS,
       prompt: previous ? `${prompt}\n\n${previous.problem === unread ? READ_AGAIN : JSON_AGAIN}` : prompt,
-      onActivity: input.onActivity, settingSources: [], readOnly: true,
+      onActivity: input.onActivity, onUsage: input.onUsage, settingSources: [], readOnly: true,
       ...(drafting ? { fs: rootedFs(cwd) } : {}), outputSchema: proposalSchema,
     });
     assertFinished(trace);
@@ -67,9 +68,10 @@ export async function deriveFieldsWithCodex(input: {
   signal: AbortSignal;
   locale?: Locale;
   translate?: Translate;
+  onUsage?: (usage: TokenUsage) => void;
 }): Promise<SkillFields> {
   const trace = await runCodexTurn({
-    model: input.model, cwd: os.tmpdir(), signal: input.signal, timeoutMs: 5 * 60_000,
+    model: input.model, cwd: os.tmpdir(), signal: input.signal, timeoutMs: 5 * 60_000, onUsage: input.onUsage,
     prompt: buildSkillFieldsPrompt(input), readOnly: true, settingSources: [],
     outputSchema: object({ goal: { type: "string" }, task: { type: "string" } }),
   });

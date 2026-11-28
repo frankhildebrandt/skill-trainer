@@ -1,5 +1,6 @@
 import { applyRunUpdate, type ActivityUpdate } from "@shared/run-log";
 import type { LocalizedLabel, SessionPhase, SessionSummary, StepRecord, TrainerEvent } from "@shared/types";
+import { addUsage, type RunUsage } from "@shared/usage";
 import type { LiveRun } from "./live-run";
 
 /** What the start button and the tab status show: the renderer's own states plus the session's phases. */
@@ -66,6 +67,8 @@ function applyEvent(state: SessionView, event: TrainerEvent, at: number): Sessio
       return applyAgentActivity(state, { runId: event.runId, update: event.update, settled: true }, at);
     case "run_finished":
       return { ...state, runs: state.runs.map((run) => (run.runId === event.run.runId ? { ...run, trajectory: event.run } : run)) };
+    case "run_usage":
+      return { ...state, runs: state.runs.map((run) => (run.runId === event.runId ? { ...run, role: event.role, usage: addUsage(run.usage, event.usage) } : run)) };
     case "step": {
       const steps = state.steps.slice();
       steps[event.step.index] = event.step;
@@ -75,6 +78,11 @@ function applyEvent(state: SessionView, event: TrainerEvent, at: number): Sessio
     case "done":
       return pushFeed({ ...state, summary: event.summary }, { type: "report" });
   }
+}
+
+/** The usage of every agent that reported some, in agent order, for live totals. */
+export function viewUsage(runs: readonly LiveRun[]): RunUsage[] {
+  return runs.flatMap((run) => (run.role && run.usage ? [{ runId: run.runId, role: run.role, usage: run.usage }] : []));
 }
 
 interface AgentActivity {

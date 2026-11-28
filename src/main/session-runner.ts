@@ -2,6 +2,7 @@ import { app } from "electron";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { aggregate } from "../shared/score";
+import { usageTotals } from "../shared/usage";
 import type { SessionSummary, SkillDraft, TrainRequest } from "../shared/types";
 import { isAbortError } from "../trainer/abort";
 import { normalizeRequest, type NormalizedTrain } from "../trainer/config";
@@ -13,6 +14,7 @@ import { fineTune } from "./fine-tune";
 import { currentLocale, t } from "./locale";
 import { sessionEmitter } from "./session-events";
 import { sessionProposer } from "./session-proposer";
+import { usageRecorder } from "./session-usage";
 import { stamp } from "./stamp";
 import { noteTrainingState } from "./training-state";
 
@@ -27,10 +29,11 @@ export interface SessionOutcome {
 
 /**
  * Runs one training tab: validates the request, drafts a skill for create and pretrain, then
- * fine-tunes when requested. Everything is recorded in a new session folder. Cancellation and
- * failures end in a summary that keeps the best skill so far; invalid requests throw. A
- * session that leaves the skill unchanged records its measurement in the project's training
- * state right away; a changed skill is recorded once the changes are applied.
+ * fine-tunes when requested. Everything is recorded in a new session folder, including the tokens
+ * and reported costs of every agent. Cancellation and failures end in a summary that keeps the
+ * best skill so far; invalid requests throw. A session that leaves the skill unchanged records
+ * its measurement in the project's training state right away; a changed skill is recorded once
+ * the changes are applied.
  */
 export async function runSession(
   request: TrainRequest,
@@ -45,7 +48,8 @@ export async function runSession(
   outcome.skillRoot = bundle.root;
   outcome.config = config;
   const sessionDir = await createSessionDir(config, bundle);
-  const emit = sessionEmitter(sessionDir, sessionId);
+  const recorder = usageRecorder(sessionEmitter(sessionDir, sessionId));
+  const emit = recorder.emit;
   const propose = sessionProposer(config, sessionDir, emit);
   let summary = initialSummary(config, bundle, sessionDir);
   try {
@@ -71,6 +75,7 @@ export async function runSession(
       emit({ type: "error", message: summary.error });
     }
   }
+  summary = { ...summary, usage: recorder.runs() };
   await saveSessionResult(sessionDir, summary);
   if (sameBundle(summary.originalSkill, summary.bestSkill, summary.originalFiles, summary.bestFiles)) {
     const note = await noteTrainingState({ config, summary, skillRoot: bundle.root, improved: false });
@@ -139,5 +144,6 @@ function summarize(summary: SessionSummary): unknown {
     best: summary.best,
     accepted: summary.steps.filter((step) => step.accepted).length,
     rejected: summary.rejected.length,
+    usage: { totals: usageTotals(summary.usage ?? []), runs: summary.usage ?? [] },
   };
 }

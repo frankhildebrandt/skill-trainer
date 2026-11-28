@@ -4,7 +4,9 @@ import type { ProviderConfig } from "../shared/provider";
 import { restoreProvider } from "../shared/provider";
 import { LocalizedError } from "../shared/localized-error";
 import type { ModelOption } from "../shared/types";
+import { addUsage, type TokenUsage } from "../shared/usage";
 import type { AgentTrace, ExecuteRequest } from "./attempt";
+import { chatUsage } from "./chat-usage";
 import { isTransientStatus, MAX_RETRIES, retryDelayMs, sleep } from "./http-retry";
 import { RunFailure } from "./run-failure";
 import { runVerify } from "./verify";
@@ -77,6 +79,15 @@ const DEFINITIONS = [
   { name: "run_command", description: "Run a shell command in the workspace.", properties: { command: { type: "string" } }, required: ["command"] },
 ];
 
+/** Asks OpenRouter to include the request's cost in the usage of each reply. */
+function costRequest(config: ProviderConfig): Record<string, unknown> {
+  return config.kind === "openrouter" ? { usage: { include: true } } : {};
+}
+
+/**
+ * Runs the model as a tool-calling agent over chat completions in `cwd`. The summed usage of
+ * all replies is reported once the run ends, also when it fails or is cancelled.
+ */
 export async function executeCompatibleAgent(
   input: ExecuteRequest & { provider: ProviderConfig; readOnly?: boolean; noTools?: boolean },
 ): Promise<AgentTrace> {
@@ -90,15 +101,18 @@ export async function executeCompatibleAgent(
   const messages: Message[] = [{ role: "user", content: input.prompt }];
   const notes: string[] = [];
   let toolCalls = 0;
+  let usage: TokenUsage | undefined;
   try {
     for (let turn = 0; turn < 100; turn += 1) {
       signal.throwIfAborted();
       const reply = await request(input.provider, "chat/completions", signal, {
-        model: input.model, messages, stream: false,
+        model: input.model, messages, stream: false, ...costRequest(input.provider),
         ...(tools.length ? { tools: tools.map(({ name, description, properties, required }) => ({
           type: "function", function: { name, description, parameters: { type: "object", properties, required, additionalProperties: false } },
         })) } : {}),
-      }) as { choices?: Array<{ finish_reason?: string; message?: Message }> };
+      }) as { choices?: Array<{ finish_reason?: string; message?: Message }>; usage?: unknown };
+      const replyUsage = chatUsage(reply.usage);
+      if (replyUsage) usage = addUsage(usage, replyUsage);
       const choice = reply.choices?.[0];
       const message = choice?.message;
       if (!message || (message.content != null && typeof message.content !== "string") ||
@@ -164,5 +178,7 @@ export async function executeCompatibleAgent(
   } catch (error) {
     if (signal.aborted) return { status: "cancelled", finalText: "", toolCalls, transcript: notes.join("\n").slice(-8000), durationMs: Date.now() - started };
     throw error;
+  } finally {
+    if (usage) input.onUsage?.(usage);
   }
 }

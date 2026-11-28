@@ -30,6 +30,14 @@ describe("Codex inference workflows", () => {
     expect(mocks.turn.mock.calls[0][0].fs).toBeUndefined();
   });
 
+  it("hands the usage callback to every optimizer and analysis turn", async () => {
+    const onUsage = vi.fn();
+    mocks.turn.mockResolvedValueOnce(trace).mockResolvedValueOnce({ ...trace, finalText: '{"goal":"G","task":"T"}' });
+    await proposeWithCodex({ ...proposal(), onUsage });
+    await deriveFieldsWithCodex({ model: "codex-test", skill: "# Skill", files: [], signal: new AbortController().signal, onUsage });
+    expect(mocks.turn.mock.calls.map(([request]) => request.onUsage)).toEqual([onUsage, onUsage]);
+  });
+
   it("requires actual repository inspection before accepting a draft", async () => {
     mocks.turn.mockResolvedValueOnce(trace).mockResolvedValueOnce({ ...trace, sawRead: true });
     expect(await proposeWithCodex({ ...proposal(), kind: "create", workspacePath: "/tmp" })).toMatchObject({ reasoning: "Improve" });

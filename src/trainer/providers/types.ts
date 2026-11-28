@@ -1,6 +1,7 @@
 import type { Locale, Translate } from "../../shared/i18n";
 import type { ActivityUpdate } from "../../shared/run-log";
 import type { AuthStatus, ModelOption, SkillFile } from "../../shared/types";
+import type { TokenUsage } from "../../shared/usage";
 import type { AgentTrace, ExecuteRequest } from "../attempt";
 import type { Proposal } from "../json";
 import type { ProposeCall } from "../loop";
@@ -12,6 +13,8 @@ export interface ProposeRequest extends ProposeCall {
   /** Session folder reserved for this optimizer call. */
   cwd: string;
   onActivity?: (update: ActivityUpdate) => void;
+  /** Called with the tokens of each model call, retries included. */
+  onUsage?: (usage: TokenUsage) => void;
   translate: Translate;
 }
 
@@ -23,6 +26,8 @@ export interface DeriveRequest {
   signal: AbortSignal;
   locale: Locale;
   translate: Translate;
+  /** Called with the tokens of each model call, retries included. */
+  onUsage?: (usage: TokenUsage) => void;
 }
 
 /**
@@ -31,7 +36,10 @@ export interface DeriveRequest {
  * (`PROVIDERS` in src/shared/provider.ts).
  */
 export interface InferenceProvider {
-  /** Runs the target model as an agent in an attempt or check-author folder. */
+  /**
+   * Runs the target model as an agent in an attempt or check-author folder. Every provider
+   * reports the run's tokens, and its cost where known, through `onUsage`.
+   */
   execute(input: ExecuteRequest): Promise<AgentTrace>;
   /** Asks the optimizer model for skill edits or a skill draft. */
   propose(input: ProposeRequest): Promise<Proposal>;
