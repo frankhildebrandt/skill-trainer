@@ -1,6 +1,6 @@
 import { app, BrowserWindow } from "electron";
 import { createAppWindow, loadIcon } from "./app-window";
-import { attachWindow, registerBackend } from "./backend";
+import { attachWindow, registerBackend } from "./ipc";
 
 function createWindow(): BrowserWindow {
   const win = createAppWindow({ width: 1280, height: 880, minWidth: 980, minHeight: 700, title: "Skill Trainer" });

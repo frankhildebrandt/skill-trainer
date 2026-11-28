@@ -62,7 +62,7 @@ vi.mock("../trainer/isolate", () => ({
   isolateWorkspace: async (_source: string, dir: string) => ({ dir, cleanup: async () => undefined }),
   createEmptyRepo: async (dir: string) => ({ dir, cleanup: async () => undefined }),
 }));
-import { attachWindow, registerBackend } from "./backend";
+import { attachWindow, registerBackend } from "./ipc";
 import { rendererEntry } from "./app-origin";
 
 let root: string;

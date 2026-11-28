@@ -1,0 +1,130 @@
+import { app } from "electron";
+import fs from "node:fs/promises";
+import path from "node:path";
+import { aggregate } from "../shared/score";
+import type { SessionSummary, SkillDraft, TrainRequest } from "../shared/types";
+import { isAbortError } from "../trainer/abort";
+import { normalizeRequest, type NormalizedTrain } from "../trainer/config";
+import { prepareSkillDraft } from "../trainer/draft";
+import { assertSafeWorkspace } from "../trainer/isolate";
+import { loadSkillBundle, writeSkillTree, type SkillBundle } from "../trainer/skill-bundle";
+import { explain } from "./errors";
+import { fineTune } from "./fine-tune";
+import { currentLocale, t } from "./locale";
+import { sessionEmitter } from "./session-events";
+import { sessionProposer } from "./session-proposer";
+import { stamp } from "./stamp";
+
+/** What a running session hands back to its training tab as soon as it is known. */
+export interface SessionOutcome {
+  summary: SessionSummary | null;
+  /** Folder that "apply changes" writes the best skill into. */
+  skillRoot: string | null;
+}
+
+/**
+ * Runs one training tab: validates the request, drafts a skill for create and pretrain, then
+ * fine-tunes when requested. Everything is recorded in a new session folder. Cancellation and
+ * failures end in a summary that keeps the best skill so far; invalid requests throw.
+ */
+export async function runSession(
+  request: TrainRequest,
+  controller: AbortController,
+  sessionId: string,
+  outcome: SessionOutcome,
+): Promise<SessionSummary> {
+  const config = normalizeRequest(request, currentLocale());
+  await assertProjectFolder(config.workspacePath);
+  const bundle = config.workflow === "create" ? await newSkillBundle(config) : await loadSkillBundle(config.skillPath);
+  outcome.summary = null;
+  outcome.skillRoot = bundle.root;
+  const sessionDir = await createSessionDir(config, bundle);
+  const emit = sessionEmitter(sessionDir, sessionId);
+  const propose = sessionProposer(config, sessionDir, emit);
+  let summary = initialSummary(config, bundle, sessionDir);
+  try {
+    let draft: SkillDraft | undefined;
+    if (config.workflow !== "train") {
+      draft = await prepareSkillDraft(config, bundle, controller.signal, propose, emit, currentLocale());
+      summary = { ...summary, draft, bestSkill: draft.skill, bestFiles: draft.files };
+      await fs.writeFile(path.join(sessionDir, "draft.md"), draft.skill);
+      await writeSkillTree(path.join(sessionDir, "draft-skill"), draft.files);
+    }
+    if (config.trainAfterDraft) {
+      const prepared = draft ? { ...bundle, document: draft.skill, files: draft.files } : bundle;
+      const result = await fineTune(config, prepared, sessionDir, controller, emit, propose);
+      summary = { ...result, workflow: config.workflow, draft, fineTuned: result.baseline.runs > 0,
+        originalSkill: bundle.document, originalFiles: bundle.files };
+    }
+  } catch (err) {
+    if (isAbortError(err) || controller.signal.aborted) {
+      summary.cancelled = true;
+      emit({ type: "log", message: t("backend.cancelledDraft") });
+    } else {
+      summary.error = explain(err).message;
+      emit({ type: "error", message: summary.error });
+    }
+  }
+  await saveSessionResult(sessionDir, summary);
+  outcome.summary = summary;
+  emit({ type: "done", summary });
+  return summary;
+}
+
+async function assertProjectFolder(workspacePath: string): Promise<void> {
+  assertSafeWorkspace(workspacePath);
+  const workspaceStat = await fs.stat(workspacePath);
+  if (!workspaceStat.isDirectory()) throw new Error(t("backend.projectNotFolder"));
+}
+
+/** An empty bundle at a destination that must not exist yet. */
+async function newSkillBundle(config: NormalizedTrain): Promise<SkillBundle> {
+  const root = path.resolve(config.skillPath);
+  try {
+    await fs.lstat(root);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      return { root, document: "", files: [], name: config.skillName };
+    }
+    throw error;
+  }
+  throw new Error(t("backend.destinationExists"));
+}
+
+/** Creates the session folder with the original skill and the normalized request. */
+async function createSessionDir(config: NormalizedTrain, bundle: SkillBundle): Promise<string> {
+  const sessionDir = path.join(app.getPath("userData"), "sessions", stamp());
+  await fs.mkdir(path.join(sessionDir, "runs"), { recursive: true });
+  await fs.writeFile(path.join(sessionDir, "original.md"), bundle.document);
+  await writeSkillTree(path.join(sessionDir, "original-skill"), bundle.files);
+  await fs.writeFile(path.join(sessionDir, "request.json"), JSON.stringify(config, null, 2));
+  return sessionDir;
+}
+
+function initialSummary(config: NormalizedTrain, bundle: SkillBundle, sessionDir: string): SessionSummary {
+  return {
+    workflow: config.workflow, fineTuned: false,
+    originalSkill: bundle.document, bestSkill: bundle.document,
+    originalFiles: bundle.files, bestFiles: bundle.files,
+    baseline: aggregate([]), best: aggregate([]), steps: [], rejected: [], cancelled: false, sessionDir,
+  };
+}
+
+/** Writes the best skill and a compact `summary.json` next to the session's other files. */
+async function saveSessionResult(sessionDir: string, summary: SessionSummary): Promise<void> {
+  await fs.writeFile(path.join(sessionDir, "best.md"), summary.bestSkill);
+  await writeSkillTree(path.join(sessionDir, "best-skill"), summary.bestFiles);
+  await fs.writeFile(path.join(sessionDir, "summary.json"), JSON.stringify(summarize(summary), null, 2));
+}
+
+function summarize(summary: SessionSummary): unknown {
+  return {
+    sessionDir: summary.sessionDir,
+    cancelled: summary.cancelled,
+    error: summary.error ?? null,
+    baseline: summary.baseline,
+    best: summary.best,
+    accepted: summary.steps.filter((step) => step.accepted).length,
+    rejected: summary.rejected.length,
+  };
+}
