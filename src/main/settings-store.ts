@@ -1,31 +1,38 @@
 import { app } from "electron";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { restoreSettings, settingsHaveWork } from "../shared/settings";
-import type { FormState } from "../shared/types";
+import { settingsHaveWork, type SettingsFile } from "../shared/settings";
+import { restoreSettings } from "../shared/settings-restore";
+import { settingsFromRequest } from "../shared/train-request";
+import type { TrainRequest } from "../shared/types";
+import { restoreSessionRequest } from "../trainer/session-record";
 
-/** The saved settings panel; without a settings file, the newest session request that has work in it. */
-export async function readSavedSettings(): Promise<FormState | null> {
-  const file = settingsFile();
+/** The saved settings, migrated to the current layout; without a settings file, the newest session that has work in it. */
+export async function readSavedSettings(): Promise<SettingsFile | null> {
   try {
-    return restoreSettings(JSON.parse(await fs.readFile(file, "utf8")));
+    return restoreSettings(JSON.parse(await fs.readFile(settingsFile(), "utf8")));
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code !== "ENOENT") return null;
   }
   return readNewestSession();
 }
 
-/** Normalizes a form from the renderer and saves it as the settings file. */
-export async function writeSavedSettings(request: unknown): Promise<void> {
-  const restored = restoreSettings(request);
+/** Normalizes settings from the renderer and saves them as the settings file. */
+export async function writeSavedSettings(raw: unknown): Promise<void> {
+  const restored = restoreSettings(raw);
   if (!restored) return;
   const file = settingsFile();
   await fs.mkdir(path.dirname(file), { recursive: true });
   await fs.writeFile(file, `${JSON.stringify(restored, null, 2)}\n`);
 }
 
+/** Saves a starting session's form, keeping the connections that other tabs use. */
+export async function saveRequestSettings(request: TrainRequest): Promise<void> {
+  await writeSavedSettings(settingsFromRequest(await readSavedSettings(), request));
+}
+
 /** Restores the request of the newest session that names a skill, project or task. */
-async function readNewestSession(): Promise<FormState | null> {
+async function readNewestSession(): Promise<SettingsFile | null> {
   const sessions = path.join(app.getPath("userData"), "sessions");
   let names: string[];
   try {
@@ -38,8 +45,8 @@ async function readNewestSession(): Promise<FormState | null> {
     if (!name) continue;
     try {
       const raw = JSON.parse(await fs.readFile(path.join(sessions, name, "request.json"), "utf8"));
-      const restored = restoreSettings(raw);
-      if (restored && settingsHaveWork(restored)) return restored;
+      const restored = restoreSessionRequest(raw);
+      if (restored && settingsHaveWork(restored.tab)) return restored;
     } catch {
       continue;
     }

@@ -1,9 +1,11 @@
 import { useRef, useState } from "react";
 import { estimateSession } from "@shared/estimate";
 import type { Locale, Translate } from "@shared/i18n";
-import { isSignInProvider, restoreProvider, type ProviderKind } from "@shared/provider";
+import { connectionFor, ensureConnection } from "@shared/connection";
+import { isSignInProvider, type ProviderKind } from "@shared/provider";
 import { skillPathForWorkspace } from "@shared/project-skill";
-import type { FormState, ModelOption } from "@shared/types";
+import { resolveRequest } from "@shared/train-request";
+import type { Connection, FormState, ModelOption } from "@shared/types";
 import { usageTotals, type TokenUsage } from "@shared/usage";
 import { AgentPane } from "./AgentPane";
 import { messageOf } from "./format";
@@ -24,7 +26,6 @@ import { foundSkills, skillListFailed, useProjectSkills } from "./useProjectSkil
 import type { ProviderCatalogs } from "./useProviderCatalogs";
 import { useRunClock } from "./useRunClock";
 import { useSessionEvents } from "./useSessionEvents";
-import { useSettingsAutosave } from "./useSettingsAutosave";
 import { useSkillInfo } from "./useSkillInfo";
 import { useStickToBottom } from "./useStickToBottom";
 import { useTabSnapshot } from "./useTabSnapshot";
@@ -36,7 +37,8 @@ type Notice = string | { skillPath: string; backupPath: string | null } | null;
 
 /**
  * One training tab: the settings form, the session history and the agent pane. It owns the
- * form and its session; the global tab bar only sees the snapshots it reports.
+ * form and its session; the global tab bar only sees the snapshots it reports. Both roles
+ * use the same app-wide connection; edits to it reach every tab that uses it.
  */
 export function TrainingSession({
   sessionId,
@@ -44,6 +46,8 @@ export function TrainingSession({
   initialForm,
   active,
   catalogs,
+  connections,
+  onConnectionChange,
   onSnapshot,
 }: {
   sessionId: string;
@@ -51,12 +55,14 @@ export function TrainingSession({
   initialForm: FormState;
   active: boolean;
   catalogs: ProviderCatalogs;
+  connections: Connection[];
+  onConnectionChange: (connection: Connection) => void;
   onSnapshot: (snapshot: TabSnapshot) => void;
 }) {
   const { locale, t } = useI18n();
   const api = window.trainer;
   const [form, setForm] = useState<FormState>(initialForm);
-  const provider = restoreProvider(form.provider);
+  const provider = connectionFor(connections, form.target.connectionId);
   const catalog = isSignInProvider(provider.kind) ? catalogs[provider.kind] : undefined;
   const models = catalog?.models ?? NO_MODELS;
   const skillInfo = useSkillInfo(api, form.skillPath, form.workflow);
@@ -74,8 +80,7 @@ export function TrainingSession({
   const layoutRef = useRef<HTMLDivElement>(null);
   const panes = usePaneSizes(layoutRef);
 
-  useDefaultModels(models, provider.kind, running || deriving, setForm);
-  useSettingsAutosave(api, form, active);
+  useDefaultModels(models, provider.id, running || deriving, setForm);
   const liveCount = view.runs.filter((run) => isLive(run)).length;
   const tabState = trainingStatus(running, view.phase, view.summary, liveCount, locale, t);
   useTabSnapshot({ id: sessionId, label: trainingLabel(form, ordinal, skillName, t), status: tabState.status, tone: tabState.tone, running, form }, onSnapshot);
@@ -85,10 +90,14 @@ export function TrainingSession({
 
   const note = (text: string) => dispatch({ type: "note", text });
 
+  /** Moves both roles to the first connection of the kind, creating it from the preset if needed. */
   function changeProvider(next: ProviderKind) {
     deriveGen.current += 1;
+    const { connection } = ensureConnection(connections, next);
+    if (!connections.includes(connection)) onConnectionChange(connection);
     const model = isSignInProvider(next) ? catalogs[next].models[0]?.id ?? "" : "";
-    setForm((prev) => ({ ...prev, provider: restoreProvider({ kind: next }), targetModel: model, optimizerModel: model }));
+    const role = { connectionId: connection.id, model };
+    setForm((prev) => ({ ...prev, target: role, optimizer: role }));
   }
 
   async function chooseSkill() {
@@ -134,7 +143,7 @@ export function TrainingSession({
   async function deriveFields() {
     const skillPath = form.skillPath.trim();
     const fineTune = form.workflow === "train" || form.trainAfterDraft;
-    const model = (fineTune ? form.targetModel : form.optimizerModel).trim();
+    const model = (fineTune ? form.target.model : form.optimizer.model).trim();
     if (!skillPath || form.workflow === "create") {
       note(t("runner.chooseSkill"));
       return;
@@ -168,7 +177,7 @@ export function TrainingSession({
     dispatch({ type: "reset" });
     agents.reset();
     try {
-      await api.start(form, sessionId);
+      await api.start(resolveRequest(form, connections), sessionId);
     } catch (err) {
       note(messageOf(err));
       dispatch({ type: "phase", phase: "ready" });
@@ -212,6 +221,8 @@ export function TrainingSession({
         >
           <TrainerForm
             form={form}
+            connection={provider}
+            onConnectionChange={onConnectionChange}
             running={running}
             models={models}
             modelError={catalog?.error}

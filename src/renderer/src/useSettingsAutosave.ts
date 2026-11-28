@@ -1,15 +1,15 @@
 import { useEffect } from "react";
-import type { FormState, TrainerApi } from "@shared/types";
+import type { SettingsFile, TrainerApi } from "@shared/types";
 
 const SAVE_DELAY_MS = 250;
 
-/** Saves the form of the visible tab shortly after it stops changing. */
-export function useSettingsAutosave(api: TrainerApi | undefined, form: FormState, active: boolean): void {
+/** Saves the settings shortly after they stop changing; null saves nothing. */
+export function useSettingsAutosave(api: TrainerApi | undefined, settings: SettingsFile | null): void {
   useEffect(() => {
-    if (!api || !active) return;
+    if (!api || !settings) return;
     const timer = setTimeout(() => {
-      void api.saveSettings(form);
+      void api.saveSettings(settings);
     }, SAVE_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [api, form, active]);
+  }, [api, settings]);
 }

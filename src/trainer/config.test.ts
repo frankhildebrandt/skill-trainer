@@ -1,17 +1,31 @@
 import { describe, expect, it } from "vitest";
+import { DEFAULT_BUDGET } from "../shared/budget";
+import { presetConnection, type Connection } from "../shared/connection";
 import { normalizeRequest } from "./config";
 import type { TrainRequest } from "../shared/types";
 
+const cursor = presetConnection("cursor");
+
+/** Both roles on one connection, as the training form sends them. */
+function roles(connection: Connection, model: string): Pick<TrainRequest, "target" | "optimizer"> {
+  return { target: { connection, model }, optimizer: { connection, model } };
+}
+
 function request(overrides: Partial<TrainRequest> = {}): TrainRequest {
   return {
+    workflow: "train",
+    skillName: "",
+    skillBrief: "",
+    trainAfterDraft: true,
+    budget: DEFAULT_BUDGET,
+    runBudget: 48,
     skillPath: "/tmp/skill",
     workspacePath: "/tmp/project",
     task: "Baue das Modul.",
     extraTasks: "",
     verifyMode: "command",
     verifyCommand: "npm test",
-    targetModel: "composer-2.5",
-    optimizerModel: "composer-2.5",
+    ...roles(cursor, "composer-2.5"),
     steps: 1,
     trainBatch: 1,
     selectionRepeats: 1,
@@ -27,11 +41,21 @@ function request(overrides: Partial<TrainRequest> = {}): TrainRequest {
 }
 
 describe("normalizeRequest", () => {
-  it("selects Codex explicitly and keeps existing sessions on Cursor", () => {
-    expect(normalizeRequest(request()).provider.kind).toBe("cursor");
-    expect(normalizeRequest(request({ provider: { kind: "codex" }, targetModel: "codex-model" })).provider.kind).toBe("codex");
-    expect(normalizeRequest(request({ provider: { kind: "ollama" }, targetModel: "local-model" })).provider.kind).toBe("ollama");
-    expect(() => normalizeRequest(request({ provider: "unknown" as never }), "en")).toThrow("Unknown inference provider.");
+  it("uses the connection both roles share", () => {
+    expect(normalizeRequest(request()).connection).toEqual(cursor);
+    expect(normalizeRequest(request(roles(presetConnection("codex"), "codex-model")))).toMatchObject({ connection: { kind: "codex" }, targetModel: "codex-model" });
+    expect(normalizeRequest(request(roles(presetConnection("ollama"), "local-model"))).connection.kind).toBe("ollama");
+  });
+
+  it("rejects unknown providers and roles on separate connections", () => {
+    expect(() => normalizeRequest(request(roles({ ...cursor, kind: "unknown" as never }, "m")), "en")).toThrow("Unknown inference provider.");
+    const separate = { ...request(), optimizer: { connection: presetConnection("codex"), model: "codex-model" } };
+    expect(() => normalizeRequest(separate, "en")).toThrow("The target model and the optimizer must use the same provider connection for now.");
+  });
+
+  it("never carries an inline key into the session configuration", () => {
+    const leaky = { ...presetConnection("openai"), apiKey: "secret" } as Connection;
+    expect(JSON.stringify(normalizeRequest(request(roles(leaky, "gpt"))))).not.toContain("secret");
   });
   it("accepts an agent-written check without a user command", () => {
     const config = normalizeRequest(request({ verifyMode: "agent", verifyCommand: "" }));
@@ -39,8 +63,8 @@ describe("normalizeRequest", () => {
     expect(config.verifyCommand).toBe("");
   });
 
-  it("keeps a missing scope general and accepts a tailored skill", () => {
-    expect(normalizeRequest({ ...request(), skillScope: undefined }).skillScope).toBe("general");
+  it("keeps the scope general by default and accepts a tailored skill", () => {
+    expect(normalizeRequest(request()).skillScope).toBe("general");
     expect(normalizeRequest(request({ skillScope: "specific" })).skillScope).toBe("specific");
   });
 

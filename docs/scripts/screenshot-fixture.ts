@@ -1,5 +1,7 @@
 import { DEFAULT_BUDGET } from "../../src/shared/budget";
-import type { AggregateScore, FormState, SessionEvent, SessionSummary, StepRecord, TrainerApi, Trajectory } from "../../src/shared/types";
+import { presetConnection } from "../../src/shared/connection";
+import { settingsFromForm } from "../../src/shared/settings";
+import type { AggregateScore, FormState, SessionEvent, SessionSummary, StepRecord, TrainerApi, TrainRequest, Trajectory } from "../../src/shared/types";
 
 declare global {
   interface Window { trainer: TrainerApi }
@@ -12,8 +14,8 @@ const originalSkill = "---\nname: react-testing\ndescription: React-Komponenten 
 const bestSkill = originalSkill + "\n## Vorgehen\n\n1. Prüfe zuerst die vorhandenen Tests und Konventionen.\n2. Schreibe einen fehlschlagenden Test für das gewünschte Verhalten.\n3. Implementiere die kleinste passende Änderung.\n4. Führe den gezielten Test und anschließend die Testsuite aus.\n";
 const baseline: AggregateScore = { gate: 0.446428571, hard: 0.5, soft: 0.142857143, runs: 2, passes: 1, toolCalls: 20 };
 const best: AggregateScore = { gate: 0.9, hard: 1, soft: 1 / 3, runs: 2, passes: 2, toolCalls: 16 };
-const settings: FormState = {
-  provider: { kind: "cursor" },
+const cursor = presetConnection("cursor");
+const form: FormState = {
   workflow: create ? "create" : "train",
   skillName: create ? "api-review" : "",
   skillBrief: create
@@ -28,8 +30,8 @@ const settings: FormState = {
   extraTasks: "Prüfe eine leere Aufgabenliste.\nPrüfe den Wechsel zwischen zwei Filtern.",
   verifyMode: "command",
   verifyCommand: "npm test -- task-filter",
-  targetModel: "composer-2.5",
-  optimizerModel: "composer-2.5",
+  target: { connectionId: cursor.id, model: "composer-2.5" },
+  optimizer: { connectionId: cursor.id, model: "composer-2.5" },
   steps: 2,
   trainBatch: 2,
   selectionRepeats: 2,
@@ -57,7 +59,7 @@ const step: StepRecord = {
 function finished(runId: string, phase: Trajectory["phase"], passed: boolean, toolCalls: number): Trajectory {
   const soft = passed ? 1 / (1 + toolCalls / 8) : 0;
   return {
-    runId, phase, ground: "repo", taskPrompt: settings.task,
+    runId, phase, ground: "repo", taskPrompt: form.task,
     score: {
       hard: Number(passed), soft, gate: 0.85 * Number(passed) + 0.15 * soft,
       verifyExitCode: passed ? 0 : 1,
@@ -81,7 +83,7 @@ function emit(sessionId: string, event: Omit<SessionEvent, "sessionId">) {
 }
 
 /** Sends a deterministic sample session through the same public events as the backend. */
-async function runExample(_request: FormState, sessionId: string) {
+async function runExample(_request: TrainRequest, sessionId: string) {
   const send = (event: Record<string, unknown>) => emit(sessionId, event as Omit<SessionEvent, "sessionId">);
   send({ type: "log", message: `**Dokumentationsbeispiel · Beispieldaten**\n\n${create ? "Neuer Skill-Entwurf aus einer Beschreibung. Noch keine Leistungsmessung." : "Vorprüfung rot. Jeder Lauf arbeitet in einer eigenen Projektkopie."}` });
   if (create) {
@@ -98,7 +100,7 @@ async function runExample(_request: FormState, sessionId: string) {
     ["training-1", "train", true, 18],
     ["training-2", "train", false, 22],
   ] as const) {
-    send({ type: "run_started", run: { runId, phase, ground: "repo", taskPrompt: settings.task } });
+    send({ type: "run_started", run: { runId, phase, ground: "repo", taskPrompt: form.task } });
     send({ type: "run_settled", runId });
     send({ type: "run_finished", run: finished(runId, phase, passed, toolCalls) });
   }
@@ -107,7 +109,7 @@ async function runExample(_request: FormState, sessionId: string) {
   send({ type: "run_activity", runId: "optimierer-1", update: { op: "append", kind: "text", text: JSON.stringify({ reasoning: "Ein expliziter Ablauf macht das Testverhalten wiederholbar. Die Änderung bleibt allgemein und enthält keine Lösung für den konkreten Trainingsauftrag.", edits: [{ op: "append", content: "## Vorgehen\n\n1. Prüfe vorhandene Tests und Konventionen.\n2. Schreibe einen fehlschlagenden Verhaltenstest.\n3. Implementiere die kleinste passende Änderung.\n4. Prüfe den gezielten Test und die Testsuite.", why: "Die Baseline verpasst den Filterwechsel. Der Ablauf sichert auch Zustandsänderungen ab." }], files: [{ op: "write", path: "references/test-checkliste.md", content: "# Verhalten prüfen\n\n- Normalfall und leeren Zustand abdecken\n- Zustandswechsel prüfen\n- Vorhandene Testkonventionen beibehalten\n- Abschließend die Testsuite ausführen", why: "Eine kurze Checkliste hält den Hauptskill fokussiert." }] }) } });
   send({ type: "run_settled", runId: "optimierer-1" });
   for (const runId of ["gate-1", "gate-2"]) {
-    send({ type: "run_started", run: { runId, phase: "gate", ground: "repo", taskPrompt: settings.task } });
+    send({ type: "run_started", run: { runId, phase: "gate", ground: "repo", taskPrompt: form.task } });
     send({ type: "run_settled", runId });
     send({ type: "run_finished", run: finished(runId, "gate", true, 16) });
   }
@@ -124,20 +126,20 @@ window.trainer = {
   authStatus: async () => ({ state: "logged-in", email: "demo@example.com", via: "login" }),
   authLogin: async () => ({ state: "logged-in", email: "demo@example.com", via: "login" }),
   listModels: async () => ({ models: [{ id: "composer-2.5", label: "Composer 2.5" }] }),
-  loadSettings: async () => settings,
+  loadSettings: async () => settingsFromForm([cursor], form),
   saveSettings: async () => undefined,
-  listProjectSkills: async () => [{ root: settings.skillPath, name: "react-testing", relative: ".cursor/skills/react-testing" }],
-  deriveSkillFields: async () => ({ goal: settings.skillBrief, task: settings.task }),
-  readSkill: async () => ({ name: "react-testing", chars: originalSkill.length, preview: originalSkill, root: settings.skillPath, fileCount: 2, files: ["SKILL.md", "references/test-checkliste.md"] }),
+  listProjectSkills: async () => [{ root: form.skillPath, name: "react-testing", relative: ".cursor/skills/react-testing" }],
+  deriveSkillFields: async () => ({ goal: form.skillBrief, task: form.task }),
+  readSkill: async () => ({ name: "react-testing", chars: originalSkill.length, preview: originalSkill, root: form.skillPath, fileCount: 2, files: ["SKILL.md", "references/test-checkliste.md"] }),
   pickSkill: async () => null,
   pickSkillDestination: async () => null,
   pickFolder: async () => null,
   start: runExample,
   cancel: async () => undefined,
-  writeBack: async () => ({ backupPath: null, skillPath: settings.skillPath }),
+  writeBack: async () => ({ backupPath: null, skillPath: form.skillPath }),
   openPath: async () => undefined,
   pickCursorRun: async () => null,
-  listCursorRuns: async () => ({ workspacePath: settings.workspacePath, runs: [], warnings: [] }),
+  listCursorRuns: async () => ({ workspacePath: form.workspacePath, runs: [], warnings: [] }),
   chooseCursorRun: async () => undefined,
   cancelCursorRun: async () => undefined,
   onEvent: (subscriber) => { subscribers.add(subscriber); return () => { subscribers.delete(subscriber); }; },

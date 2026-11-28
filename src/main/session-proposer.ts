@@ -23,7 +23,7 @@ const OPTIMIZER_LABELS: Record<ProposalKind, TranslationKey> = {
  * and slow updates all count for the optimizer.
  */
 export function sessionProposer(config: NormalizedTrain, sessionDir: string, emit: Emit): TrainerDeps["propose"] {
-  const provider = providerFor(config.provider);
+  const provider = providerFor(config.connection);
   let counter = 0;
   return async (input) => {
     const runId = `optimizer-${++counter}`;

@@ -1,6 +1,6 @@
 import type { Locale } from "../shared/i18n/types";
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from "electron";
-import type { FormState, SessionEvent, TrainerApi } from "../shared/types";
+import type { SessionEvent, SettingsFile, TrainerApi, TrainRequest } from "../shared/types";
 
 const api: TrainerApi = {
   loadLocale: () => ipcRenderer.invoke("locale:load"),
@@ -20,8 +20,8 @@ const api: TrainerApi = {
   deriveSkillFields: (skillPath, model, provider) => ipcRenderer.invoke("skill:derive", skillPath, model, provider),
   readSkill: (skillPath) => ipcRenderer.invoke("skill:read", skillPath),
   loadSettings: () => ipcRenderer.invoke("settings:load"),
-  saveSettings: (request: FormState) => ipcRenderer.invoke("settings:save", request),
-  start: (request: FormState, sessionId: string) => ipcRenderer.invoke("trainer:start", request, sessionId),
+  saveSettings: (settings: SettingsFile) => ipcRenderer.invoke("settings:save", settings),
+  start: (request: TrainRequest, sessionId: string) => ipcRenderer.invoke("trainer:start", request, sessionId),
   cancel: (sessionId: string) => ipcRenderer.invoke("trainer:cancel", sessionId),
   writeBack: (sessionId: string) => ipcRenderer.invoke("trainer:writeBack", sessionId),
   openPath: (target) => ipcRenderer.invoke("shell:open", target),
