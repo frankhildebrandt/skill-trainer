@@ -84,7 +84,7 @@ The app trains the files in the repository and does not connect to the MCP serve
 
 ## Providers
 
-Each training tab picks one inference provider for the target model, the optimizer, drafts and test-script generation.
+Each training tab picks a provider for each role. The **target model** runs training, baseline, gates, the final measurement and test-script generation. The **optimizer** reflects, drafts and slow-updates the skill. By default the optimizer uses the target model's provider.
 
 | Provider | Access |
 | --- | --- |
@@ -94,6 +94,10 @@ Each training tab picks one inference provider for the target model, the optimiz
 | **OpenRouter** | `OPENROUTER_API_KEY` |
 | **Ollama, MLX, LM Studio** | Local OpenAI-compatible server; the model must support tool calling |
 | **OpenAI-compatible** | Any base URL, with a configurable key variable |
+
+### Strong optimizer, smaller target model
+
+A skill is usually trained for a weaker model than the one that improves it. For example, let Claude Opus via `ANTHROPIC_API_KEY` or a ChatGPT subscription via Codex optimize, and measure with a ~30B model on OpenRouter or locally on Ollama or LM Studio. The gate runs on the target model, so a change is kept only if it helps the model the skill is meant for. The target model must support tool calling. See [Which model am I training for?](https://frankhildebrandt.github.io/skill-trainer/docs/fuer-welches-modell/) (German).
 
 Connections (base URL and key variable) are shared by all tabs. The app stores only variable names, never key values, in a versioned `settings.json`. See [Installation](https://frankhildebrandt.github.io/skill-trainer/docs/installation/) and [Settings](https://frankhildebrandt.github.io/skill-trainer/docs/einstellungen/).
 

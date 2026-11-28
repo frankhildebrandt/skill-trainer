@@ -5,7 +5,7 @@ section: Referenz
 order: 75
 ---
 
-Jeder Trainings-Tab verwendet genau einen **Inference-Anbieter**. Er gilt für alle Modellaufrufe dieses Tabs: Zielmodell, Optimierer, Entwürfe, Skill-Analyse und Testskripterstellung. Wie du dafür bezahlst, hängt vom Anbieter und von der Anmeldung ab. Einrichtung und Anmeldung beschreibt [Installation](/docs/installation/), alle Formularfelder stehen unter [Einstellungen](/docs/einstellungen/#anbieter-und-api-endpunkt).
+Im Trainingsformular wählst du für **Zielmodell** und **Optimierer** je einen **Inference-Anbieter**. Das Zielmodell führt Trainingsläufe, Gates, Schlussmessung und Testskripterstellung aus, der Optimierer Reflexion, Entwürfe und Slow-Update. Standardmäßig nutzt der Optimierer den Anbieter des Zielmodells; warum sich getrennte Anbieter oft lohnen, erklärt [Für welches Modell trainiere ich?](/docs/fuer-welches-modell/). Wie du dafür bezahlst, hängt vom Anbieter und von der Anmeldung ab. Einrichtung und Anmeldung beschreibt [Installation](/docs/installation/), alle Formularfelder stehen unter [Einstellungen](/docs/einstellungen/#anbieter-und-api-endpunkt).
 
 ## Abo oder pro Token?
 
@@ -19,7 +19,7 @@ Jeder Trainings-Tab verwendet genau einen **Inference-Anbieter**. Er gilt für a
 | **Ollama, MLX, LM Studio** | Lokaler Server, meist ohne Schlüssel | Keine Anbieterkosten; die Modelle laufen auf deinem Rechner |
 | **OpenAI-kompatibel** | Frei wählbare Schlüsselvariable oder keine | Je nach Endpunkt |
 
-Bei allen Anbietern mit Abrechnung pro Token verursacht jeder Lauf Kosten: jeder Trainingslauf, jede Seite eines Gates, die Schlussmessung und jeder Optimiereraufruf. Wie viele Läufe eine Sitzung höchstens braucht, zeigt die Schätzung unter dem Formular; siehe [Laufbudget](/docs/einstellungen/#laufbudget). Edit- und Laufbudgets sind Grenzen der App, kein Geld- oder Tokenbudget. Was eine Sitzung tatsächlich verbraucht hat, zeigt die App nach jedem Lauf als Tokens und, wo der Anbieter einen meldet, als Betrag; siehe [Verbrauch und Kosten](/docs/ergebnisse/#verbrauch-und-kosten).
+Bei allen Anbietern mit Abrechnung pro Token verursacht jeder Lauf Kosten: jeder Trainingslauf, jede Seite eines Gates, die Schlussmessung und jeder Optimiereraufruf. Abgerechnet wird pro Rolle beim jeweiligen Anbieter. Ein lokales Zielmodell mit einem Optimierer, der pro Token abrechnet, kostet also nur die Optimiereraufrufe. Wie viele Läufe eine Sitzung höchstens braucht, zeigt die Schätzung unter dem Formular; siehe [Laufbudget](/docs/einstellungen/#laufbudget). Edit- und Laufbudgets sind Grenzen der App, kein Geld- oder Tokenbudget. Was eine Sitzung tatsächlich verbraucht hat, zeigt die App nach jedem Lauf als Tokens und, wo der Anbieter einen meldet, als Betrag; siehe [Verbrauch und Kosten](/docs/ergebnisse/#verbrauch-und-kosten).
 
 ## Warum kein Claude-Abo?
 

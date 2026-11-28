@@ -2,7 +2,7 @@
 export const DOCS_BASE_URL = "https://frankhildebrandt.github.io/skill-trainer/docs/";
 
 /** Documentation pages the app links to, named by their file under docs/src/content/docs. */
-export type DocsPage = "anbieter-und-abrechnung" | "glossar";
+export type DocsPage = "anbieter-und-abrechnung" | "fuer-welches-modell" | "glossar";
 
 /** A documentation page, optionally at the id of one of its headings. */
 export interface DocsLink {

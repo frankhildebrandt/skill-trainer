@@ -2,7 +2,8 @@ import type { Translations } from "./types";
 
 const de = {
   "help.learnMore": "Mehr erfahren",
-  "help.provider": "Dienst für alle Modellaufrufe dieses Tabs. Je nach Anbieter läuft die Abrechnung über ein Abo oder pro Token.",
+  "help.targetProvider": "Dienst, über den das Zielmodell läuft: Trainingsläufe, Baseline, Gate, Schlussmessung und Testskript. Es muss Tool Calling können.",
+  "help.optimizerProvider": "Dienst für Reflexion, Entwürfe und Slow-Update. Standardmäßig wie beim Zielmodell; oft lohnt ein stärkeres Modell bei einem anderen Anbieter.",
   "help.workflow": "Fine-Tuning misst und verbessert einen vorhandenen Skill. Vortraining und Skill erstellen schreiben zuerst einen ungemessenen Entwurf.",
   "help.task": "Hauptaufgabe, an der Baseline, Gates und Schlussmessung den Skill messen. Die Prüfung muss sie erkennen.",
   "help.extraTasks": "Varianten des Auftrags, eine pro Zeile. Die Trainingsläufe nutzen sie reihum; das Gate bewertet immer den Hauptauftrag.",
@@ -29,7 +30,8 @@ export const helpMessages = {
   de,
   en: {
     "help.learnMore": "Learn more",
-    "help.provider": "Service used for all model calls of this tab. Depending on the provider, usage is billed through a subscription or per token.",
+    "help.targetProvider": "Service the target model runs on: training runs, baseline, gate, final measurement and check script. It must support tool calling.",
+    "help.optimizerProvider": "Service for reflection, drafts and slow updates. By default the same as the target model; a stronger model from another provider often pays off.",
     "help.workflow": "Fine-tuning measures and improves an existing skill. Pretraining and Create skill first write an unmeasured draft.",
     "help.task": "Main task on which the baseline, gates and final measurement evaluate the skill. The verification must detect it.",
     "help.extraTasks": "Variations of the task, one per line. Training runs use them in turn; the gate always evaluates the main task.",
@@ -53,7 +55,8 @@ export const helpMessages = {
   },
   fr: {
     "help.learnMore": "En savoir plus",
-    "help.provider": "Service utilisé pour tous les appels de modèle de cet onglet. Selon le fournisseur, la facturation passe par un abonnement ou au token.",
+    "help.targetProvider": "Service sur lequel tourne le modèle cible : entraînements, référence, gate, mesure finale et script de test. Il doit prendre en charge l’appel d’outils.",
+    "help.optimizerProvider": "Service pour la réflexion, les brouillons et la mise à jour lente. Par défaut le même que le modèle cible ; un modèle plus puissant chez un autre fournisseur est souvent utile.",
     "help.workflow": "L’affinage mesure et améliore une compétence existante. Le préentraînement et la création rédigent d’abord une ébauche non mesurée.",
     "help.task": "Tâche principale sur laquelle la référence, les validations et la mesure finale évaluent la compétence. La vérification doit la détecter.",
     "help.extraTasks": "Variantes de la tâche, une par ligne. Les exécutions d’entraînement les utilisent à tour de rôle ; la validation évalue toujours la tâche principale.",
@@ -77,7 +80,8 @@ export const helpMessages = {
   },
   it: {
     "help.learnMore": "Scopri di più",
-    "help.provider": "Servizio usato per tutte le chiamate al modello di questa scheda. A seconda del provider, l’uso è fatturato tramite abbonamento o per token.",
+    "help.targetProvider": "Servizio su cui gira il modello di destinazione: esecuzioni di training, baseline, gate, misura finale e script di test. Deve supportare il tool calling.",
+    "help.optimizerProvider": "Servizio per riflessione, bozze e aggiornamento lento. Di default lo stesso del modello di destinazione; spesso conviene un modello più forte di un altro provider.",
     "help.workflow": "L’ottimizzazione misura e migliora uno skill esistente. Il preaddestramento e la creazione scrivono prima una bozza non misurata.",
     "help.task": "Compito principale su cui riferimento, validazioni e misura finale valutano lo skill. La verifica deve riconoscerlo.",
     "help.extraTasks": "Varianti del compito, una per riga. Le esecuzioni di addestramento le usano a turno; la validazione valuta sempre il compito principale.",
@@ -101,7 +105,8 @@ export const helpMessages = {
   },
   es: {
     "help.learnMore": "Más información",
-    "help.provider": "Servicio usado para todas las llamadas al modelo de esta pestaña. Según el proveedor, el uso se factura por suscripción o por token.",
+    "help.targetProvider": "Servicio en el que se ejecuta el modelo objetivo: ejecuciones de entrenamiento, línea base, gate, medición final y script de prueba. Debe admitir llamadas a herramientas.",
+    "help.optimizerProvider": "Servicio para reflexión, borradores y actualización lenta. Por defecto el mismo que el modelo objetivo; a menudo compensa un modelo más potente de otro proveedor.",
     "help.workflow": "El ajuste fino mide y mejora una habilidad existente. El preentrenamiento y Crear habilidad escriben primero un borrador sin medir.",
     "help.task": "Tarea principal con la que la referencia, las validaciones y la medición final evalúan la habilidad. La verificación debe detectarla.",
     "help.extraTasks": "Variantes de la tarea, una por línea. Las ejecuciones de entrenamiento las usan por turnos; la validación siempre evalúa la tarea principal.",
@@ -125,7 +130,8 @@ export const helpMessages = {
   },
   nl: {
     "help.learnMore": "Meer informatie",
-    "help.provider": "Dienst voor alle modelaanroepen van dit tabblad. Afhankelijk van de provider loopt de afrekening via een abonnement of per token.",
+    "help.targetProvider": "Dienst waarop het doelmodel draait: trainingsruns, baseline, gate, eindmeting en testscript. Het moet tool calling ondersteunen.",
+    "help.optimizerProvider": "Dienst voor reflectie, concepten en de trage update. Standaard dezelfde als bij het doelmodel; een sterker model bij een andere provider loont vaak.",
     "help.workflow": "Fijnafstemming meet en verbetert een bestaande skill. Voortraining en Skill maken schrijven eerst een ongemeten concept.",
     "help.task": "Hoofdtaak waarop nulmeting, validaties en eindmeting de skill beoordelen. De verificatie moet haar herkennen.",
     "help.extraTasks": "Varianten van de taak, één per regel. Trainingsruns gebruiken ze om beurten; de validatie beoordeelt altijd de hoofdtaak.",

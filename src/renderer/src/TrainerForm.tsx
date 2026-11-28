@@ -1,35 +1,38 @@
-import { describeProvider, type ProviderKind } from "@shared/provider";
-import { entryOf, providerEntries, type ProviderEntry } from "@shared/provider-menu";
-import { useId, useRef } from "react";
+import type { ProviderKind } from "@shared/provider";
+import { useRef } from "react";
 import { matchesSkill } from "@shared/project-skill";
-import type { Connection, ModelOption, ProjectSkill, FormState } from "@shared/types";
+import type { Connection, ProjectSkill, FormState } from "@shared/types";
 import { BudgetFields } from "./BudgetFields";
-import { DocsAnchor } from "./DocsAnchor";
 import { HelpLabel } from "./FieldHelp";
 import { NumberField } from "./NumberField";
 import { ScenarioField } from "./ScenarioField";
 import { useI18n } from "./i18n";
-import { useEndpointModels } from "./useEndpointModels";
-import type { DocsLink } from "@shared/docs-links";
-import type { HelpTopic } from "@shared/field-help";
-import type { Translate, TranslationKey } from "@shared/i18n";
+import type { RoleCatalog } from "./role-catalog";
+import { deriveRole, fineTunes, followsTarget, type RoleName } from "./role-form";
+import { RoleFields } from "./RoleFields";
+
+/** A role's connection and the models it offers. */
+export interface RoleView {
+  connection: Connection;
+  catalog: RoleCatalog;
+}
 
 /**
- * The settings form of a training tab: provider, workflow, skill, task, verification, models
- * and budgets. Endpoint fields edit the tab's connection, which other tabs may share.
+ * The settings form of a training tab: the provider and model of each role, workflow, skill,
+ * task, verification and budgets. Endpoint fields edit a role's connection, which other roles
+ * and tabs may share.
  */
 export function TrainerForm({
   form,
-  connection: provider,
+  roles,
   onConnectionChange,
   running,
-  models: builtinModels,
-  modelError: builtinModelError,
   skillName,
   projectSkills,
   skillsNote,
   onChange,
   onProviderChange,
+  onFollowTarget,
   onChooseSkill,
   onChooseDestination,
   onChooseFolder,
@@ -39,17 +42,16 @@ export function TrainerForm({
   deriving,
 }: {
   form: FormState;
-  connection: Connection;
+  roles: Record<RoleName, RoleView>;
   onConnectionChange: (connection: Connection) => void;
   running: boolean;
   deriving: boolean;
-  models: ModelOption[];
-  modelError?: string;
   skillName: string | null;
   projectSkills: ProjectSkill[];
   skillsNote: string | null;
   onChange: (form: FormState) => void;
-  onProviderChange: (provider: ProviderKind) => void;
+  onProviderChange: (role: RoleName, provider: ProviderKind) => void;
+  onFollowTarget: () => void;
   onChooseSkill: () => void;
   onChooseDestination: () => void;
   onChooseFolder: () => void;
@@ -58,19 +60,31 @@ export function TrainerForm({
   onSaveScenario: () => void;
 }) {
   const { t } = useI18n();
-  const descriptor = describeProvider(provider.kind);
-  const entry = entryOf(provider.kind);
-  const apiKeyAuth = descriptor.auth === "apiKeyEnv";
-  const endpoint = useEndpointModels(provider.kind, provider.baseUrl, provider.apiKeyEnv);
-  const models = apiKeyAuth ? endpoint.models : builtinModels;
-  const modelError = apiKeyAuth ? endpoint.error : builtinModelError;
   const paths = useRef({ create: "", existing: "" });
   const workflow = form.workflow;
   const draft = workflow !== "train";
-  const fineTune = !draft || form.trainAfterDraft;
+  const fineTune = fineTunes(form);
   const locked = running || deriving;
-  const deriveModelId = fineTune ? form.target.model : form.optimizer.model;
-  const deriveModel = models.find((model) => model.id === deriveModelId)?.label ?? deriveModelId;
+  const derivingRole = deriveRole(form);
+  const deriveModelId = form[derivingRole].model;
+  const deriveModel = roles[derivingRole].catalog.models.find((model) => model.id === deriveModelId)?.label ?? deriveModelId;
+
+  /** The fields of one role, bound to its part of the form. */
+  function roleFields(role: RoleName) {
+    const follow = role === "optimizer" && fineTune ? { following: followsTarget(form), targetName: roles.target.connection.name } : undefined;
+    return <RoleFields
+      role={role}
+      connection={roles[role].connection}
+      catalog={roles[role].catalog}
+      model={form[role].model}
+      follow={follow}
+      disabled={locked}
+      onProviderChange={(kind) => onProviderChange(role, kind)}
+      onFollowTarget={onFollowTarget}
+      onConnectionChange={onConnectionChange}
+      onModelChange={(model) => onChange({ ...form, [role]: { ...form[role], model } })}
+    />;
+  }
 
   function changeWorkflow(next: "train" | "pretrain" | "create") {
     const currentKey = workflow === "create" ? "create" : "existing";
@@ -81,31 +95,8 @@ export function TrainerForm({
 
   return (
     <>
-      <label>
-        <HelpLabel text={t("form.provider")} topic="provider" />
-        <select value={entry.id} disabled={locked} onChange={(event) => onProviderChange(selectedEntry(event.target.value).kinds[0])}>
-          {PROVIDER_ENTRIES.map((item) => <option key={item.id} value={item.id}>{entryName(item, t)}</option>)}
-        </select>
-        {entry.choiceKey ? null : <ProviderNotes hintKey={descriptor.setupHintKey} docs={descriptor.setupDocs} error={apiKeyAuth ? "" : modelError ?? ""} />}
-      </label>
-      {entry.choiceKey ? <label>
-        {t(entry.choiceKey)}
-        <select value={provider.kind} disabled={locked} onChange={(event) => onProviderChange(event.target.value as ProviderKind)}>
-          {entry.kinds.map((kind) => <option key={kind} value={kind}>{choiceName(kind, t)}</option>)}
-        </select>
-        <ProviderNotes hintKey={descriptor.setupHintKey} docs={descriptor.setupDocs} error={apiKeyAuth ? "" : modelError ?? ""} />
-      </label> : null}
-      {apiKeyAuth ? <>
-        {descriptor.needsBaseUrl ? <label>{t("provider.url")}
-          <input type="url" required value={provider.baseUrl} disabled={locked} onChange={(event) => onConnectionChange({ ...provider, baseUrl: event.target.value })} />
-        </label> : null}
-        <label>{t("provider.keyEnv")}
-          <input value={provider.apiKeyEnv} disabled={locked} placeholder={descriptor.apiKeyEnv || "OPENAI_API_KEY"} onChange={(event) => onConnectionChange({ ...provider, apiKeyEnv: event.target.value })} />
-          <small>{t("provider.keyHint")}</small>
-        </label>
-        <small>{t("provider.modelHint")}</small>
-        {modelError ? <p role="status">{t("provider.listError", { reason: modelError })}</p> : null}
-      </> : null}
+      {fineTune ? roleFields("target") : null}
+      {roleFields("optimizer")}
       <label>
         <HelpLabel text={t("form.workflow")} topic="workflow" />
         <select value={workflow} disabled={locked} onChange={(event) => changeWorkflow(event.target.value as typeof workflow)}>
@@ -274,10 +265,6 @@ export function TrainerForm({
           </label>
         ) : null}
       </fieldset>
-      <div className="grid">
-        {fineTune ? <ModelField custom={apiKeyAuth} label={t("form.targetModel")} help="targetModel" models={models} value={form.target.model} disabled={locked} onChange={(model) => onChange({ ...form, target: { ...form.target, model } })} /> : null}
-        <ModelField custom={apiKeyAuth} label={t("form.optimizer")} help="optimizer" models={models} value={form.optimizer.model} disabled={locked} onChange={(model) => onChange({ ...form, optimizer: { ...form.optimizer, model } })} />
-      </div>
       {fineTune ? (
         <>
           <div className="grid nums">
@@ -354,60 +341,4 @@ function SkillField({
       {skillsNote ? <small>{skillsNote}</small> : null}
     </label>
   );
-}
-
-/** A model select for sign-in providers, or a free model ID input with suggestions for key-based ones. */
-function ModelField({ label, help, models, value, disabled, onChange, custom }: {
-  custom?: boolean;
-  label: string;
-  help: HelpTopic;
-  models: ModelOption[];
-  value: string;
-  disabled: boolean;
-  onChange: (value: string) => void;
-}) {
-  const { t } = useI18n();
-  const listId = useId();
-  const choices = !value || models.some((model) => model.id === value) ? models : [{ id: value, label: value }, ...models];
-  return (
-    <label>
-      <HelpLabel text={label} topic={help} />
-      {custom ? <>
-        <input required list={listId} value={value} disabled={disabled} onChange={(event) => onChange(event.target.value)} />
-        <datalist id={listId}>{models.map((model) => <option key={model.id} value={model.id}>{model.label}</option>)}</datalist>
-      </> : <select value={value} disabled={disabled} onChange={(event) => onChange(event.target.value)}>
-        {!value ? <option value="">{t("runner.noModel")}</option> : null}
-        {choices.map((model) => <option key={model.id} value={model.id}>{model.label}</option>)}
-      </select>}
-    </label>
-  );
-}
-
-const PROVIDER_ENTRIES = providerEntries();
-
-/** The provider select entry with this option value. */
-function selectedEntry(id: string): ProviderEntry {
-  return PROVIDER_ENTRIES.find((item) => item.id === id) ?? PROVIDER_ENTRIES[0];
-}
-
-/** The select label of an entry: a localized name for generic entries, else the product name. */
-function entryName(entry: ProviderEntry, t: Translate): string {
-  return entry.labelKey ? t(entry.labelKey) : entry.label;
-}
-
-/** The sign-in option label of a provider inside a vendor entry. */
-function choiceName(kind: ProviderKind, t: Translate): string {
-  const { choiceKey, label } = describeProvider(kind);
-  return choiceKey ? t(choiceKey) : label;
-}
-
-/** The provider's setup note, as a notice with a documentation link when it has one, and a catalog error. */
-function ProviderNotes({ hintKey, docs, error }: { hintKey?: TranslationKey; docs?: DocsLink; error: string }) {
-  const { t } = useI18n();
-  return <>
-    {hintKey && docs ? <small className="provider-notice">
-      {t(hintKey)} <DocsAnchor link={docs}>{t("help.learnMore")}</DocsAnchor>
-    </small> : hintKey ? <small>{t(hintKey)}</small> : null}
-    {error ? <small role="status">{error}</small> : null}
-  </>;
 }

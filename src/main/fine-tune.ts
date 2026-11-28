@@ -26,7 +26,7 @@ export async function fineTune(
       skill: bundle.document,
       task: config.task,
       extraTasks: config.extraTasks,
-      targetModel: config.targetModel,
+      targetModel: config.target.model,
       steps: config.steps,
       trainBatch: config.trainBatch,
       selectionRepeats: config.selectionRepeats,

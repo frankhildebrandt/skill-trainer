@@ -37,7 +37,7 @@ export async function recordTraining(outcome: TrainingOutcome): Promise<string |
     trainedAt: outcome.now.toISOString(),
     skillDigest: skillDigest(bundle.files),
     scenarioDigest: scenarioDigest(config),
-    target: { provider: config.connection.kind, model: config.targetModel },
+    target: { provider: config.target.connection.kind, model: config.target.model },
     baseline: recorded(summary.baseline),
     best: recorded(summary.best),
     improved: outcome.improved,

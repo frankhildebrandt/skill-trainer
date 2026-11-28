@@ -16,7 +16,8 @@ const originalSkill = "---\nname: react-testing\ndescription: React-Komponenten 
 const bestSkill = originalSkill + "\n## Vorgehen\n\n1. Prüfe zuerst die vorhandenen Tests und Konventionen.\n2. Schreibe einen fehlschlagenden Test für das gewünschte Verhalten.\n3. Implementiere die kleinste passende Änderung.\n4. Führe den gezielten Test und anschließend die Testsuite aus.\n";
 const baseline: AggregateScore = { gate: 0.446428571, hard: 0.5, soft: 0.142857143, runs: 2, passes: 1, toolCalls: 20 };
 const best: AggregateScore = { gate: 0.9, hard: 1, soft: 1 / 3, runs: 2, passes: 2, toolCalls: 16 };
-const cursor = presetConnection("cursor");
+const ollama = presetConnection("ollama");
+const anthropic = presetConnection("anthropic");
 const form: FormState = {
   workflow: create ? "create" : "train",
   skillName: create ? "api-review" : "",
@@ -33,8 +34,8 @@ const form: FormState = {
   extraTasks: "Prüfe eine leere Aufgabenliste.\nPrüfe den Wechsel zwischen zwei Filtern.",
   verifyMode: "command",
   verifyCommand: "npm test -- task-filter",
-  target: { connectionId: cursor.id, model: "composer-2.5" },
-  optimizer: { connectionId: cursor.id, model: "composer-2.5" },
+  target: { connectionId: ollama.id, model: "qwen3:32b" },
+  optimizer: { connectionId: anthropic.id, model: "claude-opus-5-5" },
   steps: 2,
   trainBatch: 2,
   selectionRepeats: 2,
@@ -112,6 +113,7 @@ const summary: SessionSummary = {
   workflow: "train", fineTuned: true, originalSkill, bestSkill, originalFiles: [], bestFiles: [],
   baseline, best, steps: [step], rejected: [], cancelled: false,
   sessionDir: "/beispiel/sitzung",
+  roles: { target: { provider: ollama.name, model: "qwen3:32b" }, optimizer: { provider: anthropic.name, model: "claude-opus-5-5" } },
 };
 
 function emit(sessionId: string, event: Omit<SessionEvent, "sessionId">) {
@@ -127,7 +129,7 @@ async function runExample(_request: TrainRequest, sessionId: string) {
     send({ type: "run_opened", runId: "entwurf", title: "Optimierer · Create Skill" });
     send({ type: "run_activity", runId: "entwurf", update: { op: "append", kind: "text", text: JSON.stringify({ reasoning: "Die Beschreibung wird in einen wiederverwendbaren Prüfablauf mit einer separaten Checkliste übersetzt.", files: [{ op: "write", path: "SKILL.md", content: skill }, { op: "write", path: "references/checkliste.md", content: "# API-Checkliste\n\n- Eingaben validieren\n- Statuscodes begründen\n- Fehlerantworten vereinheitlichen\n- Grenzfälle testen" }] }) } });
     send({ type: "run_settled", runId: "entwurf" });
-    send({ type: "done", summary: { ...summary, workflow: "create", fineTuned: false, draft: { kind: "create", reasoning: "Skill und Checkliste sind als Entwurf vorbereitet.", skill, files: [{ path: "SKILL.md", text: skill }, { path: "references/checkliste.md", text: "# API-Checkliste\n\n- Eingaben validieren\n- Fehlerantworten testen" }] }, originalSkill: "", bestSkill: skill, bestFiles: [{ path: "SKILL.md", text: skill }, { path: "references/checkliste.md", text: "# API-Checkliste\n\n- Eingaben validieren\n- Fehlerantworten testen" }], baseline: { gate: 0, hard: 0, soft: 0, runs: 0, passes: 0 }, best: { gate: 0, hard: 0, soft: 0, runs: 0, passes: 0 }, steps: [] } });
+    send({ type: "done", summary: { ...summary, workflow: "create", fineTuned: false, roles: { optimizer: summary.roles!.optimizer }, draft: { kind: "create", reasoning: "Skill und Checkliste sind als Entwurf vorbereitet.", skill, files: [{ path: "SKILL.md", text: skill }, { path: "references/checkliste.md", text: "# API-Checkliste\n\n- Eingaben validieren\n- Fehlerantworten testen" }] }, originalSkill: "", bestSkill: skill, bestFiles: [{ path: "SKILL.md", text: skill }, { path: "references/checkliste.md", text: "# API-Checkliste\n\n- Eingaben validieren\n- Fehlerantworten testen" }], baseline: { gate: 0, hard: 0, soft: 0, runs: 0, passes: 0 }, best: { gate: 0, hard: 0, soft: 0, runs: 0, passes: 0 }, steps: [] } });
     return { sessionDir: summary.sessionDir, sessionId };
   }
   for (const [runId, phase, passed, toolCalls] of [
@@ -162,7 +164,7 @@ window.trainer = {
   authStatus: async () => ({ state: "logged-in", email: "demo@example.com", via: "login" }),
   authLogin: async () => ({ state: "logged-in", email: "demo@example.com", via: "login" }),
   listModels: async () => ({ models: [{ id: "composer-2.5", label: "Composer 2.5" }] }),
-  loadSettings: async () => settingsFromForm([cursor], form),
+  loadSettings: async () => settingsFromForm([ollama, anthropic], form),
   saveSettings: async () => undefined,
   listProjectSkills: async () => [{ root: form.skillPath, name: "react-testing", relative: "skills/react-testing" }],
   deriveSkillFields: async () => ({ goal: form.skillBrief, task: form.task }),

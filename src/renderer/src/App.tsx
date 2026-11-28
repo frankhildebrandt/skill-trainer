@@ -1,15 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { connectionFor, replaceConnection } from "@shared/connection";
-import { isSignInProvider } from "@shared/provider";
+import { replaceConnection } from "@shared/connection";
 import { DEFAULT_SETTINGS, formFromSettings, settingsFromForm } from "@shared/settings";
 import type { Connection, FormState, SettingsFile } from "@shared/types";
 import { AppHeader } from "./AppHeader";
-import { AuthPill } from "./AuthPill";
 import { Backdrop } from "./Backdrop";
 import type { AppliedForm } from "@shared/manifest/apply";
 import { ProjectView } from "./ProjectView";
 import { useI18n } from "./i18n";
 import { sameSnapshot, type TabSnapshot } from "./tab-snapshot";
+import { TitleBarAccounts } from "./TitleBarAccounts";
 import { TrainingSession } from "./TrainingSession";
 import { TrainingTabs, type TrainingTab } from "./TrainingTabs";
 import { useProviderCatalogs } from "./useProviderCatalogs";
@@ -22,7 +21,7 @@ function newTrainingTab(ordinal: number, form: FormState): TrainingTab {
 
 /**
  * The main window: the project view, global training tabs, each a TrainingSession that keeps
- * running while hidden, and the title bar with the active tab's provider account. The
+ * running while hidden, and the title bar with the provider accounts of the active tab's roles. The
  * provider connections are app-wide; the active tab's form is saved together with them. The
  * project view covers the active training tab while it is open.
  */
@@ -61,8 +60,6 @@ export function App() {
   }
 
   const runningCount = Object.values(snapshots).filter((snapshot) => snapshot.running).length;
-  const provider = connectionFor(connections, activeForm?.target.connectionId ?? "");
-  const signInProvider = isSignInProvider(provider.kind) ? provider.kind : null;
 
   function changeConnection(connection: Connection) {
     setConnections((prev) => replaceConnection(prev, connection));
@@ -126,17 +123,7 @@ export function App() {
         runningCount={runningCount}
         tabs={<TrainingTabs tabs={tabs} snapshots={snapshots} activeId={activeId} projectOpen={projectOpen}
           onSelect={selectTab} onOpenProject={() => setProjectOpen(true)} onClose={closeTab} onAdd={() => addTab()} />}
-        account={
-          <AuthPill
-            kind={provider.kind}
-            auth={signInProvider ? accounts.authByProvider[signInProvider] : null}
-            loggingIn={accounts.loggingInFor !== null && accounts.loggingInFor === signInProvider}
-            loginDisabled={runningCount > 0 || accounts.loggingInFor !== null}
-            onLogin={() => {
-              if (signInProvider) void accounts.login(signInProvider);
-            }}
-          />
-        }
+        account={<TitleBarAccounts form={activeForm} connections={connections} accounts={accounts} busy={runningCount > 0} />}
       />
       {tabs.length > 0 ? (
         <ProjectView

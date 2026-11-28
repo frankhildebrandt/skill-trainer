@@ -9,6 +9,12 @@ Alle nennenswerten Änderungen an Skill Trainer stehen in dieser Datei. Das Form
 - **Projekt-Metadatei** `.skill-trainer/project.yaml`: legt Skill-Quellen, die `skill://`-URIs eines MCP-Servers (SEP-2640), Projekt-Defaults, Einstellungen je Skill und Szenarien mit Auftrag und Prüfung fest. Das Format steht als JSON-Schema für Editoren bereit.
 - **Projektansicht** im neuen Tab **Projekt**: alle Skills eines Projekts mit Szenarien und Trainingsstand; **Trainieren** und **Nachtrainieren** öffnen ein Training mit ausgefülltem Formular. **Metadatei anlegen** und **Im Projekt speichern** schreiben die Metadatei aus der App.
 - **Trainingsstand** `.skill-trainer/state.json`: letztes Ergebnis je Szenario. Die Übersicht erkennt daran untrainierte, aktuelle und veraltete Szenarien und nennt, ob Skill, Auftrag, Prüfung oder Ziel geändert wurden.
+- Getrennte Anbieter für Zielmodell und Optimierer: Jede Rolle hat im Formular eigenen Anbieter, eigene Modellliste und eigenen Anmeldestatus. Der Optimierer übernimmt standardmäßig den Anbieter des Zielmodells (**Wie Zielmodell**). So kann ein starkes Modell, etwa über Anthropic oder Codex, einen Skill für ein kleineres Zielmodell über OpenRouter, Ollama oder LM Studio optimieren. Die Kopfzeile zeigt beide Anbieter, wenn sie sich unterscheiden, und der Bericht sowie `summary.json` nennen Anbieter und Modell beider Rollen.
+- Doku-Seite **Für welches Modell trainiere ich?** zum Muster „starker Optimierer, schwächeres Zielmodell“, mit Beispiel und dem Hinweis, dass das Zielmodell Tool Calling können muss. Das Glossar erklärt **Tool Calling**.
+
+### Geändert
+
+- Zielmodell und Optimierer nutzen nicht mehr zwingend dieselbe Anbieter-Verbindung. `request.json` und `settings.json` behalten ihr Format; bestehende Einstellungen und Sitzungen laden unverändert.
 
 ## [0.1.0] - 2026-11-28
 

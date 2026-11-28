@@ -45,7 +45,7 @@ Der Kandidat ist nach dem [lexikografischen Vergleich](#lexikografischer-verglei
 
 ## Inference-Anbieter
 
-Der Dienst, über den alle Modellaufrufe eines Trainings-Tabs laufen: Cursor, OpenAI, Anthropic Claude oder ein OpenAI-kompatibler Endpunkt. Ob mit Abo oder pro Token abgerechnet wird, steht unter [Anbieter & Abrechnung](/docs/anbieter-und-abrechnung/).
+Der Dienst, über den die Modellaufrufe einer Rolle laufen: Cursor, OpenAI, Anthropic Claude oder ein OpenAI-kompatibler Endpunkt wie OpenRouter oder Ollama. [Zielmodell](#zielmodell) und [Optimierer](#optimierer) haben je einen Anbieter. Standardmäßig nutzt der Optimierer den des Zielmodells; siehe [Für welches Modell trainiere ich?](/docs/fuer-welches-modell/). Ob mit Abo oder pro Token abgerechnet wird, steht unter [Anbieter & Abrechnung](/docs/anbieter-und-abrechnung/).
 
 ## Kandidat
 
@@ -74,7 +74,7 @@ Alles andere ist ein [Gleichstand](#gleichstand). Der Name kommt vom Wörterbuch
 
 ## Optimierer
 
-Das Modell, das den Skill-Ordner überarbeitet. Es erhält den Skill, seine Begleitdateien sowie Treffer, Fehler, Ausgaben und Diffs der Trainingsläufe und schlägt [Text-Edits](#text-edit) und [Dateioperationen](#dateioperation) vor. In den Workflows Vortraining und Create Skill schreibt es auch den Entwurf. Optimierer und [Zielmodell](#zielmodell) verwenden denselben Anbieter und dürfen dasselbe Modell sein.
+Das Modell, das den Skill-Ordner überarbeitet. Es erhält den Skill, seine Begleitdateien sowie Treffer, Fehler, Ausgaben und Diffs der Trainingsläufe und schlägt [Text-Edits](#text-edit) und [Dateioperationen](#dateioperation) vor. In den Workflows Vortraining und Create Skill schreibt es auch den Entwurf. Der Optimierer kann einen anderen [Anbieter](#inference-anbieter) als das [Zielmodell](#zielmodell) nutzen, typischerweise ein stärkeres Modell. Beide dürfen auch dasselbe Modell sein.
 
 ## Parallel
 
@@ -107,6 +107,10 @@ Ein [Trainingsauftrag](#trainingsauftrag) mit seiner [Prüfung](#prüfung), gesp
 ## Text-Edit
 
 Eine Änderung des Optimierers an einer Textstelle, etwa eine Ersetzung oder Einfügung in `SKILL.md`. Die [Lernrate](#lernrate) begrenzt ihre Anzahl, **Zeichen pro Text-Edit** die Länge eines einzelnen Edits und **Neue Zeichen pro Schritt** die Summe hinzugefügter Zeichen.
+
+## Tool Calling
+
+Die Fähigkeit eines Modells, Werkzeuge aufzurufen, etwa um Dateien zu lesen, zu ändern oder Befehle auszuführen. Das [Zielmodell](#zielmodell) braucht sie in jedem Lauf, der Optimierer für die Entwürfe von Vortraining und Create Skill. Bei OpenAI-kompatiblen Endpunkten müssen Modell und Server sie unterstützen; siehe [Das Zielmodell muss Tool Calling können](/docs/fuer-welches-modell/#das-zielmodell-muss-tool-calling-können).
 
 ## Trainingsauftrag
 
@@ -150,4 +154,4 @@ Wie allgemein der Optimierer den Skill formulieren soll. **Allgemein** verlangt 
 
 ## Zielmodell
 
-Das Modell, für das der Skill trainiert wird. Es führt Trainingsläufe, Baseline und Gates aus und schreibt bei Agent-Prüfung auch das Testskript. Es bleibt während des Trainings gleich; verändert wird nur der Skill-Ordner.
+Das Modell, für das der Skill trainiert wird. Es führt Trainingsläufe, Baseline, Gates und Schlussmessung aus und schreibt bei Agent-Prüfung auch das Testskript. Es bleibt während des Trainings gleich; verändert wird nur der Skill-Ordner. Oft ist es ein kleineres Modell als der [Optimierer](#optimierer), etwa lokal über Ollama, und es muss [Tool Calling](#tool-calling) können. Mehr dazu unter [Für welches Modell trainiere ich?](/docs/fuer-welches-modell/).

@@ -41,16 +41,30 @@ function request(overrides: Partial<TrainRequest> = {}): TrainRequest {
 }
 
 describe("normalizeRequest", () => {
-  it("uses the connection both roles share", () => {
-    expect(normalizeRequest(request()).connection).toEqual(cursor);
-    expect(normalizeRequest(request(roles(presetConnection("codex"), "codex-model")))).toMatchObject({ connection: { kind: "codex" }, targetModel: "codex-model" });
-    expect(normalizeRequest(request(roles(presetConnection("ollama"), "local-model"))).connection.kind).toBe("ollama");
+  it("resolves each role with its own connection and model", () => {
+    expect(normalizeRequest(request()).target).toEqual({ connection: cursor, model: "composer-2.5" });
+    const codex = presetConnection("codex");
+    expect(normalizeRequest(request(roles(codex, "codex-model")))).toMatchObject({ target: { connection: { kind: "codex" }, model: "codex-model" }, optimizer: { connection: codex } });
   });
 
-  it("rejects unknown providers and roles on separate connections", () => {
-    expect(() => normalizeRequest(request(roles({ ...cursor, kind: "unknown" as never }, "m")), "en")).toThrow("Unknown inference provider.");
-    const separate = { ...request(), optimizer: { connection: presetConnection("codex"), model: "codex-model" } };
-    expect(() => normalizeRequest(separate, "en")).toThrow("The target model and the optimizer must use the same provider connection for now.");
+  it("lets the target model and the optimizer use separate connections", () => {
+    const openrouter = presetConnection("openrouter");
+    const anthropic = presetConnection("anthropic");
+    const config = normalizeRequest(request({ target: { connection: openrouter, model: "qwen/qwen3-32b" }, optimizer: { connection: anthropic, model: "claude-opus-5-5" } }));
+    expect(config.target).toEqual({ connection: openrouter, model: "qwen/qwen3-32b" });
+    expect(config.optimizer).toEqual({ connection: anthropic, model: "claude-opus-5-5" });
+  });
+
+  it("falls back to the target model only when the optimizer shares its connection", () => {
+    expect(normalizeRequest(request({ optimizer: { connection: cursor, model: " " } })).optimizer).toEqual({ connection: cursor, model: "composer-2.5" });
+    const separate = request({ optimizer: { connection: presetConnection("codex"), model: "" } });
+    expect(() => normalizeRequest(separate, "en")).toThrow(/optimizer/i);
+  });
+
+  it("rejects unknown providers in either role", () => {
+    const unknown = { ...cursor, kind: "unknown" as never };
+    expect(() => normalizeRequest(request(roles(unknown, "m")), "en")).toThrow("Unknown inference provider.");
+    expect(() => normalizeRequest(request({ optimizer: { connection: unknown, model: "m" } }), "en")).toThrow("Unknown inference provider.");
   });
 
   it("never carries an inline key into the session configuration", () => {

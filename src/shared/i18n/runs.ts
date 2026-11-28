@@ -36,6 +36,8 @@ const de = {
   "runs.report.noAdditionalImprovement": "Das Fine-Tuning hat keine zusätzliche Verbesserung gemessen.",
   "runs.report.unmeasured": "Es liegt noch keine Leistungsmessung vor. Der Entwurf kann gespeichert und später mit dem Fine-Tuning geprüft werden.",
   "runs.report.cancelled": "Abgebrochen.",
+  "runs.report.target": "Zielmodell `{model}` über {provider}",
+  "runs.report.optimizer": "Optimierer `{model}` über {provider}",
 };
 
 export const runsMessages = {
@@ -76,6 +78,8 @@ export const runsMessages = {
     "runs.report.noAdditionalImprovement": "Fine-tuning measured no additional improvement.",
     "runs.report.unmeasured": "Performance has not been measured yet. You can save the draft and evaluate it later with fine-tuning.",
     "runs.report.cancelled": "Cancelled.",
+    "runs.report.target": "Target model `{model}` via {provider}",
+    "runs.report.optimizer": "Optimizer `{model}` via {provider}",
   },
   fr: {
     "runs.projectRequired": "Choisissez d’abord un dossier de projet.",
@@ -113,6 +117,8 @@ export const runsMessages = {
     "runs.report.noAdditionalImprovement": "L’ajustement fin n’a mesuré aucune amélioration supplémentaire.",
     "runs.report.unmeasured": "La performance n’a pas encore été mesurée. Vous pouvez enregistrer le brouillon et l’évaluer plus tard par ajustement fin.",
     "runs.report.cancelled": "Annulé.",
+    "runs.report.target": "Modèle cible `{model}` via {provider}",
+    "runs.report.optimizer": "Optimiseur `{model}` via {provider}",
   },
   it: {
     "runs.projectRequired": "Scegli prima una cartella di progetto.",
@@ -150,6 +156,8 @@ export const runsMessages = {
     "runs.report.noAdditionalImprovement": "Il fine-tuning non ha misurato ulteriori miglioramenti.",
     "runs.report.unmeasured": "Le prestazioni non sono ancora state misurate. Puoi salvare la bozza e valutarla in seguito con il fine-tuning.",
     "runs.report.cancelled": "Annullato.",
+    "runs.report.target": "Modello di destinazione `{model}` tramite {provider}",
+    "runs.report.optimizer": "Ottimizzatore `{model}` tramite {provider}",
   },
   es: {
     "runs.projectRequired": "Elige primero una carpeta de proyecto.",
@@ -187,6 +195,8 @@ export const runsMessages = {
     "runs.report.noAdditionalImprovement": "El ajuste fino no ha medido ninguna mejora adicional.",
     "runs.report.unmeasured": "Todavía no se ha medido el rendimiento. Puedes guardar el borrador y evaluarlo más adelante con el ajuste fino.",
     "runs.report.cancelled": "Cancelado.",
+    "runs.report.target": "Modelo objetivo `{model}` mediante {provider}",
+    "runs.report.optimizer": "Optimizador `{model}` mediante {provider}",
   },
   nl: {
     "runs.projectRequired": "Kies eerst een projectmap.",
@@ -224,5 +234,7 @@ export const runsMessages = {
     "runs.report.noAdditionalImprovement": "De fine-tuning heeft geen verdere verbetering gemeten.",
     "runs.report.unmeasured": "De prestaties zijn nog niet gemeten. Je kunt het concept opslaan en later met fine-tuning beoordelen.",
     "runs.report.cancelled": "Geannuleerd.",
+    "runs.report.target": "Doelmodel `{model}` via {provider}",
+    "runs.report.optimizer": "Optimalisatiemodel `{model}` via {provider}",
   },
 } satisfies Translations<typeof de>;

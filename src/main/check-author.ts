@@ -28,7 +28,7 @@ export async function prepareGrading(config: NormalizedTrain, sessionDir: string
 
 /**
  * Lets the target model write the grading script in a project copy and keeps the harvested
- * checks in the session. Its tokens count for the target model. A failed attempt keeps its copy for inspection.
+ * checks in the session. It runs on the target model's connection and its tokens count for the target model. A failed attempt keeps its copy for inspection.
  */
 async function authorChecks(
   config: NormalizedTrain,
@@ -40,9 +40,9 @@ async function authorChecks(
   let keep = false;
   try {
     emit({ type: "run_opened", runId: AUTHOR_RUN, title: t("backend.testScript"), label: { key: "backend.testScript" } });
-    const trace = await providerFor(config.connection).execute({
+    const trace = await providerFor(config.target.connection).execute({
       cwd: iso.dir,
-      model: config.targetModel,
+      model: config.target.model,
       prompt: buildCheckAuthorPrompt({ task: config.task, emptyGate: config.gateOnEmptyRepo }),
       signal: controller.signal,
       timeoutMs: config.attemptTimeoutMs,

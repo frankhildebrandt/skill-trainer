@@ -5,7 +5,7 @@ section: Anwendung
 order: 60
 ---
 
-Der Abschlussbericht im Verlauf zeigt die beste Fassung der Sitzung und ihre Änderungen. Bei gemessenen Läufen enthält er außerdem Baseline- und Bestwert sowie die Anzahl erfolgreicher Wiederholungen. Wurde ein Kandidat übernommen, stammen beide Werte aus der gepaarten [Schlussmessung](/docs/training/#7-schlussmessung).
+Der Abschlussbericht im Verlauf zeigt die beste Fassung der Sitzung und ihre Änderungen. Unter dem Status nennt er Modell und Anbieter von Zielmodell und Optimierer; bei einem reinen Entwurf nur den Optimierer. Bei gemessenen Läufen enthält er außerdem Baseline- und Bestwert sowie die Anzahl erfolgreicher Wiederholungen. Wurde ein Kandidat übernommen, stammen beide Werte aus der gepaarten [Schlussmessung](/docs/training/#7-schlussmessung).
 
 ## Was bedeutet der Ergebnisstatus?
 

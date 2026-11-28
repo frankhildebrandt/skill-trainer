@@ -8,7 +8,8 @@ function glossary(anchor: string): DocsLink {
 
 /** Form fields that get a help tooltip, each with the documentation that explains it. */
 export const FIELD_HELP = {
-  provider: { page: "anbieter-und-abrechnung" },
+  targetProvider: { page: "fuer-welches-modell" },
+  optimizerProvider: { page: "fuer-welches-modell", anchor: "starker-optimierer-schwächeres-zielmodell" },
   workflow: glossary("workflow"),
   task: glossary("trainingsauftrag"),
   extraTasks: glossary("weitere-aufträge"),

@@ -9,7 +9,7 @@ Dieser Ablauf führt dich durch ein Fine-Tuning mit einem vorhandenen Skill. Du 
 
 ## 1. Projekt und Skill wählen
 
-Lass **Workflow → Fine-Tuning** ausgewählt und prüfe den **Inference-Anbieter**: Cursor ist voreingestellt. Bei OpenAI verwendet **ChatGPT-Abo (Codex App Server)** deine Codex-Anmeldung, Anthropic Claude einen API-Schlüssel; weitere Anbieter verwenden den eingestellten API-Endpunkt und gegebenenfalls die Schlüsselvariable. Klicke bei **Projekt** auf **Wählen** und öffne den Projektordner. Die App sucht darin nach `SKILL.md`-Dateien. Wenn sie genau einen Skill findet und noch keiner ausgewählt ist, wählt sie diesen automatisch aus.
+Lass **Workflow → Fine-Tuning** ausgewählt und prüfe unter **Zielmodell** den **Inference-Anbieter**: Cursor ist voreingestellt, und der Optimierer übernimmt ihn mit **Wie Zielmodell**. Einen anderen Anbieter für den Optimierer beschreibt [Für welches Modell trainiere ich?](/docs/fuer-welches-modell/). Bei OpenAI verwendet **ChatGPT-Abo (Codex App Server)** deine Codex-Anmeldung, Anthropic Claude einen API-Schlüssel; weitere Anbieter verwenden den eingestellten API-Endpunkt und gegebenenfalls die Schlüsselvariable. Klicke bei **Projekt** auf **Wählen** und öffne den Projektordner. Die App sucht darin nach `SKILL.md`-Dateien. Wenn sie genau einen Skill findet und noch keiner ausgewählt ist, wählt sie diesen automatisch aus.
 
 Bei mehreren Skills verwendest du das Dropdown. Über **Skill → Wählen** kannst du auch einen Skill außerhalb des Projekts laden. Du darfst den ganzen Skill-Ordner oder seine `SKILL.md` auswählen; Referenzen und Skripte im Ordner werden mitgenommen.
 

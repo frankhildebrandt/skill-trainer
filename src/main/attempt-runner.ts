@@ -12,11 +12,12 @@ import { reportUsage } from "./session-usage";
 
 /**
  * The attempt runner for one session. Each attempt gets a numbered agent tab such as `train-3`
- * and its own folder under `runs/`; its tokens count for the target model. A failed attempt is still
+ * and its own folder under `runs/`; it runs on the target model's connection and its tokens count for
+ * the target model. A failed attempt is still
  * reported as a finished, failed run before the error propagates.
  */
 export function sessionAttempts(config: NormalizedTrain, grading: Grading, sessionDir: string, emit: Emit): (input: AttemptCall) => Promise<Trajectory> {
-  const execute = providerFor(config.connection).execute;
+  const execute = providerFor(config.target.connection).execute;
   let counter = 0;
   return async (input) => {
     const runId = `${input.phase}-${++counter}`;

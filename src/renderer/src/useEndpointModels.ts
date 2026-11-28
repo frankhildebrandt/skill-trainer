@@ -1,21 +1,25 @@
 import { useEffect, useState } from "react";
-import { describeProvider, type ProviderKind } from "@shared/provider";
-import type { ModelOption } from "@shared/types";
+import { describeProvider } from "@shared/provider";
+import type { Connection, ModelOption } from "@shared/types";
 import { messageOf } from "./format";
 
 const LIST_DELAY_MS = 400;
 
 /**
- * The model catalog of a key-based provider for the entered endpoint, loaded shortly after the
- * endpoint stops changing. Sign-in providers have shared catalogs, so this stays empty for them.
+ * The model catalog of a key-based connection's endpoint, loaded shortly after the endpoint
+ * stops changing. Sign-in providers have shared catalogs, so this stays empty for them and
+ * for a missing connection.
  */
-export function useEndpointModels(kind: ProviderKind, baseUrl: string | undefined, apiKeyEnv: string | undefined): { models: ModelOption[]; error: string } {
+export function useEndpointModels(connection: Connection | null): { models: ModelOption[]; error: string } {
   const [models, setModels] = useState<ModelOption[]>([]);
   const [error, setError] = useState("");
+  const kind = connection?.kind;
+  const baseUrl = connection?.baseUrl;
+  const apiKeyEnv = connection?.apiKeyEnv;
   useEffect(() => {
     setModels([]);
     setError("");
-    if (describeProvider(kind).auth !== "apiKeyEnv") return;
+    if (!kind || describeProvider(kind).auth !== "apiKeyEnv") return;
     let cancelled = false;
     const timer = setTimeout(() => {
       void window.trainer.listModels({ kind, baseUrl, apiKeyEnv }).then((result) => {
