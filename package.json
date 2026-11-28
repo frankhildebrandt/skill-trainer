@@ -18,7 +18,7 @@
     "docs:screenshots": "npm --prefix docs run screenshots",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "test": "vitest run",
-    "lint": "eslint ."
+    "lint": "eslint . --max-warnings 0"
   },
   "dependencies": {
     "@cursor/sdk": "^1.5.2"
