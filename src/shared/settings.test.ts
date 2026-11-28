@@ -1,93 +1,40 @@
 import { describe, expect, it } from "vitest";
-import { restoreSettings, settingsHaveWork } from "./settings";
+import { presetConnection } from "./connection";
+import { DEFAULT_SETTINGS, formFromSettings, SETTINGS_VERSION, settingsFromForm, settingsHaveWork } from "./settings";
 
-describe("restoreSettings", () => {
-  it("restores the inference provider and keeps older sessions on Cursor", () => {
-    expect(restoreSettings({ provider: "codex", targetModel: "codex-model" })).toMatchObject({ provider: { kind: "codex" }, targetModel: "codex-model" });
-    expect(restoreSettings({})?.provider?.kind).toBe("cursor");
-    expect(restoreSettings({ provider: "unknown" })?.provider?.kind).toBe("cursor");
-    expect(restoreSettings({ provider: { kind: "codex" } })?.provider?.kind).toBe("codex");
-    expect(restoreSettings({ provider: "codex" })).toMatchObject({ targetModel: "", optimizerModel: "" });
-  });
-  it("keeps a saved form", () => {
-    const form = restoreSettings({
-      skillPath: "/tmp/skill",
-      workspacePath: "/tmp/project",
-      task: "Baue das Modul.",
-      extraTasks: "eine Variante",
-      verifyMode: "command",
-      verifyCommand: "npm test",
-      targetModel: "grok-4.7",
-      optimizerModel: "grok-4.7",
-      steps: 4,
-      trainBatch: 4,
-      selectionRepeats: 2,
-      concurrency: 2,
-      learningRate: 3,
-      slowUpdate: false,
-      gateOnEmptyRepo: true,
-      skillScope: "specific",
-      attemptTimeoutMin: 12,
-      verifyTimeoutSec: 180,
-    });
-    expect(form?.targetModel).toBe("grok-4.7");
-    expect(form?.skillScope).toBe("specific");
-    expect(form?.extraTasks).toBe("eine Variante");
-    expect(form?.attemptTimeoutMin).toBe(12);
-  });
-
-  it("reads an older session request with timeouts in milliseconds", () => {
-    const form = restoreSettings({
-      skillPath: "/Users/frank/Projects/training/neti-operator-unit",
-      workspacePath: "/Users/frank/Projects/training/neti",
-      auftrag: "schreibe mir einen operator",
-      extraTasks: ["MySQL/MariaDB", "PostgreSQL"],
-      verifyMode: "agent",
-      verifyCommand: "",
-      targetModel: "composer-2.5",
-      optimizerModel: "default",
-      steps: 2,
-      trainBatch: 5,
-      selectionRepeats: 2,
-      concurrency: 3,
-      learningRate: 3,
-      slowUpdate: false,
-      gateOnEmptyRepo: true,
-      attemptTimeoutMs: 720000,
-      verifyTimeoutMs: 180000,
-    });
-    expect(form?.extraTasks).toBe("MySQL/MariaDB\nPostgreSQL");
-    expect(form?.verifyMode).toBe("agent");
-    expect(form?.attemptTimeoutMin).toBe(12);
-    expect(form?.verifyTimeoutSec).toBe(180);
-    expect(form?.gateOnEmptyRepo).toBe(true);
-    expect(form?.optimizerModel).toBe("default");
-    expect(form?.task).toBe("schreibe mir einen operator");
-    expect(form).not.toHaveProperty("auftrag");
-  });
-
-  it("migrates the German task field of older settings and prefers the current name", () => {
-    expect(restoreSettings({ auftrag: "Baue das Modul." })?.task).toBe("Baue das Modul.");
-    expect(restoreSettings({ task: "Build the module.", auftrag: "Baue das Modul." })?.task).toBe("Build the module.");
-    expect(restoreSettings({ task: "  ", auftrag: "Baue das Modul." })?.task).toBe("Baue das Modul.");
-    expect(settingsHaveWork(restoreSettings({ auftrag: "Baue das Modul." })!)).toBe(true);
+describe("default settings", () => {
+  it("start on Cursor with both roles on the same connection", () => {
+    expect(DEFAULT_SETTINGS.version).toBe(SETTINGS_VERSION);
+    expect(DEFAULT_SETTINGS.connections).toEqual([presetConnection("cursor")]);
+    expect(DEFAULT_SETTINGS.tab.target).toEqual({ connectionId: "cursor", model: "composer-2.5" });
+    expect(DEFAULT_SETTINGS.tab.optimizer).toEqual(DEFAULT_SETTINGS.tab.target);
+    expect(DEFAULT_SETTINGS.defaults).toMatchObject({ steps: 2, runBudget: 48, attemptTimeoutMin: 12, verifyTimeoutSec: 180 });
   });
 });
 
-it("restores workflow, unlimited budgets, and draft-only settings", () => {
-  const budget = { unlimited: true, maxEditChars: 50000, maxAddedChars: 200000, maxFileEdits: 30, maxFileChars: 120000 };
-  const restored = restoreSettings({ workflow: "create", skillName: "my-skill", skillBrief: "A reusable skill.", trainAfterDraft: false, budget, runBudget: null });
-  expect(restored).toMatchObject({ workflow: "create", skillName: "my-skill", skillBrief: "A reusable skill.", trainAfterDraft: false, budget, runBudget: null });
-  expect(restoreSettings({})?.budget?.maxFileEdits).toBe(4);
-  expect(restoreSettings({})?.runBudget).toBe(48);
+describe("formFromSettings and settingsFromForm", () => {
+  it("seed a tab with the defaults and split it back into defaults and assignment", () => {
+    const form = { ...formFromSettings(DEFAULT_SETTINGS), task: "Build it.", steps: 5 };
+    const connections = [presetConnection("cursor"), presetConnection("codex")];
+    const settings = settingsFromForm(connections, form);
+    expect(settings.connections).toBe(connections);
+    expect(settings.defaults.steps).toBe(5);
+    expect(settings.tab.task).toBe("Build it.");
+    expect(settings.tab).not.toHaveProperty("steps");
+    expect(settings.defaults).not.toHaveProperty("task");
+    expect(formFromSettings(settings)).toEqual(form);
+  });
+
+  it("keep fields of other shapes out of the settings", () => {
+    const form = { ...formFromSettings(DEFAULT_SETTINGS), apiKey: "secret" };
+    expect(JSON.stringify(settingsFromForm(DEFAULT_SETTINGS.connections, form))).not.toContain("secret");
+  });
 });
 
-it("restores provider presets and custom endpoints without retaining inline secrets", () => {
-  expect(restoreSettings({})?.provider?.kind).toBe("cursor");
-  expect(restoreSettings({ provider: { kind: "ollama" } })?.provider).toEqual({
-    kind: "ollama", baseUrl: "http://localhost:11434/v1", apiKeyEnv: "",
-  });
-  expect(restoreSettings({ provider: { kind: "compatible", baseUrl: "https://example.test/api/v1", apiKeyEnv: "MY_KEY", apiKey: "secret" } })?.provider).toEqual({
-    kind: "compatible", baseUrl: "https://example.test/api/v1", apiKeyEnv: "MY_KEY",
+describe("settingsHaveWork", () => {
+  it("is true when the assignment names a skill, a project or a task", () => {
+    expect(settingsHaveWork(DEFAULT_SETTINGS.tab)).toBe(false);
+    expect(settingsHaveWork({ ...DEFAULT_SETTINGS.tab, task: "Build it." })).toBe(true);
+    expect(settingsHaveWork({ ...DEFAULT_SETTINGS.tab, skillPath: " " })).toBe(false);
   });
 });

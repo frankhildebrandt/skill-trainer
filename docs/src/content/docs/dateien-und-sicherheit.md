@@ -55,7 +55,7 @@ Die App legt Sitzungen im Electron-User-Data-Verzeichnis unter `sessions/` ab. *
 
 | Datei oder Ordner | Inhalt |
 | --- | --- |
-| `request.json` | Normalisierte Anfrage einschließlich Pfaden, Auftrag und Einstellungen. |
+| `request.json` | Vollständig aufgelöste Konfiguration der Sitzung mit Versionsnummer: Pfade, Auftrag, Trainingswerte und je Rolle (Zielmodell, Optimierer) Modell und Anbieter-Verbindung mit Basis-URL und Variablenname, nie einem Schlüsselwert. |
 | `events.jsonl` | Ereignisse und Aktivitätsupdates. |
 | `original.md`, `original-skill/` | Ursprünglicher Skill und sein Bundle. |
 | `best.md`, `best-skill/` | Beste Fassung der Sitzung. |
@@ -65,7 +65,21 @@ Die App legt Sitzungen im Electron-User-Data-Verzeichnis unter `sessions/` ab. *
 | `runs/` | Laufunterlagen und gegebenenfalls erhaltene fehlgeschlagene Kopien. |
 | `optimizer/` | Unterlagen der Optimierer-Läufe. |
 
-Das Cursor-SDK speichert außerdem lokale Agent-Unterlagen in `agent-store`-Verzeichnissen im Sitzungsbaum. Formulareinstellungen einschließlich des Inference-Anbieters liegen separat in `settings.json` im User-Data-Verzeichnis. Die App lädt diese beim nächsten Start; sie stellt damit nicht alle geöffneten Laufansichten wieder her.
+Das Cursor-SDK speichert außerdem lokale Agent-Unterlagen in `agent-store`-Verzeichnissen im Sitzungsbaum.
+
+## Gespeicherte Einstellungen
+
+Die Einstellungen liegen separat in `settings.json` im User-Data-Verzeichnis. Die Datei trägt eine Versionsnummer (`version`) und hat drei Bereiche:
+
+| Bereich | Inhalt |
+| --- | --- |
+| `connections` | Benannte Anbieter-Verbindungen für alle Trainings-Tabs: Anbieter, Basis-URL und Name der Schlüssel-Variable. Mehrere Verbindungen desselben Anbieters sind möglich. |
+| `defaults` | Trainings-Vorgaben: Schritte, Batch, Gate-Wiederholungen, Parallelität, Lernrate, Slow Update, Budgets, Laufbudget und Zeitlimits. |
+| `tab` | Auftrag des zuletzt sichtbaren Tabs: Workflow, Skill, Projektordner, Auftrag, Prüfung, Ziel sowie je Rolle der Verweis auf eine Verbindung und das Modell. |
+
+Die App lädt diese Datei beim nächsten Start; sie stellt damit nicht alle geöffneten Laufansichten wieder her. Bis es eine eigene Einstellungsseite gibt, übernimmt das Formular des sichtbaren Tabs seine Trainingswerte als Vorgaben. Fehlt `settings.json`, übernimmt die App das Formular der neuesten Sitzung, die einen Skill, ein Projekt oder einen Auftrag nennt.
+
+Ältere Fassungen von `settings.json` und `request.json` ohne Versionsnummer liest die App weiterhin und überführt sie in die aktuelle Form. Dabei bleiben auch alte Feldnamen und Einheiten lesbar, etwa `auftrag` und Zeitlimits in Millisekunden. Ein früher gespeicherter Anbieter wird zur ersten Verbindung, und beide Rollen verweisen darauf. In keiner dieser Dateien steht ein API-Schlüssel, nur der Name der Umgebungsvariable.
 
 ## Was geht an den Inference-Anbieter?
 

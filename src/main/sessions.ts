@@ -3,7 +3,7 @@ import { sameBundle } from "../trainer/skill-bundle";
 import { saveSkillOutput } from "../trainer/skill-output";
 import { t } from "./locale";
 import { runSession, type SessionOutcome } from "./session-runner";
-import { writeSavedSettings } from "./settings-store";
+import { saveRequestSettings } from "./settings-store";
 import { stamp } from "./stamp";
 import { noteTrainingState } from "./training-state";
 
@@ -28,7 +28,7 @@ export async function startSession(request: TrainRequest, id: string): Promise<{
   const record: SessionRecord = { running: true, controller, summary: null, skillRoot: null, config: null, writing: false };
   sessions.set(id, record);
   try {
-    await writeSavedSettings(request);
+    await saveRequestSettings(request);
     const summary = await runSession(request, controller, id, record);
     return { sessionDir: summary.sessionDir, sessionId: id };
   } finally {

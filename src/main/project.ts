@@ -7,7 +7,8 @@ import { isRepoPath, toRepoPath } from "../shared/manifest/paths";
 import { scenarioOfFields } from "../shared/manifest/scenario-fields";
 import { SCENARIO_ID } from "../shared/manifest/scenario-id";
 import { scenarioSchema } from "../shared/manifest/schema";
-import { DEFAULT_SETTINGS, restoreSettings } from "../shared/settings";
+import { DEFAULT_SETTINGS, formFromSettings } from "../shared/settings";
+import { restoreSettings } from "../shared/settings-restore";
 import { discoverSkills, skillKey } from "../trainer/manifest/discover";
 import { manifestPath } from "../trainer/manifest/load";
 import { projectOverview } from "../trainer/manifest/overview";
@@ -24,30 +25,31 @@ export async function loadProject(workspacePath: unknown): Promise<ProjectOvervi
 
 /**
  * Creates the project's manifest from what is there: the folders its skills lie in become
- * sources, and target, optimizer and loop sizes of the given form become the defaults.
+ * sources, and target, optimizer and loop sizes of the given tab become the defaults.
  */
-export async function createProjectManifest(workspacePath: unknown, form: unknown): Promise<ProjectOverview> {
+export async function createProjectManifest(workspacePath: unknown, settings: unknown): Promise<ProjectOverview> {
   const root = await projectRoot(await projectFolder(workspacePath));
+  const saved = restoreSettings(settings) ?? DEFAULT_SETTINGS;
   const skills = await discoverSkills(root, null);
   await initManifest(root, {
     sources: sourcesOfSkills(skills.map(skillKey)),
-    defaults: defaultsOfForm(restoreSettings(form) ?? DEFAULT_SETTINGS),
+    defaults: defaultsOfForm(formFromSettings(saved), saved.connections),
   });
   return projectOverview(root, t);
 }
 
 /**
- * Saves task, extra tasks and verification of a form as a scenario of its skill, under the
- * form's scenario ID. Returns the manifest's path.
+ * Saves task, extra tasks and verification of a tab as a scenario of its skill, under the
+ * tab's scenario ID. Returns the manifest's path.
  */
-export async function saveFormScenario(form: unknown): Promise<{ manifestPath: string; scenarioId: string }> {
-  const settings = restoreSettings(form) ?? DEFAULT_SETTINGS;
-  const root = await projectRoot(await projectFolder(settings.workspacePath));
-  const skillRoot = await fs.realpath(await resolveSkillRoot(settings.skillPath));
+export async function saveFormScenario(settings: unknown): Promise<{ manifestPath: string; scenarioId: string }> {
+  const { tab } = restoreSettings(settings) ?? DEFAULT_SETTINGS;
+  const root = await projectRoot(await projectFolder(tab.workspacePath));
+  const skillRoot = await fs.realpath(await resolveSkillRoot(tab.skillPath));
   const key = toRepoPath(path.relative(root, skillRoot));
   if (!isRepoPath(key)) throw new LocalizedError("project.skillOutside");
-  if (!SCENARIO_ID.test(settings.scenarioId)) throw new LocalizedError("project.scenarioIdInvalid");
-  const scenario = scenarioSchema.safeParse(scenarioOfFields(settings.scenarioId, fieldsOfForm(settings)));
+  if (!SCENARIO_ID.test(tab.scenarioId)) throw new LocalizedError("project.scenarioIdInvalid");
+  const scenario = scenarioSchema.safeParse(scenarioOfFields(tab.scenarioId, fieldsOfForm(tab)));
   if (!scenario.success) throw new LocalizedError("project.scenarioIncomplete");
   await saveScenario(root, key, scenario.data);
   return { manifestPath: manifestPath(root), scenarioId: scenario.data.id };

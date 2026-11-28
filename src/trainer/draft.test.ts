@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { DEFAULT_BUDGET } from "../shared/budget";
+import { presetConnection } from "../shared/connection";
 import type { TrainRequest } from "../shared/types";
 import { normalizeRequest } from "./config";
 import { prepareSkillDraft } from "./draft";
@@ -10,7 +11,9 @@ const document = "---\nname: parser-helper\ndescription: Handle parser tasks.\n-
 const request: TrainRequest = {
   workflow: "create", skillName: "parser-helper", skillBrief: "Build a parser helper with executable scripts.",
   trainAfterDraft: false, skillPath: "/tmp/new-skill", workspacePath: "/tmp/project", task: "", extraTasks: "",
-  targetModel: "", optimizerModel: "composer-2.5", verifyMode: "command", verifyCommand: "",
+  budget: DEFAULT_BUDGET, runBudget: 48, skillScope: "general",
+  target: { connection: presetConnection("cursor"), model: "" }, optimizer: { connection: presetConnection("cursor"), model: "composer-2.5" },
+  verifyMode: "command", verifyCommand: "",
   steps: 1, trainBatch: 1, selectionRepeats: 1, concurrency: 1, learningRate: 3,
   slowUpdate: false, gateOnEmptyRepo: false, attemptTimeoutMin: 12, verifyTimeoutSec: 180,
 };

@@ -114,6 +114,8 @@ target:
 
 `apiKeyEnv` nennt nur die Umgebungsvariable. Schlüssel gehören nicht in die Metadatei.
 
+Legt die Metadatei einen Anbieter fest, verwendet das Training die erste passende Verbindung der App: gleicher Anbieter und, falls angegeben, gleiche Adresse und Schlüsselvariable. Gibt es keine, legt die App eine Verbindung mit den Voreinstellungen des Anbieters an. Zielmodell und Optimierer laufen dann beide über diese Verbindung.
+
 Nur beim Skill gibt es außerdem `brief` (**Ziel → In eigenen Worten**), `uri` und `scenarios`.
 
 ### Szenarien

@@ -2,6 +2,7 @@ import type { Translations } from "./types";
 
 const de = {
   "trainer.unknownProvider": "Unbekannter Inference-Anbieter.",
+  "trainer.separateConnections": "Zielmodell und Optimierer müssen vorerst dieselbe Anbieter-Verbindung nutzen.",
   "trainer.unknownWorkflow": "Unbekannter Workflow.",
   "trainer.chooseDestination": "Wähle den Zielordner für den neuen Skill.",
   "trainer.chooseSkill": "Wähle einen Skill-Ordner oder eine SKILL.md.",
@@ -58,6 +59,7 @@ export const trainerMessages = {
   de,
   en: {
     "trainer.unknownProvider": "Unknown inference provider.",
+    "trainer.separateConnections": "The target model and the optimizer must use the same provider connection for now.",
     "trainer.unknownWorkflow": "Unknown workflow.",
     "trainer.chooseDestination": "Choose the destination folder for the new skill.",
     "trainer.chooseSkill": "Choose a skill folder or a SKILL.md file.",
@@ -111,6 +113,7 @@ export const trainerMessages = {
   },
   fr: {
     "trainer.unknownProvider": "Fournisseur d’inférence inconnu.",
+    "trainer.separateConnections": "Le modèle cible et l’optimiseur doivent pour l’instant utiliser la même connexion de fournisseur.",
     "trainer.unknownWorkflow": "Processus inconnu.",
     "trainer.chooseDestination": "Choisissez le dossier de destination du nouveau skill.",
     "trainer.chooseSkill": "Choisissez un dossier de skill ou un fichier SKILL.md.",
@@ -164,6 +167,7 @@ export const trainerMessages = {
   },
   it: {
     "trainer.unknownProvider": "Provider di inferenza sconosciuto.",
+    "trainer.separateConnections": "Per ora il modello di destinazione e l’ottimizzatore devono usare la stessa connessione al provider.",
     "trainer.unknownWorkflow": "Flusso di lavoro sconosciuto.",
     "trainer.chooseDestination": "Scegli la cartella di destinazione della nuova skill.",
     "trainer.chooseSkill": "Scegli una cartella della skill o un file SKILL.md.",
@@ -217,6 +221,7 @@ export const trainerMessages = {
   },
   es: {
     "trainer.unknownProvider": "Proveedor de inferencia desconocido.",
+    "trainer.separateConnections": "Por ahora, el modelo objetivo y el optimizador deben usar la misma conexión de proveedor.",
     "trainer.unknownWorkflow": "Flujo de trabajo desconocido.",
     "trainer.chooseDestination": "Elige la carpeta de destino del nuevo skill.",
     "trainer.chooseSkill": "Elige una carpeta de skill o un archivo SKILL.md.",
@@ -270,6 +275,7 @@ export const trainerMessages = {
   },
   nl: {
     "trainer.unknownProvider": "Onbekende inferentieprovider.",
+    "trainer.separateConnections": "Het doelmodel en de optimizer moeten voorlopig dezelfde providerverbinding gebruiken.",
     "trainer.unknownWorkflow": "Onbekende workflow.",
     "trainer.chooseDestination": "Kies de doelmap voor de nieuwe skill.",
     "trainer.chooseSkill": "Kies een skillmap of een SKILL.md-bestand.",

@@ -2,9 +2,10 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { translate } from "../../shared/i18n";
-import type { SessionSummary } from "../../shared/types";
+import { presetConnection } from "../../shared/connection";
+import type { SessionSummary, TrainRequest } from "../../shared/types";
 import { normalizeRequest } from "../config";
-import { DEFAULT_SETTINGS } from "../../shared/settings";
+import { DEFAULT_SETTINGS, formFromSettings } from "../../shared/settings";
 import { tempProject, writeManifestText, writeSkill } from "./fixture";
 import { projectOverview } from "./overview";
 import { recordTraining } from "./record";
@@ -45,9 +46,10 @@ beforeEach(async () => {
 afterEach(() => cleanup());
 
 /** Records a finished fine-tuning of the `partial` scenario, as the app does after a session. */
-async function train(overrides: Partial<typeof DEFAULT_SETTINGS> = {}, summary: Partial<SessionSummary> = {}): Promise<string | null> {
+async function train(overrides: Partial<TrainRequest> = {}, summary: Partial<SessionSummary> = {}): Promise<string | null> {
+  const role = { connection: presetConnection("anthropic"), model: "claude-opus-5-5" };
   const config = normalizeRequest({
-    ...DEFAULT_SETTINGS, provider: { kind: "anthropic" }, targetModel: "claude-opus-5-5", optimizerModel: "claude-opus-5-5",
+    ...formFromSettings(DEFAULT_SETTINGS), target: role, optimizer: role,
     workspacePath: root, skillPath: refunds, scenarioId: "partial", task: "Implement partial refunds.", verifyCommand: "npm test", ...overrides,
   });
   const score = { gate: 1, hard: 1, soft: 0, runs: 3, passes: 3, toolCalls: 20.26 };

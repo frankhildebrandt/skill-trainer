@@ -24,6 +24,7 @@ Alle nennenswerten Änderungen an Skill Trainer stehen in dieser Datei. Das Form
 ### Geändert
 
 - Der Hinweis beim Anbieter Anthropic Claude erklärt ausführlicher, warum kein Claude-Abo möglich ist, und verlinkt die Dokumentation.
+- Die Einstellungen trennen app-weite Anbieter-Verbindungen, Trainings-Vorgaben und den Auftrag des Tabs. Zielmodell und Optimierer verweisen je auf eine Verbindung und ein Modell; vorerst nutzen beide dieselbe. Basis-URL und Schlüssel-Variable gelten damit in allen Tabs. `settings.json` und `request.json` tragen eine Versionsnummer; ältere Fassungen werden beim Laden migriert, bestehende Sitzungen bleiben lesbar.
 - Das README ist jetzt ein kompakter englischer Einstieg mit Badges; die Details stehen in der Dokumentation. Diese beschreibt zusätzlich Oberflächensprachen, Wiederholungen bei OpenAI-kompatiblen Endpunkten und den Bezug zu SkillOpt.
 - Die Produktseite nennt alle Anbieter, das gepaarte Gate und die Installer und liest ihre Versionsangabe aus `package.json`.
 - OpenAI erscheint in der Anbieterwahl einmal, mit der Wahl zwischen ChatGPT-Abo (Codex App Server) und API-Schlüssel. Gespeicherte Einstellungen laden unverändert.

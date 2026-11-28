@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { applyScenario, setupForm } from "@shared/manifest/apply";
+import { applyScenario, setupForm, type AppliedForm } from "@shared/manifest/apply";
 import type { ScenarioOverview, SkillOverview } from "@shared/manifest/overview";
-import type { FormState } from "@shared/types";
+import { settingsFromForm } from "@shared/settings";
+import type { Connection, FormState } from "@shared/types";
 import { Empty } from "./Empty";
 import { useI18n } from "./i18n";
 import { FolderIcon } from "./icons";
@@ -10,20 +11,22 @@ import { useProjectOverview } from "./useProjectOverview";
 
 /**
  * The project view: every skill of a project folder with its scenarios and training status.
- * Training a scenario hands a filled settings form to `onTrain`, which opens it as a training
- * tab; nothing starts on its own.
+ * Training a scenario hands a filled settings form and the connections it needs to `onTrain`,
+ * which opens it as a training tab; nothing starts on its own.
  */
 export function ProjectView({
   active,
   initialWorkspace,
   baseForm,
+  connections,
   onTrain,
 }: {
   active: boolean;
   initialWorkspace: string;
   /** The form whose open settings (provider, models, loop sizes) a new training inherits. */
   baseForm: FormState;
-  onTrain: (form: FormState) => void;
+  connections: Connection[];
+  onTrain: (applied: AppliedForm) => void;
 }) {
   const { t } = useI18n();
   const api = window.trainer;
@@ -38,12 +41,12 @@ export function ProjectView({
 
   function train(skill: SkillOverview, item: ScenarioOverview) {
     if (!overview || !skill.root) return;
-    onTrain(applyScenario(baseForm, item.scenario, { workspace: overview.workspace, skillRoot: skill.root }));
+    onTrain(applyScenario(baseForm, connections, item.scenario, { workspace: overview.workspace, skillRoot: skill.root }));
   }
 
   function setUp(skill: SkillOverview) {
     if (!overview || !skill.root) return;
-    onTrain(setupForm(baseForm, { workspace: overview.workspace, skillRoot: skill.root }));
+    onTrain({ form: setupForm(baseForm, { workspace: overview.workspace, skillRoot: skill.root }), connections });
   }
 
   return (
@@ -69,7 +72,7 @@ export function ProjectView({
               <div className="project-manifest">
                 <p className="quiet">{overview.manifestPath ? t("project.manifestAt", { path: overview.manifestPath }) : t("project.noManifest")}</p>
                 {overview.manifestPath ? null : (
-                  <button type="button" onClick={() => project.show(api.createProjectManifest(overview.workspace, baseForm))}>
+                  <button type="button" onClick={() => project.show(api.createProjectManifest(overview.workspace, settingsFromForm(connections, baseForm)))}>
                     {t("project.createManifest")}
                   </button>
                 )}

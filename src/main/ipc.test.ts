@@ -2,7 +2,10 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { DEFAULT_BUDGET } from "../shared/budget";
+import { presetConnection, type Connection } from "../shared/connection";
 import { LocalizedError } from "../shared/localized-error";
+import { settingsFromRequest } from "../shared/train-request";
 import type { SessionEvent, TrainRequest } from "../shared/types";
 
 const mocks = vi.hoisted(() => ({
@@ -104,10 +107,15 @@ afterEach(async () => {
   await fs.rm(root, { recursive: true, force: true });
 });
 
+/** Both roles on one connection, as the training form sends them. */
+function roles(connection: Connection, targetModel: string, optimizerModel = targetModel): Pick<TrainRequest, "target" | "optimizer"> {
+  return { target: { connection, model: targetModel }, optimizer: { connection, model: optimizerModel } };
+}
 function request(overrides: Partial<TrainRequest> = {}): TrainRequest {
   return { workflow: "create", trainAfterDraft: false, skillName: "parser-helper", skillBrief: "Prepare parser procedures.",
+    budget: DEFAULT_BUDGET, runBudget: 48, skillScope: "general",
     skillPath: path.join(root, "new-skill"), workspacePath: path.join(root, "project"), task: "", extraTasks: "", verifyMode: "command", verifyCommand: "",
-    targetModel: "composer-2.5", optimizerModel: "composer-2.5", steps: 1, trainBatch: 1, selectionRepeats: 1, concurrency: 1,
+    ...roles(presetConnection("cursor"), "composer-2.5"), steps: 1, trainBatch: 1, selectionRepeats: 1, concurrency: 1,
     learningRate: 3, slowUpdate: false, gateOnEmptyRepo: false, attemptTimeoutMin: 12, verifyTimeoutSec: 180, ...overrides };
 }
 function start(input: TrainRequest, sessionId = "tab") {
@@ -208,11 +216,13 @@ describe("skill workflow IPC", () => {
       task: "Implement the parser.", verifyCommand: "npm test" });
     const scenario = async () => (await call("project:load", workspacePath)).skills[0].scenarios[0];
 
-    expect(await call("project:init", workspacePath, input)).toMatchObject({ skills: [{ key: "skills/parser-helper", scenarios: [] }] });
-    await expect(call("project:init", workspacePath, input)).rejects.toThrow(/schon eine Metadatei/);
-    await expect(call("project:scenario", { ...input, scenarioId: "Not valid" })).rejects.toThrow(/Szenario-ID/);
-    await expect(call("project:scenario", { ...input, verifyCommand: "" })).rejects.toThrow(/Auftrag und eine Prüfung/);
-    expect(await call("project:scenario", input)).toEqual({ scenarioId: "parser",
+    const settings = (changes: Partial<TrainRequest> = {}) => settingsFromRequest(null, { ...input, ...changes });
+
+    expect(await call("project:init", workspacePath, settings())).toMatchObject({ skills: [{ key: "skills/parser-helper", scenarios: [] }] });
+    await expect(call("project:init", workspacePath, settings())).rejects.toThrow(/schon eine Metadatei/);
+    await expect(call("project:scenario", settings({ scenarioId: "Not valid" }))).rejects.toThrow(/Szenario-ID/);
+    await expect(call("project:scenario", settings({ verifyCommand: "" }))).rejects.toThrow(/Auftrag und eine Prüfung/);
+    expect(await call("project:scenario", settings())).toEqual({ scenarioId: "parser",
       manifestPath: path.join(await fs.realpath(workspacePath), ".skill-trainer", "project.yaml") });
     expect(await scenario()).toMatchObject({ status: "untrained", scenario: { id: "parser", task: "Implement the parser.",
       settings: { target: { provider: "cursor", model: "composer-2.5" }, training: { steps: 1, batch: 1, gateRepeats: 1, concurrency: 1 } } } });
@@ -232,7 +242,7 @@ describe("skill workflow IPC", () => {
       target: { provider: "cursor", model: "composer-2.5" }, baseline: { passes: 1, toolCalls: 8 }, best: { passes: 1, toolCalls: 1 } } });
 
     mocks.propose.mockResolvedValue({ reasoning: "Nothing to add.", slow: null, edits: [], files: [] });
-    await start({ ...input, targetModel: "composer-3" });
+    await start({ ...input, ...roles(presetConnection("cursor"), "composer-3") });
     expect(events.some((event) => event.type === "log" && event.message.startsWith("Trainingsstand gespeichert"))).toBe(true);
     expect(await scenario()).toMatchObject({ status: "stale", reasons: ["target"], record: { improved: false, target: { model: "composer-3" } } });
   });
@@ -407,12 +417,14 @@ describe("Codex inference provider IPC", () => {
     expect(mocks.codexDerive).toHaveBeenCalledWith(expect.objectContaining({ model: "codex-model", skill: document }));
     expect(mocks.derive).not.toHaveBeenCalled();
     mocks.codexPropose.mockResolvedValue(proposal());
-    const result = await start(request({ provider: { kind: "codex" }, targetModel: "codex-model", optimizerModel: "codex-optimizer" }));
+    const result = await start(request(roles(presetConnection("codex"), "codex-model", "codex-optimizer")));
     expect(mocks.codexPropose).toHaveBeenCalledWith(expect.objectContaining({ model: "codex-optimizer", kind: "create" }));
     expect(mocks.propose).not.toHaveBeenCalled();
     expect(lastSummary().bestSkill).toBe(document);
-    expect(JSON.parse(await fs.readFile(path.join(result.sessionDir, "request.json"), "utf8")).provider).toMatchObject({ kind: "codex" });
-    expect(JSON.parse(await fs.readFile(path.join(mocks.userData, "settings.json"), "utf8")).provider).toMatchObject({ kind: "codex" });
+    const record = JSON.parse(await fs.readFile(path.join(result.sessionDir, "request.json"), "utf8"));
+    expect(record).toMatchObject({ version: 2, target: { connection: { kind: "codex" }, model: "codex-model" }, optimizer: { model: "codex-optimizer" } });
+    const settings = JSON.parse(await fs.readFile(path.join(mocks.userData, "settings.json"), "utf8"));
+    expect(settings).toMatchObject({ version: 2, connections: [{ kind: "codex" }], tab: { target: { connectionId: "codex", model: "codex-model" } } });
   });
 
   it("records the usage of every agent by the role its call site gives it", async () => {
@@ -434,7 +446,7 @@ describe("Codex inference provider IPC", () => {
       return { runId: input.runId, phase: input.phase, ground: input.ground, taskPrompt: input.taskPrompt, summary: "done", diffStat: "", keptWorkspace: null,
         score: { hard: 1, soft: 1, gate: 1, verifyExitCode: 0, verifyOutput: "ok", toolCalls: 1, durationMs: 1, status: "finished" } };
     });
-    const result = await start(request({ provider: { kind: "codex" }, trainAfterDraft: true, verifyMode: "agent", task: "Implement the parser.", targetModel: "codex-model", optimizerModel: "codex-optimizer" }));
+    const result = await start(request({ ...roles(presetConnection("codex"), "codex-model", "codex-optimizer"), trainAfterDraft: true, verifyMode: "agent", task: "Implement the parser." }));
     const usage = lastSummary().usage ?? [];
     expect(usage.find((run) => run.runId === "testskript")).toMatchObject({ role: "target", usage: tokens(10) });
     expect(usage.find((run) => run.runId === "baseline-1")).toMatchObject({ role: "target", usage: tokens(1) });
@@ -457,7 +469,7 @@ describe("Codex inference provider IPC", () => {
     mocks.attempt.mockImplementation(async (input) => ({ runId: input.runId, phase: input.phase, ground: input.ground,
       taskPrompt: input.taskPrompt, summary: "done", diffStat: "", keptWorkspace: null,
       score: { hard: 1, soft: 1, gate: 1, verifyExitCode: 0, verifyOutput: "ok", toolCalls: 1, durationMs: 1, status: "finished" } }));
-    await start(request({ provider: { kind: "codex" }, trainAfterDraft: true, verifyMode: "agent", task: "Implement the parser.", targetModel: "codex-model", optimizerModel: "codex-optimizer" }));
+    await start(request({ ...roles(presetConnection("codex"), "codex-model", "codex-optimizer"), trainAfterDraft: true, verifyMode: "agent", task: "Implement the parser." }));
     expect(lastSummary().error).toBeUndefined();
     expect(mocks.codexExecute).toHaveBeenCalledWith(expect.objectContaining({ model: "codex-model", settingSources: [] }));
     expect(mocks.attempt).toHaveBeenCalled();
@@ -501,7 +513,7 @@ describe("compatible providers alongside Codex", () => {
     await mocks.handlers.get("skill:derive")!(null, skillPath, "local-model", provider);
     expect(mocks.compatibleDerive).toHaveBeenCalledWith(expect.objectContaining({ provider, model: "local-model" }));
     mocks.compatiblePropose.mockResolvedValue(proposal());
-    await start(request({ provider, targetModel: "local-model", optimizerModel: "local-optimizer" }));
+    await start(request(roles({ ...presetConnection("ollama"), ...provider }, "local-model", "local-optimizer")));
     expect(mocks.compatiblePropose).toHaveBeenCalledWith(expect.objectContaining({ provider, model: "local-optimizer" }));
     expect(lastSummary().error).toBeUndefined();
     expect(mocks.codexPropose).not.toHaveBeenCalled();
@@ -525,7 +537,7 @@ describe("compatible providers alongside Codex", () => {
       return { runId: input.runId, phase: input.phase, ground: input.ground, taskPrompt: input.taskPrompt, summary: "done", diffStat: "", keptWorkspace: null,
         score: { hard: 1, soft: 1, gate: 1, verifyExitCode: 0, verifyOutput: "ok", toolCalls: 1, durationMs: 1, status: "finished" } };
     });
-    await start(request({ provider, trainAfterDraft: true, verifyMode: "agent", task: "Implement the parser.", targetModel: "local-model", optimizerModel: "local-optimizer" }));
+    await start(request({ ...roles({ ...presetConnection("compatible"), ...provider }, "local-model", "local-optimizer"), trainAfterDraft: true, verifyMode: "agent", task: "Implement the parser." }));
     expect(lastSummary().error).toBeUndefined();
     expect(mocks.compatibleExecute.mock.calls.length).toBeGreaterThan(1);
     for (const [input] of mocks.compatibleExecute.mock.calls) expect(input).toMatchObject({ provider, model: "local-model" });

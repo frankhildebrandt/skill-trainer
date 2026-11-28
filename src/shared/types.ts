@@ -9,10 +9,13 @@ import type { ProjectOverview } from "./manifest/overview";
 
 export type { EditOp, FileEditOp } from "./edit-ops";
 export type { DraftWorkflow, ProposalKind, SkillWorkflow } from "./workflow";
-export type { FormState, TrainRequest } from "./form-state";
+export type { FormState, ResolvedRole, RoleRef, TabAssignment, TrainingDefaults, TrainRequest } from "./form-state";
+export type { Connection } from "./connection";
+export type { SettingsFile } from "./settings";
 export type { LoopEvent, SessionEvent, SessionPhase, StepPhase, TrainerEvent } from "./events";
 import type { SessionEvent } from "./events";
-import type { FormState } from "./form-state";
+import type { TrainRequest } from "./form-state";
+import type { SettingsFile } from "./settings";
 
 export interface AggregateScore {
   gate: number;
@@ -201,10 +204,10 @@ export interface TrainerApi {
   listProjectSkills: (workspacePath: string) => Promise<ProjectSkill[]>;
   /** Skills, scenarios and training status of a project folder. */
   loadProject: (workspacePath: string) => Promise<ProjectOverview>;
-  /** Creates the project manifest with defaults taken from the form. */
-  createProjectManifest: (workspacePath: string, form: FormState) => Promise<ProjectOverview>;
-  /** Saves the form's task and verification as a manifest scenario of its skill. */
-  saveScenario: (form: FormState) => Promise<{ manifestPath: string; scenarioId: string }>;
+  /** Creates the project manifest with defaults taken from the tab's form and its connections. */
+  createProjectManifest: (workspacePath: string, settings: SettingsFile) => Promise<ProjectOverview>;
+  /** Saves the tab's task and verification as a manifest scenario of its skill. */
+  saveScenario: (settings: SettingsFile) => Promise<{ manifestPath: string; scenarioId: string }>;
   /** Goal and task from the model, with the analysis' tokens when the provider reported them. */
   deriveSkillFields: (skillPath: string, model: string, provider?: ProviderConfig) => Promise<{ goal: string; task: string; usage?: TokenUsage }>;
   readSkill: (skillPath: string) => Promise<{
@@ -215,9 +218,9 @@ export interface TrainerApi {
     fileCount: number;
     files: string[];
   }>;
-  loadSettings: () => Promise<FormState | null>;
-  saveSettings: (request: FormState) => Promise<void>;
-  start: (request: FormState, sessionId: string) => Promise<{ sessionDir: string; sessionId: string }>;
+  loadSettings: () => Promise<SettingsFile | null>;
+  saveSettings: (settings: SettingsFile) => Promise<void>;
+  start: (request: TrainRequest, sessionId: string) => Promise<{ sessionDir: string; sessionId: string }>;
   cancel: (sessionId: string) => Promise<void>;
   writeBack: (sessionId: string) => Promise<{ backupPath: string | null; skillPath: string; stateNote: string | null }>;
   openPath: (target: string) => Promise<void>;

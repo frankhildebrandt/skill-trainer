@@ -1,11 +1,12 @@
+import { connectionFor, type Connection } from "../connection";
 import { extraLines } from "../extra-lines";
-import type { FormState } from "../form-state";
-import { describeProvider, restoreProvider } from "../provider";
+import type { FormState, TabAssignment } from "../form-state";
+import { describeProvider } from "../provider";
 import type { ScenarioFields } from "./scenario-fields";
 import type { ManifestProvider, ManifestSettings, ManifestSource } from "./types";
 
 /** Task, extra tasks and verification as the settings panel currently holds them. */
-export function fieldsOfForm(form: FormState): ScenarioFields {
+export function fieldsOfForm(form: Pick<TabAssignment, "task" | "extraTasks" | "verifyMode" | "verifyCommand" | "gateOnEmptyRepo">): ScenarioFields {
   return {
     task: form.task.trim(),
     extraTasks: extraLines(form.extraTasks),
@@ -15,12 +16,15 @@ export function fieldsOfForm(form: FormState): ScenarioFields {
   };
 }
 
-/** Project defaults for a new manifest: target, optimizer and loop sizes of the settings panel. */
-export function defaultsOfForm(form: FormState): ManifestSettings {
-  const target = form.targetModel.trim();
-  const optimizer = form.optimizerModel.trim();
+/**
+ * Project defaults for a new manifest: the target's provider and model, the optimizer's model
+ * and the loop sizes of the settings panel.
+ */
+export function defaultsOfForm(form: FormState, connections: readonly Connection[]): ManifestSettings {
+  const target = form.target.model.trim();
+  const optimizer = form.optimizer.model.trim();
   return {
-    target: { provider: manifestProvider(form), ...(target ? { model: target } : {}) },
+    target: { provider: manifestProvider(connectionFor(connections, form.target.connectionId)), ...(target ? { model: target } : {}) },
     ...(optimizer ? { optimizer: { model: optimizer } } : {}),
     training: {
       steps: form.steps,
@@ -41,12 +45,11 @@ export function sourcesOfSkills(keys: string[]): ManifestSource[] {
   return [...parents].sort().map((path) => ({ path }));
 }
 
-/** The provider as a bare kind, or with endpoint details where they differ from the provider's presets. */
-function manifestProvider(form: FormState): ManifestProvider {
-  const provider = restoreProvider(form.provider);
-  const preset = describeProvider(provider.kind);
-  const baseUrl = provider.baseUrl?.trim() ?? "";
-  const apiKeyEnv = provider.apiKeyEnv?.trim() ?? "";
-  if (baseUrl === preset.baseUrl && apiKeyEnv === preset.apiKeyEnv) return provider.kind;
-  return { kind: provider.kind, ...(baseUrl ? { baseUrl } : {}), ...(apiKeyEnv !== preset.apiKeyEnv ? { apiKeyEnv } : {}) };
+/** The connection's provider as a bare kind, or with endpoint details where they differ from the presets. */
+function manifestProvider(connection: Connection): ManifestProvider {
+  const preset = describeProvider(connection.kind);
+  const baseUrl = connection.baseUrl.trim();
+  const apiKeyEnv = connection.apiKeyEnv.trim();
+  if (baseUrl === preset.baseUrl && apiKeyEnv === preset.apiKeyEnv) return connection.kind;
+  return { kind: connection.kind, ...(baseUrl ? { baseUrl } : {}), ...(apiKeyEnv !== preset.apiKeyEnv ? { apiKeyEnv } : {}) };
 }

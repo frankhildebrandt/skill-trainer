@@ -1,8 +1,8 @@
-import { describeProvider, restoreProvider, type ProviderKind } from "@shared/provider";
+import { describeProvider, type ProviderKind } from "@shared/provider";
 import { entryOf, providerEntries, type ProviderEntry } from "@shared/provider-menu";
 import { useId, useRef } from "react";
 import { matchesSkill } from "@shared/project-skill";
-import type { ModelOption, ProjectSkill, FormState } from "@shared/types";
+import type { Connection, ModelOption, ProjectSkill, FormState } from "@shared/types";
 import { BudgetFields } from "./BudgetFields";
 import { DocsAnchor } from "./DocsAnchor";
 import { HelpLabel } from "./FieldHelp";
@@ -14,9 +14,14 @@ import type { DocsLink } from "@shared/docs-links";
 import type { HelpTopic } from "@shared/field-help";
 import type { Translate, TranslationKey } from "@shared/i18n";
 
-/** The settings form of a training tab: provider, workflow, skill, task, verification, models and budgets. */
+/**
+ * The settings form of a training tab: provider, workflow, skill, task, verification, models
+ * and budgets. Endpoint fields edit the tab's connection, which other tabs may share.
+ */
 export function TrainerForm({
   form,
+  connection: provider,
+  onConnectionChange,
   running,
   models: builtinModels,
   modelError: builtinModelError,
@@ -34,6 +39,8 @@ export function TrainerForm({
   deriving,
 }: {
   form: FormState;
+  connection: Connection;
+  onConnectionChange: (connection: Connection) => void;
   running: boolean;
   deriving: boolean;
   models: ModelOption[];
@@ -51,7 +58,6 @@ export function TrainerForm({
   onSaveScenario: () => void;
 }) {
   const { t } = useI18n();
-  const provider = restoreProvider(form.provider);
   const descriptor = describeProvider(provider.kind);
   const entry = entryOf(provider.kind);
   const apiKeyAuth = descriptor.auth === "apiKeyEnv";
@@ -63,7 +69,7 @@ export function TrainerForm({
   const draft = workflow !== "train";
   const fineTune = !draft || form.trainAfterDraft;
   const locked = running || deriving;
-  const deriveModelId = fineTune ? form.targetModel : form.optimizerModel;
+  const deriveModelId = fineTune ? form.target.model : form.optimizer.model;
   const deriveModel = models.find((model) => model.id === deriveModelId)?.label ?? deriveModelId;
 
   function changeWorkflow(next: "train" | "pretrain" | "create") {
@@ -91,10 +97,10 @@ export function TrainerForm({
       </label> : null}
       {apiKeyAuth ? <>
         {descriptor.needsBaseUrl ? <label>{t("provider.url")}
-          <input type="url" required value={provider.baseUrl} disabled={locked} onChange={(event) => onChange({ ...form, provider: { ...provider, baseUrl: event.target.value } })} />
+          <input type="url" required value={provider.baseUrl} disabled={locked} onChange={(event) => onConnectionChange({ ...provider, baseUrl: event.target.value })} />
         </label> : null}
         <label>{t("provider.keyEnv")}
-          <input value={provider.apiKeyEnv} disabled={locked} placeholder={descriptor.apiKeyEnv || "OPENAI_API_KEY"} onChange={(event) => onChange({ ...form, provider: { ...provider, apiKeyEnv: event.target.value } })} />
+          <input value={provider.apiKeyEnv} disabled={locked} placeholder={descriptor.apiKeyEnv || "OPENAI_API_KEY"} onChange={(event) => onConnectionChange({ ...provider, apiKeyEnv: event.target.value })} />
           <small>{t("provider.keyHint")}</small>
         </label>
         <small>{t("provider.modelHint")}</small>
@@ -269,8 +275,8 @@ export function TrainerForm({
         ) : null}
       </fieldset>
       <div className="grid">
-        {fineTune ? <ModelField custom={apiKeyAuth} label={t("form.targetModel")} help="targetModel" models={models} value={form.targetModel} disabled={locked} onChange={(targetModel) => onChange({ ...form, targetModel })} /> : null}
-        <ModelField custom={apiKeyAuth} label={t("form.optimizer")} help="optimizer" models={models} value={form.optimizerModel} disabled={locked} onChange={(optimizerModel) => onChange({ ...form, optimizerModel })} />
+        {fineTune ? <ModelField custom={apiKeyAuth} label={t("form.targetModel")} help="targetModel" models={models} value={form.target.model} disabled={locked} onChange={(model) => onChange({ ...form, target: { ...form.target, model } })} /> : null}
+        <ModelField custom={apiKeyAuth} label={t("form.optimizer")} help="optimizer" models={models} value={form.optimizer.model} disabled={locked} onChange={(model) => onChange({ ...form, optimizer: { ...form.optimizer, model } })} />
       </div>
       {fineTune ? (
         <>
