@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { cursorProjectSlug } from "../shared/cursor-runs";
+import { cursorProjectSlug } from "./cursor-transcripts";
 import { listRepoRuns, parseTranscript, readCheckoutTranscripts, type RepoRunDeps } from "./repo-runs";
 
 const roots: string[] = [];

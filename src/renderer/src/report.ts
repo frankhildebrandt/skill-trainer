@@ -1,6 +1,6 @@
 import type { SessionSummary } from "@shared/types";
 import { DEFAULT_LOCALE, translate, type Locale } from "@shared/i18n";
-import { isImprovement } from "../../shared/score";
+import { isImprovement } from "@shared/score";
 
 export function bundleChanged(summary: SessionSummary): boolean {
   if (summary.bestSkill.trim() !== summary.originalSkill.trim()) return true;

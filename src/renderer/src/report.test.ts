@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { SessionSummary } from "../../shared/types";
+import type { SessionSummary } from "@shared/types";
 import { bundleChanged, measuredImprovement, reportBody, resultTitle } from "./report";
 
 function summary(patch: Partial<SessionSummary> = {}): SessionSummary {
