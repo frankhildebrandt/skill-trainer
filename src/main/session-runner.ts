@@ -8,6 +8,7 @@ import { isAbortError } from "../trainer/abort";
 import { normalizeRequest, type NormalizedTrain } from "../trainer/config";
 import { prepareSkillDraft } from "../trainer/draft";
 import { sessionRecord } from "../trainer/session-record";
+import { sessionRoles } from "../trainer/session-roles";
 import { assertSafeWorkspace } from "../trainer/isolate";
 import { loadSkillBundle, sameBundle, writeSkillTree, type SkillBundle } from "../trainer/skill-bundle";
 import { explain } from "./errors";
@@ -65,7 +66,7 @@ export async function runSession(
       const prepared = draft ? { ...bundle, document: draft.skill, files: draft.files } : bundle;
       const result = await fineTune(config, prepared, sessionDir, controller, emit, propose);
       summary = { ...result, workflow: config.workflow, draft, fineTuned: result.baseline.runs > 0,
-        originalSkill: bundle.document, originalFiles: bundle.files };
+        originalSkill: bundle.document, originalFiles: bundle.files, roles: summary.roles };
     }
   } catch (err) {
     if (isAbortError(err) || controller.signal.aborted) {
@@ -121,7 +122,7 @@ async function createSessionDir(config: NormalizedTrain, bundle: SkillBundle): P
 /** The summary before anything ran: the original skill is also the best one. */
 function initialSummary(config: NormalizedTrain, bundle: SkillBundle, sessionDir: string): SessionSummary {
   return {
-    workflow: config.workflow, fineTuned: false,
+    workflow: config.workflow, fineTuned: false, roles: sessionRoles(config),
     originalSkill: bundle.document, bestSkill: bundle.document,
     originalFiles: bundle.files, bestFiles: bundle.files,
     baseline: aggregate([]), best: aggregate([]), steps: [], rejected: [], cancelled: false, sessionDir,
@@ -145,6 +146,7 @@ function summarize(summary: SessionSummary): unknown {
     best: summary.best,
     accepted: summary.steps.filter((step) => step.accepted).length,
     rejected: summary.rejected.length,
+    roles: summary.roles,
     usage: { totals: usageTotals(summary.usage ?? []), runs: summary.usage ?? [] },
   };
 }

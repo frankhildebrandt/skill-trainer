@@ -1,4 +1,5 @@
-import { restoreConnection, type Connection } from "../shared/connection";
+import { restoreConnection } from "../shared/connection";
+import type { ResolvedRole } from "../shared/form-state";
 import { isKnownProvider } from "../shared/provider";
 import { DEFAULT_LOCALE, translate, type Locale, type Translate } from "../shared/i18n";
 import { isSkillWorkflow } from "../shared/workflow";
@@ -7,8 +8,10 @@ import type { OptimizerBudget, SkillScope, SkillWorkflow, TrainRequest, VerifyMo
 import { extraLines } from "./tasks";
 
 export interface NormalizedTrain {
-  /** The connection both roles use; separate connections per role follow later. */
-  connection: Connection;
+  /** The model the skill is trained for: training, baseline, gate, final measurement and check script. */
+  target: ResolvedRole;
+  /** The model that reflects, drafts and slow-updates the skill; it may use another connection. */
+  optimizer: ResolvedRole;
   workflow: SkillWorkflow;
   skillName: string;
   skillBrief: string;
@@ -23,8 +26,6 @@ export interface NormalizedTrain {
   extraTasks: string[];
   verifyMode: VerifyMode;
   verifyCommand: string;
-  targetModel: string;
-  optimizerModel: string;
   steps: number;
   trainBatch: number;
   selectionRepeats: number;
@@ -40,7 +41,7 @@ export interface NormalizedTrain {
 /** Validates a training request and turns it into the trainer configuration; errors are in `locale`. */
 export function normalizeRequest(request: TrainRequest, locale: Locale = DEFAULT_LOCALE): NormalizedTrain {
   const t: Translate = (key, values) => translate(locale, key, values);
-  const connection = sharedConnection(request, t);
+  assertKnownProviders(request, t);
   const workflow = request.workflow;
   if (!isSkillWorkflow(workflow)) throw new Error(t("trainer.unknownWorkflow"));
   const trainAfterDraft = workflow === "train" || request.trainAfterDraft !== false;
@@ -51,8 +52,8 @@ export function normalizeRequest(request: TrainRequest, locale: Locale = DEFAULT
   const verifyCommand = request.verifyCommand.trim();
   const skillPath = request.skillPath.trim();
   const workspacePath = request.workspacePath.trim();
-  const targetModel = request.target.model.trim();
-  const optimizerModel = request.optimizer.model.trim() || targetModel;
+  const target = resolvedRole(request.target);
+  const optimizer = optimizerRole(request, target);
   if (!skillPath) {
     throw new Error(workflow === "create" ? t("trainer.chooseDestination") : t("trainer.chooseSkill"));
   }
@@ -66,9 +67,9 @@ export function normalizeRequest(request: TrainRequest, locale: Locale = DEFAULT
     if (verifyMode === "command" && !verifyCommand) {
       throw new Error(t("trainer.missingCheck"));
     }
-    if (!targetModel) throw new Error(t("trainer.chooseTarget"));
+    if (!target.model) throw new Error(t("trainer.chooseTarget"));
   }
-  if (!optimizerModel) throw new Error(t("trainer.chooseOptimizer"));
+  if (!optimizer.model) throw new Error(t("trainer.chooseOptimizer"));
 
   const steps = positiveInt(request.steps, t("trainer.steps"), t);
   const trainBatch = positiveInt(request.trainBatch, t("trainer.trainingRuns"), t);
@@ -87,11 +88,11 @@ export function normalizeRequest(request: TrainRequest, locale: Locale = DEFAULT
   }
 
   return {
-    connection,
+    target, optimizer,
     workflow, skillName, skillBrief, trainAfterDraft, budget, runBudget,
     skillPath, workspacePath, scenarioId: request.scenarioId?.trim() ?? "", task, extraTasks: extras, verifyMode,
     verifyCommand: verifyMode === "agent" ? "" : verifyCommand,
-    targetModel, optimizerModel, steps, trainBatch, selectionRepeats, concurrency, learningRate,
+    steps, trainBatch, selectionRepeats, concurrency, learningRate,
     slowUpdate: Boolean(request.slowUpdate),
     gateOnEmptyRepo: Boolean(request.gateOnEmptyRepo),
     skillScope: request.skillScope === "specific" ? "specific" : "general",
@@ -100,12 +101,21 @@ export function normalizeRequest(request: TrainRequest, locale: Locale = DEFAULT
   };
 }
 
-/** The one connection both roles use, without unknown fields; refuses unknown kinds and separate connections. */
-function sharedConnection(request: TrainRequest, t: Translate): Connection {
-  const { target, optimizer } = request;
-  if (!isKnownProvider(target.connection) || !isKnownProvider(optimizer.connection)) throw new Error(t("trainer.unknownProvider"));
-  if (target.connection.id !== optimizer.connection.id) throw new Error(t("trainer.separateConnections"));
-  return restoreConnection(target.connection);
+/** Refuses roles whose connection names a provider kind this app does not know. */
+function assertKnownProviders(request: TrainRequest, t: Translate): void {
+  if (!isKnownProvider(request.target.connection) || !isKnownProvider(request.optimizer.connection)) throw new Error(t("trainer.unknownProvider"));
+}
+
+/** A role with a trimmed model and a connection without unknown fields such as inline keys. */
+function resolvedRole(role: ResolvedRole): ResolvedRole {
+  return { connection: restoreConnection(role.connection), model: role.model.trim() };
+}
+
+/** The optimizer role; an empty model falls back to the target model only on the target's own connection. */
+function optimizerRole(request: TrainRequest, target: ResolvedRole): ResolvedRole {
+  const optimizer = resolvedRole(request.optimizer);
+  const shared = optimizer.connection.id === target.connection.id;
+  return optimizer.model || !shared ? optimizer : { ...optimizer, model: target.model };
 }
 
 function positiveInt(value: number, label: string, t: Translate): number {

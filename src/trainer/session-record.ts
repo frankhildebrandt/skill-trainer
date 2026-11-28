@@ -10,17 +10,16 @@ import type { NormalizedTrain } from "./config";
 export const SESSION_RECORD_VERSION = 2;
 
 /** A session's `request.json`: the normalized configuration with each role's resolved connection. */
-export type SessionRecord = Omit<NormalizedTrain, "connection" | "targetModel" | "optimizerModel"> & {
-  version: typeof SESSION_RECORD_VERSION;
-  target: ResolvedRole;
-  optimizer: ResolvedRole;
-};
+export type SessionRecord = NormalizedTrain & { version: typeof SESSION_RECORD_VERSION };
 
 /** The reproducible record of a session's configuration; it names key variables, never keys. */
 export function sessionRecord(config: NormalizedTrain): SessionRecord {
-  const { connection: raw, targetModel, optimizerModel, ...rest } = config;
-  const connection = restoreConnection(raw);
-  return { version: SESSION_RECORD_VERSION, ...rest, target: { connection, model: targetModel }, optimizer: { connection, model: optimizerModel } };
+  return { version: SESSION_RECORD_VERSION, ...config, target: recordedRole(config.target), optimizer: recordedRole(config.optimizer) };
+}
+
+/** A role as recorded: its connection without unknown fields such as inline keys. */
+function recordedRole(role: ResolvedRole): ResolvedRole {
+  return { connection: restoreConnection(role.connection), model: role.model };
 }
 
 /**

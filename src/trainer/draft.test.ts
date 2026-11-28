@@ -50,7 +50,7 @@ describe("skill drafting", () => {
     const draft = await prepareSkillDraft(config, original, new AbortController().signal, async () => ({ ...proposal, files: [...proposal.files!, { op: "delete", path: "obsolete.md", content: "" }] }), () => undefined);
     expect(draft.files.some((file) => file.path === "obsolete.md")).toBe(false);
     const attempts: string[] = [];
-    const summary = await trainSkill({ ...config, skill: draft.skill, files: draft.files, signal: new AbortController().signal, sessionDir: "memory" }, {
+    const summary = await trainSkill({ ...config, targetModel: config.target.model, skill: draft.skill, files: draft.files, signal: new AbortController().signal, sessionDir: "memory" }, {
       emit: () => undefined, propose: async () => ({ edits: [], slow: null, reasoning: "No improvement." }),
       runAttempt: async (input) => {
         attempts.push(input.skill);

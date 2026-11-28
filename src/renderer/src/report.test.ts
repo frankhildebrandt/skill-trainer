@@ -23,6 +23,19 @@ function summary(patch: Partial<SessionSummary> = {}): SessionSummary {
 }
 
 describe("workflow report", () => {
+  it("names provider and model of both roles below the verdict", () => {
+    const roles = { target: { provider: "OpenRouter", model: "qwen/qwen3-32b" }, optimizer: { provider: "Anthropic Claude", model: "claude-opus-5-5" } };
+    const lines = reportBody(summary({ roles }), "de").split("\n");
+    expect(lines.slice(1, 3)).toEqual(["", "Zielmodell `qwen/qwen3-32b` über OpenRouter · Optimierer `claude-opus-5-5` über Anthropic Claude"]);
+    expect(reportBody(summary({ roles }), "en")).toContain("Target model `qwen/qwen3-32b` via OpenRouter");
+  });
+
+  it("names only the roles a session recorded", () => {
+    const optimizer = { provider: "Cursor", model: "composer-2.5" };
+    expect(reportBody(summary({ roles: { optimizer } }), "de").split("\n")[2]).toBe("Optimierer `composer-2.5` über Cursor");
+    expect(reportBody(summary(), "de")).not.toContain("Optimierer");
+  });
+
   it("lets users save a draft without claiming a measured improvement", () => {
     const draft = summary();
     expect(bundleChanged(draft)).toBe(true);

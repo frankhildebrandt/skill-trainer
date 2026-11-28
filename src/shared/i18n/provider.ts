@@ -2,7 +2,7 @@ export const providerMessages = {
   "de": {
     "provider.url": "API-Basis-URL",
     "provider.keyEnv": "Umgebungsvariable für API-Schlüssel",
-    "provider.keyHint": "Schlüssel vor dem App-Start in dieser Umgebungsvariable setzen. Für lokale Server ohne Anmeldung leer lassen. Gilt für Zielmodell und Optimierer.",
+    "provider.keyHint": "Schlüssel vor dem App-Start in dieser Umgebungsvariable setzen. Für lokale Server ohne Anmeldung leer lassen. Gilt für alle Rollen und Tabs mit dieser Verbindung.",
     "provider.custom": "OpenAI-kompatibel",
     "provider.openaiAuth": "Anmeldung bei OpenAI",
     "provider.openaiChatGpt": "ChatGPT-Abo (Codex App Server)",
@@ -22,7 +22,7 @@ export const providerMessages = {
   "en": {
     "provider.url": "API base URL",
     "provider.keyEnv": "API key environment variable",
-    "provider.keyHint": "Set the key in this environment variable before starting the app. Leave empty for local servers without authentication. Applies to target model and optimizer.",
+    "provider.keyHint": "Set the key in this environment variable before starting the app. Leave empty for local servers without authentication. Applies to every role and tab using this connection.",
     "provider.custom": "OpenAI-compatible",
     "provider.openaiAuth": "OpenAI sign-in",
     "provider.openaiChatGpt": "ChatGPT subscription (Codex App Server)",
@@ -42,7 +42,7 @@ export const providerMessages = {
   "fr": {
     "provider.url": "URL de base de l’API",
     "provider.keyEnv": "Variable d’environnement de la clé API",
-    "provider.keyHint": "Définissez la clé dans cette variable avant de démarrer l’application. Laissez vide pour les serveurs locaux sans authentification. S’applique au modèle cible et à l’optimiseur.",
+    "provider.keyHint": "Définissez la clé dans cette variable avant de démarrer l’application. Laissez vide pour les serveurs locaux sans authentification. S’applique à tous les rôles et onglets utilisant cette connexion.",
     "provider.custom": "Compatible OpenAI",
     "provider.openaiAuth": "Connexion à OpenAI",
     "provider.openaiChatGpt": "Abonnement ChatGPT (Codex App Server)",
@@ -62,7 +62,7 @@ export const providerMessages = {
   "it": {
     "provider.url": "URL base API",
     "provider.keyEnv": "Variabile d’ambiente per la chiave API",
-    "provider.keyHint": "Imposta la chiave in questa variabile prima di avviare l’app. Lascia vuoto per server locali senza autenticazione. Vale per modello di destinazione e ottimizzatore.",
+    "provider.keyHint": "Imposta la chiave in questa variabile prima di avviare l’app. Lascia vuoto per server locali senza autenticazione. Vale per tutti i ruoli e le schede che usano questa connessione.",
     "provider.custom": "Compatibile con OpenAI",
     "provider.openaiAuth": "Accesso a OpenAI",
     "provider.openaiChatGpt": "Abbonamento ChatGPT (Codex App Server)",
@@ -82,7 +82,7 @@ export const providerMessages = {
   "es": {
     "provider.url": "URL base de la API",
     "provider.keyEnv": "Variable de entorno para la clave API",
-    "provider.keyHint": "Define la clave en esta variable antes de iniciar la aplicación. Déjala vacía para servidores locales sin autenticación. Se aplica al modelo objetivo y al optimizador.",
+    "provider.keyHint": "Define la clave en esta variable antes de iniciar la aplicación. Déjala vacía para servidores locales sin autenticación. Se aplica a todos los roles y pestañas que usan esta conexión.",
     "provider.custom": "Compatible con OpenAI",
     "provider.openaiAuth": "Acceso a OpenAI",
     "provider.openaiChatGpt": "Suscripción de ChatGPT (Codex App Server)",
@@ -102,7 +102,7 @@ export const providerMessages = {
   "nl": {
     "provider.url": "API-basis-URL",
     "provider.keyEnv": "Omgevingsvariabele voor API-sleutel",
-    "provider.keyHint": "Stel de sleutel vóór het starten van de app in deze variabele in. Laat leeg voor lokale servers zonder authenticatie. Geldt voor doelmodel en optimizer.",
+    "provider.keyHint": "Stel de sleutel vóór het starten van de app in deze variabele in. Laat leeg voor lokale servers zonder authenticatie. Geldt voor alle rollen en tabbladen met deze verbinding.",
     "provider.custom": "OpenAI-compatibel",
     "provider.openaiAuth": "Aanmelden bij OpenAI",
     "provider.openaiChatGpt": "ChatGPT-abonnement (Codex App Server)",

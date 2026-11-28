@@ -6,9 +6,9 @@ import { restoreSessionRequest, sessionRecord, SESSION_RECORD_VERSION } from "./
 
 const laptop = { ...presetConnection("lmstudio"), id: "laptop", name: "LM Studio Laptop", baseUrl: "http://laptop:1234/v1" };
 const config: NormalizedTrain = {
-  connection: laptop, workflow: "train", skillName: "", skillBrief: "", trainAfterDraft: true, budget: DEFAULT_BUDGET, runBudget: 48,
+  target: { connection: laptop, model: "small" }, optimizer: { connection: laptop, model: "large" }, workflow: "train", skillName: "", skillBrief: "", trainAfterDraft: true, budget: DEFAULT_BUDGET, runBudget: 48,
   skillPath: "/tmp/skill", scenarioId: "", workspacePath: "/tmp/project", task: "Build it.", extraTasks: ["Variant A", "Variant B"],
-  verifyMode: "command", verifyCommand: "npm test", targetModel: "small", optimizerModel: "large",
+  verifyMode: "command", verifyCommand: "npm test",
   steps: 3, trainBatch: 2, selectionRepeats: 3, concurrency: 2, learningRate: 3, slowUpdate: true,
   gateOnEmptyRepo: false, skillScope: "general", attemptTimeoutMs: 720_000, verifyTimeoutMs: 180_000,
 };
@@ -20,12 +20,19 @@ describe("sessionRecord", () => {
     expect(record.target).toEqual({ connection: laptop, model: "small" });
     expect(record.optimizer).toEqual({ connection: laptop, model: "large" });
     expect(record).not.toHaveProperty("connection");
-    expect(record).not.toHaveProperty("targetModel");
     expect(record).toMatchObject({ extraTasks: ["Variant A", "Variant B"], attemptTimeoutMs: 720_000 });
   });
 
+  it("records separate connections per role", () => {
+    const openrouter = presetConnection("openrouter");
+    const record = sessionRecord({ ...config, target: { connection: openrouter, model: "qwen/qwen3-32b" } });
+    expect(record.target).toEqual({ connection: openrouter, model: "qwen/qwen3-32b" });
+    expect(record.optimizer).toEqual({ connection: laptop, model: "large" });
+  });
+
   it("never holds a key value, only the variable name", () => {
-    const leaky = { ...config, connection: { ...laptop, apiKeyEnv: "LM_KEY", apiKey: "secret" } };
+    const connection = { ...laptop, apiKeyEnv: "LM_KEY", apiKey: "secret" };
+    const leaky = { ...config, target: { connection, model: "small" }, optimizer: { connection, model: "large" } };
     const text = JSON.stringify(sessionRecord(leaky));
     expect(text).toContain("LM_KEY");
     expect(text).not.toContain("secret");
@@ -43,10 +50,16 @@ describe("restoreSessionRequest", () => {
     expect(settings.defaults).toMatchObject({ steps: 3, attemptTimeoutMin: 12, verifyTimeoutSec: 180 });
   });
 
+  it("restores separate connections for both roles", () => {
+    const openrouter = presetConnection("openrouter");
+    const settings = restoreSessionRequest(JSON.parse(JSON.stringify(sessionRecord({ ...config, target: { connection: openrouter, model: "qwen" } }))))!;
+    expect(settings.connections).toEqual([openrouter, laptop]);
+    expect(settings.tab).toMatchObject({ target: { connectionId: "openrouter", model: "qwen" }, optimizer: { connectionId: "laptop", model: "large" } });
+  });
+
   it("reads the unversioned request of earlier sessions with a provider config", () => {
-    const { connection, targetModel, optimizerModel, ...rest } = config;
-    const settings = restoreSessionRequest({ ...rest, provider: { kind: "ollama", baseUrl: "http://localhost:11435/v1", apiKeyEnv: "" }, targetModel, optimizerModel })!;
-    expect(connection).toBe(laptop);
+    const { target, optimizer, ...rest } = config;
+    const settings = restoreSessionRequest({ ...rest, provider: { kind: "ollama", baseUrl: "http://localhost:11435/v1", apiKeyEnv: "" }, targetModel: target.model, optimizerModel: optimizer.model })!;
     expect(settings.connections).toEqual([{ ...presetConnection("ollama"), baseUrl: "http://localhost:11435/v1" }]);
     expect(settings.tab).toMatchObject({ extraTasks: "Variant A\nVariant B", target: { connectionId: "ollama", model: "small" } });
     expect(settings.defaults.attemptTimeoutMin).toBe(12);

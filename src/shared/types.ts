@@ -136,6 +136,18 @@ export interface TrainingResult {
   sessionDir: string;
 }
 
+/** The provider (connection name) and model one role used. */
+export interface RoleSummary {
+  provider: string;
+  model: string;
+}
+
+/** The roles of a session; the target model is absent when only a draft was written. */
+export interface SessionRoles {
+  target?: RoleSummary;
+  optimizer: RoleSummary;
+}
+
 /** A finished session as the report shows it: the loop result plus the workflow around it. */
 export interface SessionSummary extends TrainingResult {
   workflow: SkillWorkflow;
@@ -145,6 +157,8 @@ export interface SessionSummary extends TrainingResult {
   fineTuned: boolean;
   /** Tokens and reported costs per agent; absent in summaries written before usage was recorded. */
   usage?: RunUsage[];
+  /** Provider and model per role; absent in summaries written before roles had their own connection. */
+  roles?: SessionRoles;
 }
 
 export type VerifyMode = "command" | "agent";

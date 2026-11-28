@@ -18,7 +18,7 @@ Im normalen Browser läuft die Desktop-App nicht; sie benötigt die Electron-Anb
 
 ## Anmeldung oder Modellaufruf schlägt fehl
 
-Prüfe zuerst den **Inference-Anbieter** im aktiven Trainings-Tab. Bei Cursor oder Codex klicke oben auf **Anmelden** und schließe die Browser-Anmeldung für diesen Anbieter ab. Bei Cursor muss ein alternativ verwendeter API-Key als `CURSOR_API_KEY` in der Umgebung des Prozesses verfügbar sein, der die App startet. Eine Variable in einem anderen Terminal wird nicht automatisch übernommen.
+Prüfe zuerst den **Inference-Anbieter** von Zielmodell und Optimierer im aktiven Trainings-Tab. Nutzen beide verschiedene Anbieter, zeigt die Kopfzeile für jede Rolle einen eigenen Anmeldestatus. Bei Cursor oder Codex klicke dort auf **Anmelden** und schließe die Browser-Anmeldung für diesen Anbieter ab. Bei Cursor muss ein alternativ verwendeter API-Key als `CURSOR_API_KEY` in der Umgebung des Prozesses verfügbar sein, der die App startet. Eine Variable in einem anderen Terminal wird nicht automatisch übernommen.
 
 Nach der Anmeldung lädt die App die Modellliste erneut. Wenn nur das vorausgewählte Composer-Modell erscheint, prüfe die Cursor-Verbindung und die Fehlermeldung im Verlauf.
 

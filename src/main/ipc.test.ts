@@ -546,6 +546,49 @@ describe("compatible providers alongside Codex", () => {
   });
 });
 
+describe("separate connections per role", () => {
+  it("runs the target model on its endpoint and the optimizer on Codex, and names both in the report", async () => {
+    const openrouter = presetConnection("openrouter");
+    const endpoint = { kind: "openrouter", baseUrl: openrouter.baseUrl, apiKeyEnv: openrouter.apiKeyEnv };
+    mocks.codexPropose.mockResolvedValueOnce(proposal()).mockResolvedValue({ reasoning: "Keep it.", edits: [], files: [], slow: null });
+    mocks.compatibleExecute.mockImplementation(async (input) => {
+      const checks = path.join(input.cwd, ".skill-trainer/checks");
+      await fs.mkdir(checks, { recursive: true });
+      await fs.writeFile(path.join(checks, "run.sh"), "#!/bin/sh\nexit 1\n");
+      return { status: "finished", finalText: "Authored", toolCalls: 1, transcript: "", durationMs: 1 };
+    });
+    mocks.verify.mockResolvedValue({ exitCode: 1, output: "not implemented" });
+    mocks.attempt.mockImplementation(async (input) => {
+      await input.execute({ cwd: path.join(root, "attempt"), model: input.model, prompt: "task", signal: input.signal, timeoutMs: 1000 });
+      return { runId: input.runId, phase: input.phase, ground: input.ground, taskPrompt: input.taskPrompt, summary: "done", diffStat: "", keptWorkspace: null,
+        score: { hard: 1, soft: 1, gate: 1, verifyExitCode: 0, verifyOutput: "ok", toolCalls: 1, durationMs: 1, status: "finished" } };
+    });
+    const result = await start(request({
+      target: { connection: openrouter, model: "qwen/qwen3-32b" }, optimizer: { connection: presetConnection("codex"), model: "codex-optimizer" },
+      trainAfterDraft: true, verifyMode: "agent", task: "Implement the parser.",
+    }));
+    expect(lastSummary().error).toBeUndefined();
+    expect(mocks.compatibleExecute.mock.calls.length).toBeGreaterThan(1);
+    for (const [input] of mocks.compatibleExecute.mock.calls) expect(input).toMatchObject({ provider: endpoint, model: "qwen/qwen3-32b" });
+    expect(mocks.codexPropose).toHaveBeenCalledWith(expect.objectContaining({ kind: "create", model: "codex-optimizer" }));
+    expect(mocks.codexPropose).toHaveBeenCalledWith(expect.objectContaining({ kind: "step", model: "codex-optimizer" }));
+    expect(mocks.codexExecute).not.toHaveBeenCalled();
+    expect(mocks.compatiblePropose).not.toHaveBeenCalled();
+    const roles = { target: { provider: "OpenRouter", model: "qwen/qwen3-32b" }, optimizer: { provider: "Codex App Server", model: "codex-optimizer" } };
+    expect(lastSummary().roles).toEqual(roles);
+    const record = JSON.parse(await fs.readFile(path.join(result.sessionDir, "request.json"), "utf8"));
+    expect(record).toMatchObject({ target: { connection: { kind: "openrouter" } }, optimizer: { connection: { kind: "codex" } } });
+    const saved = JSON.parse(await fs.readFile(path.join(result.sessionDir, "summary.json"), "utf8"));
+    expect(saved.roles).toEqual(roles);
+  });
+
+  it("names only the optimizer in the report of a draft without fine-tuning", async () => {
+    mocks.propose.mockResolvedValue(proposal());
+    await start(request({ target: { connection: presetConnection("openrouter"), model: "" }, optimizer: { connection: presetConnection("cursor"), model: "composer-2.5" } }));
+    expect(lastSummary().roles).toEqual({ optimizer: { provider: "Cursor", model: "composer-2.5" } });
+  });
+});
+
 describe("IPC boundary", () => {
   it("rejects calls from frames outside the app renderer", async () => {
     for (const event of [{ senderFrame: { url: "https://evil.example/" } }, { senderFrame: { url: "file:///tmp/evil.html" } }, { senderFrame: null }, null]) {

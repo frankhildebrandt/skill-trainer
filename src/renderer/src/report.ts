@@ -1,4 +1,4 @@
-import type { SessionSummary } from "@shared/types";
+import type { RoleSummary, SessionRoles, SessionSummary } from "@shared/types";
 import { DEFAULT_LOCALE, translate, type Locale } from "@shared/i18n";
 import { isImprovement } from "@shared/score";
 
@@ -29,10 +29,11 @@ export function resultTitle(summary: SessionSummary, locale: Locale = DEFAULT_LO
   return translate(locale, "runs.report.noImprovement");
 }
 
-/** The Markdown body of the report: draft note, scores, error and cancellation. */
+/** The Markdown body of the report: roles, draft note, scores, error and cancellation. */
 export function reportBody(summary: SessionSummary, locale: Locale = DEFAULT_LOCALE): string {
   const t = (key: Parameters<typeof translate>[1], params?: Parameters<typeof translate>[2]) => translate(locale, key, params);
   const lines = [resultTitle(summary, locale)];
+  if (summary.roles) lines.push("", rolesLine(summary.roles, locale));
   if (summary.draft) {
     lines.push("", t(summary.draft.kind === "create" ? "runs.report.created" : "runs.report.pretrained"));
     lines.push(t("runs.report.noGate"));
@@ -55,6 +56,13 @@ export function reportBody(summary: SessionSummary, locale: Locale = DEFAULT_LOC
   if (summary.error) lines.push("", summary.error);
   if (summary.cancelled) lines.push("", t("runs.report.cancelled"));
   return lines.join("\n");
+}
+
+/** One line with the model and provider of each recorded role, target model first. */
+function rolesLine(roles: SessionRoles, locale: Locale): string {
+  const role = (key: "runs.report.target" | "runs.report.optimizer", { provider, model }: RoleSummary) => translate(locale, key, { provider, model });
+  const parts = roles.target ? [role("runs.report.target", roles.target)] : [];
+  return [...parts, role("runs.report.optimizer", roles.optimizer)].join(" · ");
 }
 
 function pct(value: number, locale: Locale): string {
