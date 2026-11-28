@@ -76,7 +76,7 @@ function proposalInput(extra: Partial<ProposeCall> & { translate?: Translate; on
   return {
     skill: "# Existing skill", files: [{ path: "SKILL.md", text: "# Existing skill" }],
     kind: "step", learningRate: 1, train: [], rejected: [], emptyGate: false, skillScope: "general",
-    auftrag: "Keep the user assignment unchanged.", signal: new AbortController().signal,
+    task: "Keep the user assignment unchanged.", signal: new AbortController().signal,
     model: "selected-optimizer", cwd: "/virtual/session", ...extra,
   };
 }
@@ -89,7 +89,7 @@ describe("localized model completions", () => {
     ["de", "German"], ["en", "English"], ["fr", "French"],
     ["it", "Italian"], ["es", "Spanish"], ["nl", "Dutch"],
   ])("requests %s field content with the chosen model and preserves its generated values", async (locale, language) => {
-    const fields = { ziel: "Original goal: déjà vu {count} $&", auftrag: "Original task: parse résumé.csv." };
+    const fields = { goal: "Original goal: déjà vu {count} $&", task: "Original task: parse résumé.csv." };
     const reply = JSON.stringify(fields);
     const completion = run({ chunks: [reply.slice(0, 25), reply.slice(25)], status: "cancelled" });
     const model = agent(completion);

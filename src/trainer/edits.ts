@@ -1,4 +1,4 @@
-import { translate as translateMessage, type Translate } from "../shared/i18n";
+import { defaultTranslate, type Translate } from "../shared/i18n";
 import type { SkillEdit, SkippedEdit } from "../shared/types";
 
 export const SLOW_START = "<!-- skill-trainer:slow -->";
@@ -29,7 +29,7 @@ export interface ApplyResult {
  * skill empty is skipped with a reason instead of failing the whole proposal.
  */
 export function applyEdits(skill: string, edits: SkillEdit[], options: ApplyOptions): ApplyResult {
-  const t: Translate = options.translate ?? ((key, values) => translateMessage("de", key, values));
+  const t: Translate = options.translate ?? defaultTranslate;
   const limit = Math.max(0, options.limit);
   const maxAdded = options.maxAddedChars ?? MAX_ADDED_CHARS;
   const maxEditChars = options.maxEditChars ?? MAX_EDIT_CHARS;

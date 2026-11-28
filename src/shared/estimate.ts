@@ -29,3 +29,31 @@ export function learningRateAt(max: number, step: number, steps: number): number
   const cosine = 0.5 * (1 + Math.cos(Math.PI * t));
   return Math.max(1, Math.round(cap * cosine));
 }
+
+/** Agent calls of a whole session, split into what the settings panel shows. */
+export interface SessionEstimate extends RunEstimate {
+  /** The check-author run in agent verification mode. */
+  checks: number;
+  total: number;
+}
+
+/**
+ * Upper bound of agent calls for a session: fine-tuning runs and optimizer calls when the
+ * session fine-tunes, one check-author run in agent mode, and one draft for create and pretrain.
+ */
+export function estimateSession(input: {
+  workflow: "train" | "pretrain" | "create";
+  trainAfterDraft: boolean;
+  verifyMode: "command" | "agent";
+  steps: number;
+  trainBatch: number;
+  selectionRepeats: number;
+  slowUpdate: boolean;
+}): SessionEstimate {
+  const draft = input.workflow !== "train";
+  const fineTune = !draft || input.trainAfterDraft;
+  const train = fineTune ? estimateRuns(input) : { attempts: 0, optimizer: 0 };
+  const checks = fineTune && input.verifyMode === "agent" ? 1 : 0;
+  const optimizer = train.optimizer + (draft ? 1 : 0);
+  return { attempts: train.attempts, checks, optimizer, total: train.attempts + checks + optimizer };
+}

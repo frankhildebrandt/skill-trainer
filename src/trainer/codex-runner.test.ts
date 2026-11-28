@@ -7,7 +7,7 @@ import { deriveFieldsWithCodex, executeWithCodex, proposeWithCodex } from "./cod
 beforeEach(() => { mocks.turn.mockReset(); });
 const trace = { status: "finished", finalText: '{"reasoning":"Improve","edits":[],"files":[],"slow":""}', toolCalls: 0, transcript: "", durationMs: 10, sawRead: false };
 function proposal() {
-  return { kind: "step" as const, skill: "# Skill", files: [], emptyGate: false, skillScope: "general" as const, auftrag: "Do the task.", train: [], rejected: [], learningRate: 2, model: "codex-test", cwd: "/tmp", signal: new AbortController().signal };
+  return { kind: "step" as const, skill: "# Skill", files: [], emptyGate: false, skillScope: "general" as const, task: "Do the task.", train: [], rejected: [], learningRate: 2, model: "codex-test", cwd: "/tmp", signal: new AbortController().signal };
 }
 
 describe("Codex inference workflows", () => {
@@ -63,8 +63,8 @@ describe("Codex inference workflows", () => {
   });
 
   it("derives localized fields without file tools and rejects failed inference", async () => {
-    mocks.turn.mockResolvedValue({ ...trace, finalText: '{"ziel":"Explain parsing.","auftrag":"Parse an input."}' });
-    expect(await deriveFieldsWithCodex({ model: "codex-test", skill: "# Parser", files: [], signal: new AbortController().signal, locale: "en" })).toEqual({ ziel: "Explain parsing.", auftrag: "Parse an input." });
+    mocks.turn.mockResolvedValue({ ...trace, finalText: '{"goal":"Explain parsing.","task":"Parse an input."}' });
+    expect(await deriveFieldsWithCodex({ model: "codex-test", skill: "# Parser", files: [], signal: new AbortController().signal, locale: "en" })).toEqual({ goal: "Explain parsing.", task: "Parse an input." });
     expect(mocks.turn.mock.calls[0][0]).toMatchObject({ readOnly: true, settingSources: [], prompt: expect.stringContaining("in English") });
     mocks.turn.mockResolvedValue({ ...trace, status: "error", error: "Rate limit" });
     await expect(proposeWithCodex(proposal())).rejects.toThrow("Rate limit");

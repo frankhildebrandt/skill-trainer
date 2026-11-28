@@ -34,7 +34,7 @@ describe("saveSkillOutput", () => {
     expect(result.backupPath).toBeNull();
     expect(await fs.readFile(path.join(destination, "SKILL.md"), "utf8")).toBe("# Created\n");
     expect((await fs.stat(path.join(destination, "scripts/check.sh"))).mode & 0o111).toBe(0o111);
-    await expect(saveSkillOutput(input)).rejects.toThrow(/existiert schon/);
+    await expect(saveSkillOutput(input)).rejects.toThrow(/already exists/);
     expect(await fs.readFile(path.join(destination, "SKILL.md"), "utf8")).toBe("# Created\n");
   });
 
@@ -49,7 +49,7 @@ describe("saveSkillOutput", () => {
       destination,
       create: false,
       stamp: "now",
-      originalFiles: [{ path: "SKILL.md" }, { path: "scripts/old.sh" }],
+      originalFiles: [{ path: "SKILL.md", text: "" }, { path: "scripts/old.sh", text: "" }],
       files: [{ path: "SKILL.md", text: "# After\n" }, { path: "references/new.md", text: "reference\n" }],
     });
     expect(await fs.readFile(path.join(destination, "personal.txt"), "utf8")).toBe("unrelated\n");
@@ -72,7 +72,7 @@ describe("saveSkillOutput", () => {
       stamp: "now",
       originalFiles: [{ path: "SKILL.md", text: "# Before\n" }],
       files: [{ path: "SKILL.md", text: "# After\n" }, { path: "references", text: "conflict" }],
-    })).rejects.toThrow(/keine Datei/);
+    })).rejects.toThrow(/not a file/);
     expect(await fs.readFile(path.join(destination, "SKILL.md"), "utf8")).toBe("# Before\n");
     expect(await fs.readFile(path.join(destination, "references/user.md"), "utf8")).toBe("keep\n");
     expect((await fs.readdir(root)).sort()).toEqual(["skill"]);
@@ -110,7 +110,7 @@ describe("saveSkillOutput", () => {
       stamp: "now",
       originalFiles: [{ path: "SKILL.md", text: "# Before\n" }],
       files: [{ path: "SKILL.md", text: "# After\n" }, { path: "user.md", text: "generated" }],
-    })).rejects.toThrow(/andere Datei/);
+    })).rejects.toThrow(/overwrite an unrelated/);
     expect(await fs.readFile(path.join(destination, "user.md"), "utf8")).toBe("user's new file\n");
     expect(await fs.readFile(path.join(destination, "SKILL.md"), "utf8")).toBe("# Before\n");
   });
@@ -130,11 +130,11 @@ describe("saveSkillOutput", () => {
       stamp: "now",
       files: [{ path: "SKILL.md", text: "# After\n" }, { path: "references/notes.md", text: "overwrite" }],
     };
-    await expect(saveSkillOutput(input)).rejects.toThrow(/Links/);
+    await expect(saveSkillOutput(input)).rejects.toThrow(/Symbolic links/);
     expect(await fs.readFile(path.join(outside, "notes.md"), "utf8")).toBe("outside\n");
     const linked = path.join(root, "linked");
     await fs.symlink(destination, linked);
-    await expect(saveSkillOutput({ ...input, destination: linked })).rejects.toThrow(/Link/);
+    await expect(saveSkillOutput({ ...input, destination: linked })).rejects.toThrow(/symbolic link/);
     expect(await fs.readFile(path.join(destination, "SKILL.md"), "utf8")).toBe("# Before\n");
   });
 
@@ -157,6 +157,6 @@ it("can replace an emptied managed directory with a companion file", async () =>
   await fs.mkdir(path.join(destination, "refs"), { recursive: true });
   await fs.writeFile(path.join(destination, "SKILL.md"), "# Before\n");
   await fs.writeFile(path.join(destination, "refs/old.md"), "old");
-  await saveSkillOutput({ destination, create: false, stamp: "now", originalFiles: [{ path: "SKILL.md" }, { path: "refs/old.md" }], files: [{ path: "SKILL.md", text: "# After\n" }, { path: "refs", text: "new reference" }] });
+  await saveSkillOutput({ destination, create: false, stamp: "now", originalFiles: [{ path: "SKILL.md", text: "" }, { path: "refs/old.md", text: "" }], files: [{ path: "SKILL.md", text: "# After\n" }, { path: "refs", text: "new reference" }] });
   expect(await fs.readFile(path.join(destination, "refs"), "utf8")).toBe("new reference");
 });

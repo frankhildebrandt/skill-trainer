@@ -1,5 +1,4 @@
-import type { ProviderConfig } from "../shared/provider";
-import { translate, type Translate } from "../shared/i18n";
+import { defaultTranslate, type Translate } from "../shared/i18n";
 import { LocalizedError } from "../shared/localized-error";
 import path from "node:path";
 import fs from "node:fs/promises";
@@ -29,8 +28,8 @@ export interface AgentTrace {
   error?: string;
 }
 
+/** One agent turn of the target model, independent of the provider that runs it. */
 export interface ExecuteRequest {
-  provider?: ProviderConfig;
   cwd: string;
   model: string;
   prompt: string;
@@ -72,7 +71,7 @@ export interface AttemptRequest {
  * any runner state such as the agent store; other runs leave no folder behind.
  */
 export async function performAttempt(input: AttemptRequest): Promise<Trajectory> {
-  const t: Translate = input.translate ?? ((key, values) => translate("de", key, values));
+  const t: Translate = input.translate ?? defaultTranslate;
   throwIfAborted(input.signal);
   const snapshot = path.join(input.runDir, "workspace");
   const iso =

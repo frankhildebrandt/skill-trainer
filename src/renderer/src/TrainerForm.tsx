@@ -1,11 +1,14 @@
-import { PROVIDERS, restoreProvider, type ProviderKind } from "@shared/provider";
-import { useEffect, useId, useRef, useState } from "react";
+import { PROVIDER_KINDS, describeProvider, restoreProvider, type ProviderKind } from "@shared/provider";
+import { useId, useRef } from "react";
 import { matchesSkill } from "@shared/project-skill";
-import type { ModelOption, ProjectSkill, TrainRequest } from "@shared/types";
+import type { ModelOption, ProjectSkill, FormState } from "@shared/types";
 import { BudgetFields } from "./BudgetFields";
 import { NumberField } from "./NumberField";
 import { useI18n } from "./i18n";
+import { useEndpointModels } from "./useEndpointModels";
+import type { Translate } from "@shared/i18n";
 
+/** The settings form of a training tab: provider, workflow, skill, task, verification, models and budgets. */
 export function TrainerForm({
   form,
   running,
@@ -23,7 +26,7 @@ export function TrainerForm({
   onDerive,
   deriving,
 }: {
-  form: TrainRequest;
+  form: FormState;
   running: boolean;
   deriving: boolean;
   models: ModelOption[];
@@ -31,7 +34,7 @@ export function TrainerForm({
   skillName: string | null;
   projectSkills: ProjectSkill[];
   skillsNote: string | null;
-  onChange: (form: TrainRequest) => void;
+  onChange: (form: FormState) => void;
   onProviderChange: (provider: ProviderKind) => void;
   onChooseSkill: () => void;
   onChooseDestination: () => void;
@@ -41,31 +44,15 @@ export function TrainerForm({
 }) {
   const { t } = useI18n();
   const provider = restoreProvider(form.provider);
-  const compatible = provider.kind !== "cursor" && provider.kind !== "codex";
-  const [remoteModels, setRemoteModels] = useState<ModelOption[]>([]);
-  const [remoteModelError, setRemoteModelError] = useState("");
-  const models = compatible ? remoteModels : builtinModels;
-  const modelError = compatible ? remoteModelError : builtinModelError;
-  useEffect(() => {
-    setRemoteModels([]);
-    setRemoteModelError("");
-    if (!compatible) return;
-    let cancelled = false;
-    const timer = setTimeout(() => {
-      void window.trainer.listModels(provider).then((result) => {
-        if (cancelled) return;
-        setRemoteModels(result.models);
-        setRemoteModelError(result.error ?? "");
-      }).catch((error: unknown) => {
-        if (!cancelled) setRemoteModelError(error instanceof Error ? error.message : String(error));
-      });
-    }, 400);
-    return () => { cancelled = true; clearTimeout(timer); };
-  }, [provider.kind, provider.baseUrl, provider.apiKeyEnv]);
+  const descriptor = describeProvider(provider.kind);
+  const apiKeyAuth = descriptor.auth === "apiKeyEnv";
+  const endpoint = useEndpointModels(provider.kind, provider.baseUrl, provider.apiKeyEnv);
+  const models = apiKeyAuth ? endpoint.models : builtinModels;
+  const modelError = apiKeyAuth ? endpoint.error : builtinModelError;
   const paths = useRef({ create: "", existing: "" });
-  const workflow = form.workflow ?? "train";
+  const workflow = form.workflow;
   const draft = workflow !== "train";
-  const fineTune = !draft || form.trainAfterDraft !== false;
+  const fineTune = !draft || form.trainAfterDraft;
   const locked = running || deriving;
   const deriveModelId = fineTune ? form.targetModel : form.optimizerModel;
   const deriveModel = models.find((model) => model.id === deriveModelId)?.label ?? deriveModelId;
@@ -82,15 +69,15 @@ export function TrainerForm({
       <label>
         {t("form.provider")}
         <select value={provider.kind} disabled={locked} onChange={(event) => onProviderChange(event.target.value as ProviderKind)}>
-          {Object.entries(PROVIDERS).map(([kind, preset]) => <option key={kind} value={kind}>{kind === "compatible" ? t("provider.custom") : preset.label}</option>)}
+          {PROVIDER_KINDS.map((kind) => <option key={kind} value={kind}>{providerName(kind, t)}</option>)}
         </select>
-        {provider.kind === "codex" ? <small>{t("form.codexSetup")}</small> : null}
-        {!compatible && modelError ? <small role="status">{modelError}</small> : null}
+        {descriptor.setupHintKey ? <small>{t(descriptor.setupHintKey)}</small> : null}
+        {!apiKeyAuth && modelError ? <small role="status">{modelError}</small> : null}
       </label>
-      {compatible ? <>
-        <label>{t("provider.url")}
+      {apiKeyAuth ? <>
+        {descriptor.needsBaseUrl ? <label>{t("provider.url")}
           <input type="url" required value={provider.baseUrl} disabled={locked} onChange={(event) => onChange({ ...form, provider: { ...provider, baseUrl: event.target.value } })} />
-        </label>
+        </label> : null}
         <label>{t("provider.keyEnv")}
           <input value={provider.apiKeyEnv} disabled={locked} placeholder="OPENAI_API_KEY" onChange={(event) => onChange({ ...form, provider: { ...provider, apiKeyEnv: event.target.value } })} />
           <small>{t("provider.keyHint")}</small>
@@ -111,7 +98,7 @@ export function TrainerForm({
           <label>
             {t("form.skillName")}
             <input
-              value={form.skillName ?? ""}
+              value={form.skillName}
               disabled={locked}
               required
               pattern="[a-z0-9]+(-[a-z0-9]+)*"
@@ -175,7 +162,7 @@ export function TrainerForm({
           <label>
             {workflow === "create" ? t("form.describeSkill") : t("form.pretrainGoal")}
             <textarea
-              value={form.skillBrief ?? ""}
+              value={form.skillBrief}
               disabled={locked}
               required
               rows={5}
@@ -186,7 +173,7 @@ export function TrainerForm({
           <label className="check">
             <input
               type="checkbox"
-              checked={form.trainAfterDraft !== false}
+              checked={form.trainAfterDraft}
               disabled={locked}
               onChange={(event) => onChange({ ...form, trainAfterDraft: event.target.checked })}
             />
@@ -210,10 +197,10 @@ export function TrainerForm({
               </button>
             </div>
             <textarea
-              value={form.auftrag}
+              value={form.task}
               disabled={locked}
               required
-              onChange={(event) => onChange({ ...form, auftrag: event.target.value })}
+              onChange={(event) => onChange({ ...form, task: event.target.value })}
               rows={4}
               placeholder={t("form.taskPlaceholder")}
             />
@@ -256,7 +243,7 @@ export function TrainerForm({
           <label>
             {t("form.ownWords")}
             <textarea
-              value={form.skillBrief ?? ""}
+              value={form.skillBrief}
               disabled={locked}
               rows={3}
               placeholder={t("form.goalPlaceholder")}
@@ -266,8 +253,8 @@ export function TrainerForm({
         ) : null}
       </fieldset>
       <div className="grid">
-        {fineTune ? <ModelField custom={compatible} label={t("form.targetModel")} models={models} value={form.targetModel} disabled={locked} onChange={(targetModel) => onChange({ ...form, targetModel })} /> : null}
-        <ModelField custom={compatible} label={t("form.optimizer")} models={models} value={form.optimizerModel} disabled={locked} onChange={(optimizerModel) => onChange({ ...form, optimizerModel })} />
+        {fineTune ? <ModelField custom={apiKeyAuth} label={t("form.targetModel")} models={models} value={form.targetModel} disabled={locked} onChange={(targetModel) => onChange({ ...form, targetModel })} /> : null}
+        <ModelField custom={apiKeyAuth} label={t("form.optimizer")} models={models} value={form.optimizerModel} disabled={locked} onChange={(optimizerModel) => onChange({ ...form, optimizerModel })} />
       </div>
       {fineTune ? (
         <>
@@ -294,12 +281,13 @@ export function TrainerForm({
           </details>
         </>
       ) : null}
-      {!form.budget?.unlimited ? <NumberField label={t("form.learningRate")} value={form.learningRate} disabled={locked} onChange={(learningRate) => onChange({ ...form, learningRate })} /> : null}
+      {!form.budget.unlimited ? <NumberField label={t("form.learningRate")} value={form.learningRate} disabled={locked} onChange={(learningRate) => onChange({ ...form, learningRate })} /> : null}
       <BudgetFields form={form} running={locked} onChange={onChange} />
     </>
   );
 }
 
+/** Skill selection: a select of the project's skills plus a path picker. */
 function SkillField({
   form,
   running,
@@ -309,12 +297,12 @@ function SkillField({
   onChange,
   onChooseSkill,
 }: {
-  form: TrainRequest;
+  form: FormState;
   running: boolean;
   skillName: string | null;
   projectSkills: ProjectSkill[];
   skillsNote: string | null;
-  onChange: (form: TrainRequest) => void;
+  onChange: (form: FormState) => void;
   onChooseSkill: () => void;
 }) {
   const { t } = useI18n();
@@ -346,6 +334,7 @@ function SkillField({
   );
 }
 
+/** A model select for sign-in providers, or a free model ID input with suggestions for key-based ones. */
 function ModelField({ label, models, value, disabled, onChange, custom }: {
   custom?: boolean;
   label: string;
@@ -369,4 +358,10 @@ function ModelField({ label, models, value, disabled, onChange, custom }: {
       </select>}
     </label>
   );
+}
+
+/** The select label of a provider: a localized name for generic entries, else the product name. */
+function providerName(kind: ProviderKind, t: Translate): string {
+  const descriptor = describeProvider(kind);
+  return descriptor.labelKey ? t(descriptor.labelKey) : descriptor.label;
 }

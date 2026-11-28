@@ -1,11 +1,12 @@
 import type { SessionSummary } from "@shared/types";
-import { translate, type Locale } from "../../shared/i18n";
-import { isImprovement } from "../../shared/score";
+import { DEFAULT_LOCALE, translate, type Locale } from "@shared/i18n";
+import { isImprovement } from "@shared/score";
 
+/** True when the best skill differs from the original in SKILL.md or any file. */
 export function bundleChanged(summary: SessionSummary): boolean {
   if (summary.bestSkill.trim() !== summary.originalSkill.trim()) return true;
-  const left = summary.originalFiles ?? [];
-  const right = summary.bestFiles ?? [];
+  const left = summary.originalFiles;
+  const right = summary.bestFiles;
   if (left.length !== right.length) return true;
   return right.some((file) => {
     const other = left.find((item) => item.path === file.path);
@@ -18,7 +19,8 @@ export function measuredImprovement(summary: SessionSummary): boolean {
   return summary.best.runs > 0 && isImprovement(summary.best, summary.baseline);
 }
 
-export function resultTitle(summary: SessionSummary, locale: Locale = "de"): string {
+/** One-line verdict of a session for the report and the tab status. */
+export function resultTitle(summary: SessionSummary, locale: Locale = DEFAULT_LOCALE): string {
   if (measuredImprovement(summary)) return translate(locale, "runs.report.improved");
   if (summary.draft && bundleChanged(summary)) {
     return translate(locale, summary.best.runs > 0 ? "runs.report.draftTrained" : "runs.report.draftPrepared");
@@ -27,7 +29,8 @@ export function resultTitle(summary: SessionSummary, locale: Locale = "de"): str
   return translate(locale, "runs.report.noImprovement");
 }
 
-export function reportBody(summary: SessionSummary, locale: Locale = "de"): string {
+/** The Markdown body of the report: draft note, scores, error and cancellation. */
+export function reportBody(summary: SessionSummary, locale: Locale = DEFAULT_LOCALE): string {
   const t = (key: Parameters<typeof translate>[1], params?: Parameters<typeof translate>[2]) => translate(locale, key, params);
   const lines = [resultTitle(summary, locale)];
   if (summary.draft) {

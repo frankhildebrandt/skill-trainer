@@ -9,7 +9,7 @@ import { trainSkill } from "./loop";
 const document = "---\nname: parser-helper\ndescription: Handle parser tasks.\n---\n\n# Parser\nUse the helper.\n";
 const request: TrainRequest = {
   workflow: "create", skillName: "parser-helper", skillBrief: "Build a parser helper with executable scripts.",
-  trainAfterDraft: false, skillPath: "/tmp/new-skill", workspacePath: "/tmp/project", auftrag: "", extraTasks: "",
+  trainAfterDraft: false, skillPath: "/tmp/new-skill", workspacePath: "/tmp/project", task: "", extraTasks: "",
   targetModel: "", optimizerModel: "composer-2.5", verifyMode: "command", verifyCommand: "",
   steps: 1, trainBatch: 1, selectionRepeats: 1, concurrency: 1, learningRate: 3,
   slowUpdate: false, gateOnEmptyRepo: false, attemptTimeoutMin: 12, verifyTimeoutSec: 180,
@@ -64,8 +64,8 @@ describe("skill drafting", () => {
   it("rejects malformed drafts and proposals whose edits were all over budget", async () => {
     const original = { root: "memory", document, files: [{ path: "SKILL.md", text: document }], name: "parser-helper" };
     const config = normalizeRequest({ ...request, workflow: "pretrain" });
-    await expect(prepareSkillDraft(config, original, new AbortController().signal, async () => ({ ...proposal, files: [{ op: "write", path: "SKILL.md", content: "# No frontmatter" }] }), () => undefined)).rejects.toThrow(/Frontmatter/);
-    await expect(prepareSkillDraft({ ...config, budget: { ...DEFAULT_BUDGET, maxFileChars: 1 } }, original, new AbortController().signal, async () => proposal, () => undefined)).rejects.toThrow(/keinen geänderten/);
+    await expect(prepareSkillDraft(config, original, new AbortController().signal, async () => ({ ...proposal, files: [{ op: "write", path: "SKILL.md", content: "# No frontmatter" }] }), () => undefined)).rejects.toThrow(/frontmatter/);
+    await expect(prepareSkillDraft({ ...config, budget: { ...DEFAULT_BUDGET, maxFileChars: 1 } }, original, new AbortController().signal, async () => proposal, () => undefined)).rejects.toThrow(/did not produce a changed/);
   });
 
   it("does not retain a draft produced after cancellation", async () => {

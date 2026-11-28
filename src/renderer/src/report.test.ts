@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
-import type { SessionSummary } from "../../shared/types";
+import type { SessionSummary } from "@shared/types";
 import { bundleChanged, measuredImprovement, reportBody, resultTitle } from "./report";
 
 function summary(patch: Partial<SessionSummary> = {}): SessionSummary {
   const score = { gate: 0, hard: 0, soft: 0, runs: 0, passes: 0, toolCalls: 0 };
   return {
+    workflow: "create",
     originalSkill: "",
     bestSkill: "# New skill",
+    originalFiles: [],
+    bestFiles: [],
     baseline: score,
     best: score,
     steps: [],
@@ -24,24 +27,24 @@ describe("workflow report", () => {
     const draft = summary();
     expect(bundleChanged(draft)).toBe(true);
     expect(measuredImprovement(draft)).toBe(false);
-    expect(resultTitle(draft)).toContain("ungemessen");
-    expect(reportBody(draft)).toContain("keine Leistungsmessung");
-    expect(reportBody(draft)).not.toContain("0/0");
+    expect(resultTitle(draft, "de")).toContain("ungemessen");
+    expect(reportBody(draft, "de")).toContain("keine Leistungsmessung");
+    expect(reportBody(draft, "de")).not.toContain("0/0");
   });
 
   it("keeps a prepared draft saveable when fine-tuning fails before a baseline", () => {
     const draft = summary({ error: "Prüfbefehl bereits grün" });
     expect(bundleChanged(draft)).toBe(true);
-    expect(resultTitle(draft)).toContain("Entwurf vorbereitet");
-    expect(reportBody(draft)).toContain(draft.error);
+    expect(resultTitle(draft, "de")).toContain("Entwurf vorbereitet");
+    expect(reportBody(draft, "de")).toContain(draft.error);
   });
 
   it("distinguishes a tested draft from a gated improvement", () => {
     const baseline = { gate: 0.9, hard: 1, soft: 0.33, runs: 2, passes: 2, toolCalls: 16 };
     const draft = summary({ baseline, best: baseline, fineTuned: true });
-    expect(resultTitle(draft)).toBe("Entwurf trainiert");
-    expect(reportBody(draft)).toContain("keine zusätzliche Verbesserung");
-    expect(resultTitle({ ...draft, best: { ...baseline, gate: 0.95, toolCalls: 4 } })).toBe("Bessere Fassung gemessen");
+    expect(resultTitle(draft, "de")).toBe("Entwurf trainiert");
+    expect(reportBody(draft, "de")).toContain("keine zusätzliche Verbesserung");
+    expect(resultTitle({ ...draft, best: { ...baseline, gate: 0.95, toolCalls: 4 } }, "de")).toBe("Bessere Fassung gemessen");
   });
 
   it("claims an improvement only when the lexicographic comparison says so", () => {

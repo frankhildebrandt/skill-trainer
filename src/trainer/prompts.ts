@@ -1,6 +1,8 @@
-import type { FileEdit, OptimizerBudget, Rejection, SkillEdit, SkillFile, Trajectory } from "../shared/types";
+import type { FileEdit, OptimizerBudget, ProposalKind, Rejection, SkillEdit, SkillFile, Trajectory } from "../shared/types";
+import { isDraftWorkflow } from "../shared/workflow";
 import { DEFAULT_BUDGET } from "../shared/budget";
 
+/** The target model's prompt for one attempt: the skill as procedure, the task and how it is graded. */
 export function buildTargetPrompt(input: {
   skill: string;
   task: string;
@@ -38,7 +40,8 @@ ${input.task}
 `;
 }
 
-export function buildCheckAuthorPrompt(input: { auftrag: string; emptyGate: boolean }): string {
+/** The prompt that lets the target model write a grading script that fails before the task is done. */
+export function buildCheckAuthorPrompt(input: { task: string; emptyGate: boolean }): string {
   const gate = input.emptyGate
     ? `Later grading runs in a new empty git repository. The script must be runnable there, with no files from this project except the skill. It must fail while the module or add-on is absent. Do not import this project as a library, and do not assume its packages, venv, or node_modules exist in that empty repo.`
     : `Later grading runs in a fresh copy of this project, before the task is done. The script must fail on that copy and exit 0 only after the task is actually complete.`;
@@ -56,21 +59,22 @@ Rules:
 - ${gate}
 
 <task>
-${input.auftrag}
+${input.task}
 </task>
 `;
 }
 
+/** The optimizer prompt: current skill folder, rollout evidence, rejected attempts, budget and the expected JSON shape. */
 export function buildOptimizerPrompt(input: {
   skill: string;
-  kind: "step" | "slow" | "create" | "pretrain";
+  kind: ProposalKind;
   learningRate: number;
   train: Trajectory[];
   rejected: Rejection[];
   files?: SkillFile[];
   emptyGate?: boolean;
   skillScope?: "general" | "specific";
-  auftrag?: string;
+  task?: string;
   skillBrief?: string;
   budget?: OptimizerBudget;
 }): string {
@@ -106,7 +110,7 @@ export function buildOptimizerPrompt(input: {
   const slowHint = input.kind === "slow"
     ? `This is a slow update. Put the durable lesson in the "slow" string (plain markdown${budget.unlimited ? " without a harness length limit" : `, at most ${Math.min(budget.maxEditChars, budget.maxAddedChars)} characters`}). You may also propose edits and file operations within the budget above.`
     : `Leave "slow" as an empty string.`;
-  const drafting = input.kind === "create" || input.kind === "pretrain";
+  const drafting = isDraftWorkflow(input.kind);
   const draftHint = input.kind === "create"
     ? `Create a new skill folder from the brief below, only after you have read the repository. There are no rollout results yet. Write the complete SKILL.md using a "write" operation in "files", plus any useful references, scripts, or assets. Give SKILL.md YAML frontmatter with a name and a description that explains when to use it.`
     : input.kind === "pretrain"
@@ -129,10 +133,10 @@ The skill must make the next agent reach the task with less searching and fewer 
 ${draftHint}
 ${input.skillBrief ? `\nSkill brief:\n<brief>\n${input.skillBrief}\n</brief>\n` : ""}
 ${
-  input.skillScope === "specific" && input.auftrag
+  input.skillScope === "specific" && input.task
     ? `
 Assignment to encode:
-${input.auftrag}
+${input.task}
 `
     : ""
 }

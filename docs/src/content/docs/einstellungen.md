@@ -68,7 +68,7 @@ Cursor ist voreingestellt. Zusätzlich stehen Codex App Server, OpenAI, OpenRout
 - LM Studio: `http://localhost:1234/v1`
 - OpenAI-kompatibel: `http://localhost:8000/v1`, frei anpassbar
 
-**Umgebungsvariable für API-Schlüssel** enthält den Namen der Variable, deren Wert der App-Prozess beim Start erbt. Für OpenAI ist `OPENAI_API_KEY` voreingestellt, für OpenRouter `OPENROUTER_API_KEY`. Lokale Server ohne Anmeldung lassen dieses Feld leer. Die App speichert nur den Variablennamen, keinen Schlüsselwert. Siehe [Installation](/docs/installation/).
+**Umgebungsvariable für API-Schlüssel** enthält den Namen der Variable, deren Wert der App-Prozess beim Start erbt. Für OpenAI ist `OPENAI_API_KEY` voreingestellt, für OpenRouter `OPENROUTER_API_KEY`. Lokale Server ohne Anmeldung lassen dieses Feld leer. Der Name besteht aus Großbuchstaben, Ziffern und Unterstrichen und endet auf `_KEY`, `_API_KEY`, `_TOKEN` oder `_SECRET`; so kann die Einstellung keine fremde Variable wie `PATH` auslesen. Die App speichert nur den Variablennamen, keinen Schlüsselwert. Siehe [Installation](/docs/installation/).
 
 Der Anbieter gilt auch für **Mit Modell füllen** und die Erstellung von Prüfskripten. OpenAI-kompatible Anbieter benötigen keine Cursor- oder Codex-Anmeldung. Für Projektanalyse und Training müssen Modell und Endpunkt Tool Calling unterstützen. Diese Anbindung verwendet Chat Completions; Aktivität erscheint nach jeder abgeschlossenen Modellrunde. Cursor und Codex liefern ihre Aktivität als Stream.
 

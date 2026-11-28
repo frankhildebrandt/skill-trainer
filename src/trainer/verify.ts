@@ -1,4 +1,4 @@
-import { translate, type Translate } from "../shared/i18n";
+import { defaultTranslate, type Translate } from "../shared/i18n";
 import { spawn, type ChildProcess } from "node:child_process";
 import { childEnv } from "./child-env";
 
@@ -17,7 +17,7 @@ const ownsGroup = process.platform !== "win32";
  * Timeout and cancel kill the whole group, so grandchildren cannot keep the run alive,
  * and leftovers are killed once the shell has exited.
  */
-export function runVerify(command: string, cwd: string, timeoutMs: number, signal: AbortSignal, t: Translate = (key, values) => translate("de", key, values)): Promise<VerifyResult> {
+export function runVerify(command: string, cwd: string, timeoutMs: number, signal: AbortSignal, t: Translate = defaultTranslate): Promise<VerifyResult> {
   return new Promise((resolve) => {
     if (signal.aborted) {
       resolve({ exitCode: null, output: t("diagnostics.verifyCancelled") });

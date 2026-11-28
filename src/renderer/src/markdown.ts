@@ -1,4 +1,4 @@
-import { firstJsonObject } from "../../shared/json-object";
+import { firstJsonObject } from "@shared/json-object";
 
 export type Inline =
   | { type: "text"; text: string }

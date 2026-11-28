@@ -1,4 +1,4 @@
-import { translate, type Locale, type Translate } from "../shared/i18n";
+import { DEFAULT_LOCALE, translate, type Locale, type Translate } from "../shared/i18n";
 import type { SkillDraft, TrainerEvent } from "../shared/types";
 import { applyProposal } from "./candidate";
 import type { NormalizedTrain } from "./config";
@@ -14,7 +14,7 @@ export async function prepareSkillDraft(
   signal: AbortSignal,
   propose: TrainerDeps["propose"],
   emit: (event: TrainerEvent) => void,
-  locale: Locale = "de",
+  locale: Locale = DEFAULT_LOCALE,
 ): Promise<SkillDraft> {
   const t: Translate = (key, values) => translate(locale, key, values);
   if (config.workflow === "train") throw new Error(t("trainer.noDraftNeeded"));
@@ -26,7 +26,7 @@ export async function prepareSkillDraft(
   const proposal = await propose({
     skill, files: bundle.files, kind: config.workflow, learningRate: config.learningRate,
     budget: config.budget, skillBrief: config.skillBrief, train: [], rejected: [],
-    emptyGate: config.gateOnEmptyRepo, skillScope: config.skillScope, auftrag: config.auftrag,
+    emptyGate: config.gateOnEmptyRepo, skillScope: config.skillScope, task: config.task,
     workspacePath: config.workspacePath, signal,
   });
   throwIfAborted(signal);

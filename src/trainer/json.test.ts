@@ -50,9 +50,9 @@ describe("parseProposal", () => {
   });
 
   it("rejects JSON objects that are not proposals", () => {
-    expect(() => parseProposal({})).toThrow(/keinen Vorschlag/);
-    expect(() => parseProposal({ type: "module" })).toThrow(/keinen Vorschlag/);
-    expect(() => parseProposal({ reasoning: 3, edits: "none" })).toThrow(/keinen Vorschlag/);
+    expect(() => parseProposal({})).toThrow(/no proposal/);
+    expect(() => parseProposal({ type: "module" })).toThrow(/no proposal/);
+    expect(() => parseProposal({ reasoning: 3, edits: "none" })).toThrow(/no proposal/);
   });
 
   it("accepts any proposal that carries reasoning, edits or files", () => {

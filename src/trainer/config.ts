@@ -1,8 +1,9 @@
-import { isProviderKind, restoreProvider, type ProviderConfig } from "../shared/provider";
-import { translate, type Locale, type Translate } from "../shared/i18n";
-import { DEFAULT_BUDGET } from "../shared/budget";
-import { estimateRuns } from "../shared/estimate";
-import type { OptimizerBudget, SkillScope, SkillWorkflow, TrainRequest } from "../shared/types";
+import { isKnownProvider, restoreProvider, type ProviderConfig } from "../shared/provider";
+import { DEFAULT_LOCALE, translate, type Locale, type Translate } from "../shared/i18n";
+import { DEFAULT_BUDGET, DEFAULT_RUN_BUDGET } from "../shared/budget";
+import { isSkillWorkflow } from "../shared/workflow";
+import { estimateSession } from "../shared/estimate";
+import type { OptimizerBudget, SkillScope, SkillWorkflow, TrainRequest, VerifyMode } from "../shared/types";
 import { extraLines } from "./tasks";
 
 export interface NormalizedTrain {
@@ -15,9 +16,9 @@ export interface NormalizedTrain {
   runBudget: number | null;
   skillPath: string;
   workspacePath: string;
-  auftrag: string;
+  task: string;
   extraTasks: string[];
-  verifyMode: "command" | "agent";
+  verifyMode: VerifyMode;
   verifyCommand: string;
   targetModel: string;
   optimizerModel: string;
@@ -33,16 +34,16 @@ export interface NormalizedTrain {
   verifyTimeoutMs: number;
 }
 
-export function normalizeRequest(request: TrainRequest, locale: Locale = "de"): NormalizedTrain {
+/** Validates a training request and turns it into the trainer configuration; errors are in `locale`. */
+export function normalizeRequest(request: TrainRequest, locale: Locale = DEFAULT_LOCALE): NormalizedTrain {
   const t: Translate = (key, values) => translate(locale, key, values);
-  const kind = typeof request.provider === "string" ? request.provider : request.provider?.kind;
-  if (request.provider !== undefined && !isProviderKind(kind)) throw new Error(t("trainer.unknownProvider"));
+  if (!isKnownProvider(request.provider)) throw new Error(t("trainer.unknownProvider"));
   const workflow = request.workflow ?? "train";
-  if (!["train", "pretrain", "create"].includes(workflow)) throw new Error(t("trainer.unknownWorkflow"));
+  if (!isSkillWorkflow(workflow)) throw new Error(t("trainer.unknownWorkflow"));
   const trainAfterDraft = workflow === "train" || request.trainAfterDraft !== false;
   const skillName = request.skillName?.trim() ?? "";
   const skillBrief = request.skillBrief?.trim() ?? "";
-  const auftrag = request.auftrag.trim();
+  const task = request.task.trim();
   const verifyMode = request.verifyMode === "agent" ? "agent" : "command";
   const verifyCommand = (request.verifyCommand ?? "").trim();
   const skillPath = request.skillPath.trim();
@@ -58,7 +59,7 @@ export function normalizeRequest(request: TrainRequest, locale: Locale = "de"): 
   if (workflow !== "train" && !skillBrief) throw new Error(t("trainer.describeSkill"));
   if (!workspacePath) throw new Error(t("trainer.chooseProject"));
   if (trainAfterDraft) {
-    if (!auftrag) throw new Error(t("trainer.missingTask"));
+    if (!task) throw new Error(t("trainer.missingTask"));
     if (verifyMode === "command" && !verifyCommand) {
       throw new Error(t("trainer.missingCheck"));
     }
@@ -74,13 +75,9 @@ export function normalizeRequest(request: TrainRequest, locale: Locale = "de"): 
   const attemptTimeoutMin = positiveInt(request.attemptTimeoutMin, t("trainer.attemptTimeout"), t);
   const verifyTimeoutSec = positiveInt(request.verifyTimeoutSec, t("trainer.verifyTimeout"), t);
   const budget = normalizeBudget(request.budget, t);
-  const runBudget = request.runBudget === null ? null : positiveInt(request.runBudget ?? 48, t("trainer.runBudget"), t);
+  const runBudget = request.runBudget === null ? null : positiveInt(request.runBudget ?? DEFAULT_RUN_BUDGET, t("trainer.runBudget"), t);
   const extras = extraLines(request.extraTasks ?? "");
-  const estimate = trainAfterDraft
-    ? estimateRuns({ steps, trainBatch, selectionRepeats, slowUpdate: Boolean(request.slowUpdate) })
-    : { attempts: 0, optimizer: 0 };
-  const calls = estimate.attempts + estimate.optimizer
-    + (trainAfterDraft && verifyMode === "agent" ? 1 : 0) + (workflow !== "train" ? 1 : 0);
+  const calls = estimateSession({ workflow, trainAfterDraft, verifyMode, steps, trainBatch, selectionRepeats, slowUpdate: Boolean(request.slowUpdate) }).total;
   if (!Number.isSafeInteger(calls)) throw new Error(t("trainer.tooManyRuns"));
   if (runBudget !== null && calls > runBudget) {
     throw new Error(t("trainer.budgetExceeded", { calls, budget: runBudget }));
@@ -89,7 +86,7 @@ export function normalizeRequest(request: TrainRequest, locale: Locale = "de"): 
   return {
     provider: restoreProvider(request.provider),
     workflow, skillName, skillBrief, trainAfterDraft, budget, runBudget,
-    skillPath, workspacePath, auftrag, extraTasks: extras, verifyMode,
+    skillPath, workspacePath, task, extraTasks: extras, verifyMode,
     verifyCommand: verifyMode === "agent" ? "" : verifyCommand,
     targetModel, optimizerModel, steps, trainBatch, selectionRepeats, concurrency, learningRate,
     slowUpdate: Boolean(request.slowUpdate),
@@ -105,6 +102,7 @@ function positiveInt(value: number, label: string, t: Translate): number {
   return value;
 }
 
+/** The optimizer edit budget with defaults for missing limits; every limit must be a positive integer. */
 function normalizeBudget(value: OptimizerBudget | undefined, t: Translate): OptimizerBudget {
   const budget = { ...DEFAULT_BUDGET, ...value };
   return {

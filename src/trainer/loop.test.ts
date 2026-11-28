@@ -280,7 +280,7 @@ describe("trainSkill", () => {
 function baseConfig(overrides: { slowUpdate: boolean; steps: number; gateOnEmptyRepo?: boolean }) {
   return {
     skill: "---\nname: demo\n---\n\n# Demo\n\nLook around.\n",
-    auftrag: "Make the parser accept empty files.",
+    task: "Make the parser accept empty files.",
     extraTasks: [],
     targetModel: "composer-2.5",
     steps: overrides.steps,

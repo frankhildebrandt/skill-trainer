@@ -65,7 +65,7 @@ describe("checks", () => {
   it("rejects a script that leaves the checks directory", () => {
     expect(() =>
       assertChecks([{ path: ".skill-trainer/checks/../../etc/passwd", text: "exit 1\n" }]),
-    ).toThrow(/außerhalb/);
+    ).toThrow(/outside/);
     expect(() => assertChecks([])).toThrow(/run\.sh/);
   });
 

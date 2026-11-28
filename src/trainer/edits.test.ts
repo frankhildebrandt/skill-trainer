@@ -54,7 +54,7 @@ describe("applyEdits", () => {
     );
     expect(result.applied).toHaveLength(1);
     expect(result.skill).toContain("Run `npm test` before you edit parsers.");
-    expect(result.skipped[0]?.reason).toMatch(/eindeutig/);
+    expect(result.skipped[0]?.reason).toMatch(/ambiguous/);
   });
 
   it("does not let a step edit rewrite the slow region", () => {
@@ -77,7 +77,7 @@ describe("applyEdits", () => {
       { limit: 1 },
     );
     expect(result.applied).toHaveLength(1);
-    expect(result.skipped[0]?.reason).toMatch(/Lernrate/);
+    expect(result.skipped[0]?.reason).toMatch(/Learning rate/);
     const slowAt = result.skill.indexOf(SLOW_START);
     expect(result.skill.indexOf("First rule.")).toBeLessThan(slowAt);
     expect(result.skill).toContain(SLOW_END);
@@ -95,8 +95,8 @@ describe("applyEdits", () => {
   it("uses custom edit length and total growth budgets", () => {
     const content = "x".repeat(3000);
     const edits = [{ op: "append" as const, target: "", content }];
-    expect(applyEdits(skill, edits, { limit: 1 }).skipped[0]?.reason).toMatch(/zu lang/);
-    expect(applyEdits(skill, edits, { limit: 1, maxEditChars: 4000 }).skipped[0]?.reason).toMatch(/Zeichenbudget/);
+    expect(applyEdits(skill, edits, { limit: 1 }).skipped[0]?.reason).toMatch(/too long/);
+    expect(applyEdits(skill, edits, { limit: 1, maxEditChars: 4000 }).skipped[0]?.reason).toMatch(/Character budget/);
     const result = applyEdits(skill, edits, { limit: 1, maxEditChars: 4000, maxAddedChars: 4000 });
     expect(result.applied).toHaveLength(1);
     expect(result.skill).toContain(content);

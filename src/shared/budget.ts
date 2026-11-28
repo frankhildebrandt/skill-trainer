@@ -1,5 +1,8 @@
 import type { OptimizerBudget } from "./types";
 
+/** Default cap on agent runs per session; null in a request disables the cap. */
+export const DEFAULT_RUN_BUDGET = 48;
+
 export const DEFAULT_BUDGET: OptimizerBudget = {
   unlimited: false,
   maxEditChars: 1800,

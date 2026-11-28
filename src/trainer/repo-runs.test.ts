@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { cursorProjectSlug } from "../shared/cursor-runs";
+import { cursorProjectSlug } from "./cursor-transcripts";
 import { listRepoRuns, parseTranscript, readCheckoutTranscripts, type RepoRunDeps } from "./repo-runs";
 
 const roots: string[] = [];
@@ -78,7 +78,7 @@ describe("repo catalog", () => {
       cloudRuns: async () => [],
     });
     expect(cloudCalled).toBe(false);
-    expect(catalog.warnings.some((warning) => warning.includes("Git-Remote"))).toBe(true);
+    expect(catalog.warnings.some((warning) => warning.includes("Git remote"))).toBe(true);
   });
 });
 

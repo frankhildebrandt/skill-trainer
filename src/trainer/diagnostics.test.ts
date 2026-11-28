@@ -36,7 +36,7 @@ describe("runtime diagnostics", () => {
     const file = ".skill-trainer/checks/../../références/{count}.sh";
     const error = captured(() => assertChecks([{ path: file, text: "exit 1" }]));
     expect(error.key).toBe("diagnostics.checkOutside");
-    expect(error.message).toBe(`Prüfdatei liegt außerhalb von .skill-trainer/checks: ${file}`);
+    expect(error.message).toBe(`Check file is outside .skill-trainer/checks: ${file}`);
     expect(localizedMessage(error, t("fr"))).toBe(`Le fichier de vérification est en dehors de .skill-trainer/checks : ${file}`);
     expect(localizedMessage(error, t("nl"))).toBe(`Controlebestand staat buiten .skill-trainer/checks: ${file}`);
   });

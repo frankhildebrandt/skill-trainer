@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { listCodexModels, loginCodex, readCodexAuth } from "./codex-provider";
+import { listCodexModels, loginCodex, readCodexAuth } from "./codex-account";
 
 const mocks = vi.hoisted(() => ({
   request: vi.fn(),
@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
   failures: new Set<(error: Error) => void>(),
 }));
 
-vi.mock("../trainer/codex-client", () => ({
+vi.mock("./codex-client", () => ({
   CodexAppServer: { connect: mocks.connect },
 }));
 

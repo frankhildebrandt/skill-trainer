@@ -7,11 +7,11 @@ import { buildSkillFieldsPrompt, parseSkillFields, readSkillFields } from "./ski
 describe("skill field draft", () => {
   it("asks for a German goal and a concrete assignment from the skill text", () => {
     const files: SkillFile[] = [{ path: "SKILL.md", text: "# Skill\n" }, { path: "scripts/run.sh", text: "echo ok\n", executable: true }];
-    const prompt = buildSkillFieldsPrompt({ skill: "Lies zuerst das Logformat.", files });
+    const prompt = buildSkillFieldsPrompt({ skill: "Lies zuerst das Logformat.", files, locale: "de" });
     expect(prompt).toContain("Lies zuerst das Logformat.");
     expect(prompt).toContain("scripts/run.sh");
-    expect(prompt).toContain('"ziel"');
-    expect(prompt).toContain('"auftrag"');
+    expect(prompt).toContain('"goal"');
+    expect(prompt).toContain('"task"');
     expect(prompt).toContain("plain German");
     expect(prompt).toContain("echo ok");
   });
@@ -23,21 +23,21 @@ describe("skill field draft", () => {
     const prompt = buildSkillFieldsPrompt({ skill: "Lies zuerst das Logformat.", locale });
     expect(prompt).toContain(`in plain ${language}`);
     expect(prompt).toContain(`one concrete assignment, in ${language},`);
-    expect(prompt).toContain('"ziel": "..."');
-    expect(prompt).toContain('"auftrag": "..."');
+    expect(prompt).toContain('"goal": "..."');
+    expect(prompt).toContain('"task": "..."');
     expect(prompt).toContain("Lies zuerst das Logformat.");
   });
 
   it("preserves the language and text of generated fields when parsing", () => {
-    expect(readSkillFields('{"ziel":"Read logs reliably.","auftrag":"Parse logs/app.log into a table."}'))
-      .toEqual({ ziel: "Read logs reliably.", auftrag: "Parse logs/app.log into a table." });
+    expect(readSkillFields('{"goal":"Read logs reliably.","task":"Parse logs/app.log into a table."}'))
+      .toEqual({ goal: "Read logs reliably.", task: "Parse logs/app.log into a table." });
   });
 
   it("keeps localized parser diagnostics available at the UI boundary", () => {
     const french = (error: unknown) => localizedMessage(error, (key, values) => translate("fr", key, values));
     for (const [read, key, expected] of [
       [() => parseSkillFields(null), "analysis.responseNotObject", "La réponse n’est pas un objet."],
-      [() => parseSkillFields({ ziel: "Goal only" }), "analysis.missingFields", "L’objectif ou la tâche manque dans la réponse."],
+      [() => parseSkillFields({ goal: "Goal only" }), "analysis.missingFields", "L’objectif ou la tâche manque dans la réponse."],
       [() => readSkillFields("not json"), "analysis.incompleteJson", "La réponse ne contient pas d’objet JSON complet."],
     ] as const) {
       try {
@@ -52,16 +52,17 @@ describe("skill field draft", () => {
   });
 
   it("reads the JSON object even when the model wraps it", () => {
-    const text = "Hier die Felder:\n```json\n{ \"ziel\": \"Logs zuverlässig lesen.\", \"auftrag\": \"Parse logs/app.log zu einer Tabelle.\" }\n```";
+    const text = "Hier die Felder:\n```json\n{ \"goal\": \"Logs zuverlässig lesen.\", \"task\": \"Parse logs/app.log zu einer Tabelle.\" }\n```";
     expect(readSkillFields(text)).toEqual({
-      ziel: "Logs zuverlässig lesen.",
-      auftrag: "Parse logs/app.log zu einer Tabelle.",
+      goal: "Logs zuverlässig lesen.",
+      task: "Parse logs/app.log zu einer Tabelle.",
     });
   });
 
   it("accepts English keys and rejects an empty assignment", () => {
-    expect(parseSkillFields({ goal: "Zweck.", task: "Tu das." })).toEqual({ ziel: "Zweck.", auftrag: "Tu das." });
-    expect(() => parseSkillFields({ ziel: "Zweck.", auftrag: "  " })).toThrow(/fehlt/);
+    expect(parseSkillFields({ goal: "Zweck.", task: "Tu das." })).toEqual({ goal: "Zweck.", task: "Tu das." });
+    expect(parseSkillFields({ ziel: "Zweck.", auftrag: "Tu das." })).toEqual({ goal: "Zweck.", task: "Tu das." });
+    expect(() => parseSkillFields({ goal: "Zweck.", task: "  " })).toThrow(/missing/);
     expect(() => readSkillFields("kein json")).toThrow(/JSON/);
   });
 });

@@ -37,7 +37,7 @@ describe("placing the current skill bundle", () => {
     await fs.mkdir(path.join(outside, "skills/helper"), { recursive: true });
     await fs.writeFile(path.join(outside, "skills/helper/keep.md"), "keep");
     await fs.symlink(outside, path.join(dest, ".cursor"));
-    await expect(placeSkill(dest, files, "/project", "/external-skill")).rejects.toThrow(/symbolischen Links/);
+    await expect(placeSkill(dest, files, "/project", "/external-skill")).rejects.toThrow(/symbolic links/);
     expect(await fs.readFile(path.join(outside, "skills/helper/keep.md"), "utf8")).toBe("keep");
   });
 });
@@ -75,7 +75,7 @@ describe("performAttempt", () => {
       }),
     }));
     expect(run.score).toMatchObject({ hard: 0, status: "error", verifyExitCode: null });
-    expect(run.error).toMatch(/Zeitlimit/);
+    expect(run.error).toMatch(/time limit/);
     expect(run.keptWorkspace).toBe(path.join(root, "run", "workspace"));
   });
 
@@ -112,7 +112,7 @@ describe("performAttempt", () => {
       execute: async () => { throw new RunFailure("provider.toolLimit"); },
     }));
     expect(run.score).toMatchObject({ hard: 0, status: "error", verifyExitCode: null });
-    expect(run.error).toMatch(/100 Modellrunden/);
+    expect(run.error).toMatch(/100 model/);
     expect(run.keptWorkspace).not.toBeNull();
   });
 

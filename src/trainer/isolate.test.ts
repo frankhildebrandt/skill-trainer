@@ -73,7 +73,7 @@ describe("isolateWorkspace", () => {
   });
 
   it("refuses the home directory", () => {
-    expect(() => assertSafeWorkspace(os.homedir())).toThrow(/Projektordner/);
+    expect(() => assertSafeWorkspace(os.homedir())).toThrow(/project folder/);
   });
 });
 

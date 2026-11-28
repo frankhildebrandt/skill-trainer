@@ -1,10 +1,9 @@
 import type { Translate } from "../shared/i18n";
 import { LocalizedError, localizedMessage } from "../shared/localized-error";
 import { firstJsonObject, jsonObjects } from "../shared/json-object";
-import type { EditOp, FileEdit, SkillEdit } from "../shared/types";
+import { isEditOp, isFileEditOp } from "../shared/edit-ops";
+import type { FileEdit, SkillEdit } from "../shared/types";
 import { sanitizeRelative } from "./skill-bundle";
-
-const OPS: EditOp[] = ["append", "insert_after", "replace", "delete"];
 
 export interface Proposal {
   reasoning: string;
@@ -64,18 +63,18 @@ function parseEdit(value: unknown): SkillEdit[] {
   if (!value || typeof value !== "object") return [];
   const record = value as Record<string, unknown>;
   const op = record.op;
-  if (typeof op !== "string" || !OPS.includes(op as EditOp)) return [];
+  if (!isEditOp(op)) return [];
   const content = typeof record.content === "string" ? record.content : "";
   const target = typeof record.target === "string" ? record.target : "";
   const why = typeof record.why === "string" ? record.why : undefined;
-  return [{ op: op as EditOp, content, target, why }];
+  return [{ op, content, target, why }];
 }
 
 function parseFileEdit(value: unknown): FileEdit[] {
   if (!value || typeof value !== "object") return [];
   const record = value as Record<string, unknown>;
-  const op = record.op === "write" || record.op === "replace" || record.op === "delete" ? record.op : null;
-  if (!op || typeof record.path !== "string") return [];
+  const op = record.op;
+  if (!isFileEditOp(op) || typeof record.path !== "string") return [];
   const relative = sanitizeRelative(record.path);
   if (!relative) return [];
   const content = typeof record.content === "string" ? record.content : "";

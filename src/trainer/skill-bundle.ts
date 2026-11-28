@@ -1,4 +1,4 @@
-import { translate as translateMessage, type Translate } from "../shared/i18n";
+import { defaultTranslate, type Translate } from "../shared/i18n";
 import { LocalizedError } from "../shared/localized-error";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -109,7 +109,7 @@ export interface DocumentBudget {
 }
 
 export function applyFileEdits(files: SkillFile[], edits: FileEdit[], limit: number, options: FileApplyOptions = {}): FileApplyResult {
-  const t: Translate = options.translate ?? ((key, values) => translateMessage("de", key, values));
+  const t: Translate = options.translate ?? defaultTranslate;
   const next = files.map((file) => ({ ...file }));
   const applied: FileEdit[] = [];
   const skipped: SkippedEdit[] = [];

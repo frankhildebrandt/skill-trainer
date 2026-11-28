@@ -1,11 +1,11 @@
-import type { Locale } from "../shared/i18n";
+import { DEFAULT_LOCALE, type Locale } from "../shared/i18n";
 import { LocalizedError } from "../shared/localized-error";
 import type { SkillFile } from "../shared/types";
 import { extractJson } from "./json";
 
 export interface SkillFields {
-  ziel: string;
-  auftrag: string;
+  goal: string;
+  task: string;
 }
 
 const FIELD_CHARS = 4000;
@@ -24,18 +24,18 @@ const OUTPUT_LANGUAGES: Record<Locale, string> = {
 
 /** Asks the selected model for goal and assignment fields in the form’s language. */
 export function buildSkillFieldsPrompt(input: { skill: string; files?: SkillFile[]; locale?: Locale }): string {
-  const language = OUTPUT_LANGUAGES[input.locale ?? "de"];
+  const language = OUTPUT_LANGUAGES[input.locale ?? DEFAULT_LOCALE];
   const skill = clipBlock(input.skill, SKILL_CHARS);
   return `You read one skill folder and fill two fields of a trainer form in ${language}. Do not call tools. Do not edit files. Do not search the disk.
 
-"ziel" says what this skill is for, in plain ${language}: the situations, the outcome, and the procedure it should produce. Two to five sentences. No title. Do not copy the skill verbatim.
+"goal" says what this skill is for, in plain ${language}: the situations, the outcome, and the procedure it should produce. Two to five sentences. No title. Do not copy the skill verbatim.
 
-"auftrag" is one concrete assignment, in ${language}, that a later agent can carry out with this skill and that a test can grade. Name the result that assignment must produce. Do not restate the skill, and do not include the solution.
+"task" is one concrete assignment, in ${language}, that a later agent can carry out with this skill and that a test can grade. Name the result that assignment must produce. Do not restate the skill, and do not include the solution.
 
 Reply with one JSON object and nothing else:
 {
-  "ziel": "...",
-  "auftrag": "..."
+  "goal": "...",
+  "task": "..."
 }
 
 Current skill (${input.skill.length} characters):
@@ -48,15 +48,17 @@ ${formatSkillFiles(input.files ?? [])}
 `;
 }
 
+/** Reads goal and task from a model reply object; older German keys are still accepted. */
 export function parseSkillFields(value: unknown): SkillFields {
   if (!value || typeof value !== "object") throw new LocalizedError("analysis.responseNotObject");
   const record = value as Record<string, unknown>;
-  const ziel = field(record, ["ziel", "goal", "brief"]);
-  const auftrag = field(record, ["auftrag", "task", "assignment"]);
-  if (!ziel || !auftrag) throw new LocalizedError("analysis.missingFields");
-  return { ziel: clipField(ziel), auftrag: clipField(auftrag) };
+  const goal = field(record, ["goal", "ziel", "brief"]);
+  const task = field(record, ["task", "auftrag", "assignment"]);
+  if (!goal || !task) throw new LocalizedError("analysis.missingFields");
+  return { goal: clipField(goal), task: clipField(task) };
 }
 
+/** Parses goal and task from a model reply that contains one JSON object. */
 export function readSkillFields(text: string): SkillFields {
   let value: unknown;
   try {
@@ -67,6 +69,7 @@ export function readSkillFields(text: string): SkillFields {
   return parseSkillFields(value);
 }
 
+/** True when the reply already holds usable goal and task fields. */
 export function hasSkillFields(text: string): boolean {
   try {
     readSkillFields(text);

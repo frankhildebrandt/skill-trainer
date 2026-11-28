@@ -1,0 +1,80 @@
+/* ---------- App shell ---------- */
+
+.app {
+  position: relative;
+  isolation: isolate;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 70% at 50% -20%, rgb(21 48 111 / 0.55), transparent 60%),
+    linear-gradient(180deg, #040712, var(--bg) 55%);
+}
+
+.aurora {
+  position: absolute;
+  border-radius: 50%;
+  will-change: transform;
+  transition: opacity 1.2s ease;
+}
+
+.aurora.a1 {
+  width: 70vmax;
+  height: 70vmax;
+  top: -38vmax;
+  left: -18vmax;
+  background: radial-gradient(closest-side, rgb(52 92 235 / 0.6), rgb(24 54 130 / 0.28) 55%, transparent);
+  opacity: 0.9;
+  animation: drift-a 34s ease-in-out infinite alternate;
+}
+
+.aurora.a2 {
+  width: 64vmax;
+  height: 64vmax;
+  right: -26vmax;
+  bottom: -36vmax;
+  background: radial-gradient(closest-side, rgb(34 66 180 / 0.55), rgb(10 24 60 / 0.4) 60%, transparent);
+  opacity: 1;
+  animation: drift-b 42s ease-in-out infinite alternate;
+}
+
+.aurora.a3 {
+  width: 38vmax;
+  height: 38vmax;
+  top: 22%;
+  left: 38%;
+  background: radial-gradient(closest-side, rgb(180 196 230 / 0.2), transparent);
+  opacity: 0.7;
+  animation: drift-c 52s ease-in-out infinite alternate;
+}
+
+.grid-lines {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgb(255 255 255 / 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.035) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, #000 10%, transparent 75%);
+  animation: grid-pan 60s linear infinite;
+}
+
+.grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.045;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.app.is-running .aurora.a1 { opacity: 1; animation-duration: 16s; }
+.app.is-running .aurora.a2 { animation-duration: 22s; }
+.app.is-running .aurora.a3 { opacity: 0.8; }

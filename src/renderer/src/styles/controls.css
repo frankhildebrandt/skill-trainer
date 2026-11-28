@@ -1,0 +1,177 @@
+/* ---------- Controls ---------- */
+
+button, input, textarea, select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.05rem;
+  padding: 0 0.8rem;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-s);
+  background: rgb(255 255 255 / 0.035);
+  color: var(--ink-2);
+  font-size: 0.9rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease,
+    box-shadow 0.25s ease,
+    transform 0.14s var(--ease-out);
+}
+
+button:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.075);
+  border-color: var(--line-3);
+  color: var(--ink);
+}
+
+button:active:not(:disabled) { transform: scale(0.97); }
+
+button:disabled { opacity: 0.4; cursor: default; }
+
+:focus-visible {
+  outline: 2px solid var(--blue-soft);
+  outline-offset: 2px;
+}
+
+button.primary {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, #ffffff, #dfe4ee);
+  color: #04060b;
+  border-color: transparent;
+  font-weight: 650;
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.12),
+    0 10px 30px -12px rgb(138 164 255 / 0.65);
+}
+
+button.primary:hover:not(:disabled) {
+  background: linear-gradient(180deg, #ffffff, #eef1f7);
+  color: #000;
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.2),
+    0 12px 36px -10px rgb(138 164 255 / 0.85);
+}
+
+button.primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.75) 50%, transparent 70%);
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+
+button.primary:hover:not(:disabled)::after {
+  transform: translateX(120%);
+  transition: transform 0.75s var(--ease-out);
+}
+
+button.primary.busy,
+button.primary.busy:disabled {
+  opacity: 1;
+  color: var(--ink);
+  background: linear-gradient(110deg, var(--navy-800), var(--navy-600) 45%, var(--navy-800));
+  background-size: 220% 100%;
+  box-shadow: 0 0 0 1px rgb(138 164 255 / 0.3), 0 10px 30px -12px var(--blue-glow);
+  animation: busy-flow 2.6s linear infinite;
+}
+
+button.primary .label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+button.danger:hover:not(:disabled) {
+  color: var(--bad);
+  border-color: color-mix(in srgb, var(--bad) 45%, transparent);
+  background: color-mix(in srgb, var(--bad) 9%, transparent);
+}
+
+button.ghost {
+  background: transparent;
+  border-color: transparent;
+}
+
+button.ghost:hover:not(:disabled) {
+  background: var(--hover);
+  border-color: var(--line-2);
+}
+
+.align-start { align-self: flex-start; }
+
+.icon {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.icon.fill { fill: currentColor; stroke: none; }
+
+input, textarea, select {
+  width: 100%;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-s);
+  background: var(--field);
+  padding: 0.48rem 0.62rem;
+  color: var(--ink);
+  font-size: 0.92rem;
+  transition: border-color 0.18s ease, box-shadow 0.22s ease, background-color 0.18s ease;
+}
+
+input::placeholder, textarea::placeholder { color: var(--faint); }
+
+input:hover:not(:disabled):not(:focus), textarea:hover:not(:focus), select:hover:not(:focus) {
+  border-color: var(--line-3);
+}
+
+input:focus, textarea:focus, select:focus {
+  outline: none;
+  border-color: rgb(138 164 255 / 0.65);
+  background: rgb(4 8 18 / 0.9);
+  box-shadow: 0 0 0 3px rgb(52 89 216 / 0.25);
+}
+
+input:disabled, textarea:disabled, select:disabled { opacity: 0.55; }
+
+input[readonly] { color: var(--ink-2); text-overflow: ellipsis; }
+
+textarea { resize: vertical; line-height: 1.5; min-height: 2.5rem; }
+
+select {
+  appearance: none;
+  padding-right: 1.9rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a94a7' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.55rem center;
+  background-size: 0.9rem;
+  cursor: pointer;
+}
+
+select option { background: var(--bg-raised); color: var(--ink); }
+
+.mono-input { font-family: var(--font-mono); font-size: 0.85rem; }
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.32rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--muted);
+}

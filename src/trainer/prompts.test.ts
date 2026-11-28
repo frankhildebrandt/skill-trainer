@@ -10,7 +10,7 @@ describe("buildOptimizerPrompt", () => {
     const specific = buildOptimizerPrompt({
       ...base,
       skillScope: "specific",
-      auftrag: "Schreibe die Ping-Unit für 10.0.0.8.",
+      task: "Schreibe die Ping-Unit für 10.0.0.8.",
     });
     expect(specific).toContain("this assignment");
     expect(specific).toContain("10.0.0.8");
@@ -22,7 +22,7 @@ describe("buildOptimizerPrompt", () => {
       runId: "train-3",
       phase: "train",
       ground: "repo",
-      taskPrompt: "auftrag",
+      taskPrompt: "task",
       score: {
         hard: 1,
         soft: 1,
