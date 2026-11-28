@@ -4,6 +4,8 @@ Alle nennenswerten Änderungen an Skill Trainer stehen in dieser Datei. Das Form
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-11-28
+
 ### Hinzugefügt
 
 - Verbrauchsanzeige: Jeder Anbieter meldet die Tokens pro Lauf, Anthropic und OpenRouter auch den Betrag. Der Verlauf zeigt sie pro Lauf, das Sitzungspanel live als Summe, der Bericht getrennt nach Zielmodell und Optimierer. `summary.json` speichert Summen und Läufe. Ohne Angabe des Anbieters erscheinen nur Tokens, bei Abo-Anbietern (Codex, Cursor) nie ein Betrag.
@@ -49,4 +51,5 @@ Alle nennenswerten Änderungen an Skill Trainer stehen in dieser Datei. Das Form
 - Anbieter-Endpunkte und Namen von Schlüsselvariablen werden geprüft; IPC prüft den Absender und öffnet nur vom Backend gemeldete Ordner.
 - Beide App-Fenster sind gehärtet, der Produktions-Build hat eine Content Security Policy.
 
-[Unreleased]: https://github.com/frankhildebrandt/skill-trainer/commits/main
+[Unreleased]: https://github.com/frankhildebrandt/skill-trainer/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/frankhildebrandt/skill-trainer/releases/tag/v0.1.0
