@@ -1,5 +1,3 @@
-import fs from "node:fs/promises";
-import path from "node:path";
 import type { ActivityUpdate } from "../shared/run-log";
 import { createActivitySink } from "./activity";
 import type { AgentTrace, ExecuteRequest } from "./attempt";
@@ -7,6 +5,7 @@ import { abortError } from "./abort";
 import { CodexAppServer, type CodexNotification } from "./codex-client";
 import { inferenceConfig, isolatedThreadConfig, requireCodexVersion } from "./codex-config";
 import { codexFileTools } from "./codex-tools";
+import { readProjectInstructions } from "./project-instructions";
 
 interface TurnInput extends ExecuteRequest {
   readOnly?: boolean;
@@ -57,7 +56,7 @@ export async function runCodexTurn(input: TurnInput): Promise<AgentTrace & { saw
     });
     // Attach before starting: the process can exit while turn/start is pending.
     void completed.catch(() => undefined);
-    const projectInstructions = input.settingSources?.includes("project") ? await readProjectInstructions(input.cwd) : "";
+    const projectInstructions = input.settingSources?.includes("project") ? await readProjectInstructions(input.cwd, "AGENTS.md") : "";
     await client.request("turn/start", {
       threadId,
       input: [{ type: "text", text: `${projectInstructions}${input.prompt}` }],
@@ -139,11 +138,4 @@ function turnActivity(onActivity?: (update: ActivityUpdate) => void) {
       }
     },
   };
-}
-
-async function readProjectInstructions(cwd: string): Promise<string> {
-  const file = path.join(cwd, "AGENTS.md");
-  const stat = await fs.lstat(file).catch(() => null);
-  if (!stat?.isFile()) return "";
-  return `Project instructions (AGENTS.md):\n${(await fs.readFile(file, "utf8")).slice(0, 32_768)}\n\n`;
 }

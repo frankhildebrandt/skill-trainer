@@ -8,8 +8,8 @@ import type { AgentTrace, ExecuteRequest } from "./attempt";
 import { isTransientStatus, MAX_RETRIES, retryDelayMs, sleep } from "./http-retry";
 import { RunFailure } from "./run-failure";
 import { runVerify } from "./verify";
-import { markSecretEnv } from "./child-env";
-import { checkedBaseUrl, checkedKeyEnv } from "./provider-endpoint";
+import { readApiKey } from "./key-auth";
+import { checkedBaseUrl } from "./provider-endpoint";
 import { isReservedName, resolveWorkspacePath } from "./workspace-path";
 
 export function endpoint(config: ProviderConfig, resource: string): string {
@@ -18,10 +18,7 @@ export function endpoint(config: ProviderConfig, resource: string): string {
 
 /** Reads the configured key and marks its variable so child processes never inherit it. */
 function headers(config: ProviderConfig): Record<string, string> {
-  const env = checkedKeyEnv(restoreProvider(config).apiKeyEnv);
-  if (env) markSecretEnv(env);
-  const key = env ? process.env[env]?.trim() : undefined;
-  if (env && !key) throw new LocalizedError("provider.missingKey", { name: env });
+  const key = readApiKey(restoreProvider(config).apiKeyEnv);
   return { "Content-Type": "application/json", ...(key ? { Authorization: `Bearer ${key}` } : {}) };
 }
 
