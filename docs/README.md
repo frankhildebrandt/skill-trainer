@@ -27,7 +27,7 @@ Die lokalen Befehle veröffentlichen die Website nicht.
 
 ## GitHub Pages
 
-Der Workflow [`.github/workflows/docs.yml`](../.github/workflows/docs.yml) installiert ausschließlich die Website-Abhängigkeiten mit `npm ci` und verwendet Node.js 24. Pull Requests auf `main` werden mit Astro-Check, statischem Build und Link-Prüfung geprüft. Änderungen unter `docs/` oder am Workflow werden nach einem Push auf `main` automatisch veröffentlicht. Unter **Actions → Documentation → Run workflow** kann der Build auch manuell gestartet werden; nur `main` darf veröffentlichen.
+Der Workflow [`.github/workflows/docs.yml`](../.github/workflows/docs.yml) installiert ausschließlich die Website-Abhängigkeiten mit `npm ci` und verwendet Node.js 24. Pull Requests auf `main` werden mit Astro-Check, statischem Build und Link-Prüfung geprüft. Änderungen unter `docs/`, an der Version in `package.json` oder am Workflow werden nach einem Push auf `main` automatisch veröffentlicht. Die Versionsangabe der Startseite stammt aus der `package.json` im Repository-Stamm. Unter **Actions → Documentation → Run workflow** kann der Build auch manuell gestartet werden; nur `main` darf veröffentlichen.
 
 Unter **Settings → Pages → Build and deployment → Source** muss **GitHub Actions** aktiviert sein. Die Veröffentlichung verwendet das Environment `github-pages` und die temporären GitHub-Actions-Berechtigungen; zusätzliche Secrets oder ein `gh-pages`-Branch sind nicht nötig.
 

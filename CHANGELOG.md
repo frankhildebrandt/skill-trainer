@@ -12,9 +12,12 @@ Alle nennenswerten Änderungen an Skill Trainer stehen in dieser Datei. Das Form
 - Release-Workflow: Ein Tag `vX.Y.Z` baut alle Installer und legt einen Entwurf für ein GitHub Release an. Signatur und Notarisierung laufen, sobald die Zugangsdaten als Repository-Secrets hinterlegt sind.
 - CI für Lint, Typecheck, Tests und Build auf Ubuntu und macOS, ESLint mit typescript-eslint und React-Hooks-Regeln, MIT-Lizenz.
 - `CONTRIBUTING.md` mit Entwicklungsablauf und Release-Schritten.
+- Issue-Vorlagen für Fehler und Wünsche, eine Pull-Request-Vorlage und Repository-Labels für Anbieter, Bereiche und Plattformen.
 
 ### Geändert
 
+- Das README ist jetzt ein kompakter englischer Einstieg mit Badges; die Details stehen in der Dokumentation. Diese beschreibt zusätzlich Oberflächensprachen, Wiederholungen bei OpenAI-kompatiblen Endpunkten und den Bezug zu SkillOpt.
+- Die Produktseite nennt alle Anbieter, das gepaarte Gate und die Installer und liest ihre Versionsangabe aus `package.json`.
 - OpenAI erscheint in der Anbieterwahl einmal, mit der Wahl zwischen ChatGPT-Abo (Codex App Server) und API-Schlüssel. Gespeicherte Einstellungen laden unverändert.
 - Der Packaging-Schritt prüft auch das Claude-Code-Programm des Claude Agent SDK für Zielplattform und Architektur.
 - Electron, electron-vite, Vite und Vitest aktualisiert; eine gemeinsame Node.js-Version für App, Dokumentation und CI.

@@ -73,6 +73,8 @@ Cursor ist voreingestellt. Zusätzlich stehen OpenAI, Anthropic Claude, OpenRout
 
 Der Anbieter gilt auch für **Mit Modell füllen** und die Erstellung von Prüfskripten. OpenAI-kompatible Anbieter und Anthropic Claude benötigen keine Cursor- oder Codex-Anmeldung. Anthropic Claude läuft nur mit API-Schlüssel und wird pro Token abgerechnet, eine Anmeldung mit Claude-Abo bietet die App nicht an; siehe [Installation](/docs/installation/#mit-anthropic-claude-verbinden). Für Projektanalyse und Training müssen Modell und Endpunkt Tool Calling unterstützen. Diese Anbindung verwendet Chat Completions; Aktivität erscheint nach jeder abgeschlossenen Modellrunde. Cursor und Codex liefern ihre Aktivität als Stream, Anthropic Claude nach jeder Modellantwort.
 
+Bei OpenAI-kompatiblen Endpunkten wiederholt die App Ratenlimits (HTTP 429), Serverfehler (5xx) und Netzwerkfehler bis zu dreimal mit wachsender Wartezeit und beachtet `Retry-After`. Fehler wie HTTP 401, 403 oder 404 und Fehler, die nach den Wiederholungen bestehen bleiben, beenden die Sitzung mit einer Fehlermeldung.
+
 ## Umfang des Trainings
 
 | Feld | Standard | Wirkung |
@@ -140,6 +142,12 @@ Beim Slow-Update wird die Lernnotiz auf den kleineren Wert aus „Zeichen pro Te
 Die Schätzung unter dem Formular ist kein Kostenbetrag. Mit den Standardwerten im Fine-Tuning und eigenem Testbefehl sind es bis zu **34 Agent-Läufe**: 3 Baseline, 4 Training, 18 für zwei Gates und das Slow-Update-Gate, 6 Schlussmessung und 3 Optimierer. Der Wert 48 ist die erlaubte Obergrenze, nicht die standardmäßig ausgeführte Laufzahl.
 
 Ein Entwurf ergänzt einen Optimierer-Lauf; ein Agent-Testskript einen weiteren Lauf. Gates ohne anwendbare Änderung entfallen, und die Schlussmessung läuft nur, wenn ein Kandidat übernommen wurde. Die tatsächliche Zahl kann deshalb geringer sein.
+
+## Sprache der Oberfläche
+
+Die Sprachwahl steht oben im Fenster: Deutsch, Englisch, Französisch, Italienisch, Spanisch oder Niederländisch. Sie wirkt sofort, auch in der Lauf-Auswahl. Beim ersten Start nimmt die App die erste unterstützte Systemsprache, sonst Englisch. Eine selbst gewählte Sprache bleibt für spätere Starts gespeichert, unabhängig von den Trainingseinstellungen.
+
+Datei-, Pfad-, Prüf- und Optimierer-Meldungen folgen der gewählten Sprache. **Mit Modell füllen** schreibt neue Ziel- und Auftragstexte in dieser Sprache. Vorhandene Aufträge, Skill-Inhalte und Agent-Antworten behalten ihre Originalsprache.
 
 ## Aktionsbuttons
 

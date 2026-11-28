@@ -7,6 +7,8 @@ order: 50
 
 Fine-Tuning verändert den Skill-Ordner. Das gewählte Zielmodell bleibt während des Trainings gleich. Die App vergleicht aufeinanderfolgende Skill-Fassungen durch neue Läufe und einen extern ausgeführten Test.
 
+Das Verfahren folgt [SkillOpt](https://microsoft.github.io/SkillOpt/) von Microsoft Research: Der Skill-Ordner ist der trainierbare Zustand, das Modell bleibt fest. Ob eine Änderung bleibt, entscheidet das gepaarte [Gate](#5-gate).
+
 ## 1. Vorprüfung
 
 Die App führt den Prüfbefehl auf einer frischen Ausgangskopie aus, bevor das Zielmodell den Auftrag bearbeitet. Der Test muss fehlschlagen. Besteht er bereits, stoppt das Training: Dann könnte derselbe Test auch Nichtstun als Erfolg werten.
