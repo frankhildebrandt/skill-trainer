@@ -3,7 +3,7 @@ import type { SkillDraft, TrainerEvent } from "../shared/types";
 import { applyProposal } from "./candidate";
 import type { NormalizedTrain } from "./config";
 import type { TrainerDeps } from "./loop";
-import { throwIfAborted } from "./pool";
+import { throwIfAborted } from "./abort";
 import { sameBundle, type SkillBundle } from "./skill-bundle";
 import { frontmatterName } from "./skill-file";
 

@@ -8,7 +8,7 @@ import { performAttempt } from "./attempt";
 import { assertChecks } from "./checks";
 import { assertSafeWorkspace } from "./isolate";
 import { extractJson } from "./json";
-import { isAbortError, throwIfAborted } from "./pool";
+import { isAbortError, throwIfAborted } from "./abort";
 import { saveSkillOutput } from "./skill-output";
 import { runVerify } from "./verify";
 

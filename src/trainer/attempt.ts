@@ -11,7 +11,7 @@ import { plantChecks } from "./checks";
 import { createEmptyRepo, isolateWorkspace, pinChecks } from "./isolate";
 import { buildTargetPrompt } from "./prompts";
 import { rootedFs } from "./rooted-fs";
-import { isAbortError } from "./pool";
+import { abortError, isAbortError } from "./abort";
 import { writeSkillTree } from "./skill-bundle";
 import { skillSlug } from "./skill-file";
 import { runVerify } from "./verify";
@@ -111,11 +111,7 @@ export async function performAttempt(input: AttemptRequest): Promise<Trajectory>
       error: trace.error,
     };
   } catch (err) {
-    if (isAbortError(err) || input.signal.aborted) {
-      const error = new LocalizedError("diagnostics.cancelled");
-      error.name = "AbortError";
-      throw error;
-    }
+    if (isAbortError(err) || input.signal.aborted) throw abortError();
     keep = true;
     throw err;
   } finally {
@@ -208,11 +204,7 @@ function clip(text: string, max: number): string {
 
 function linkTimeout(parent: AbortSignal, timeoutMs: number): { signal: AbortSignal; clear: () => void } {
   const child = new AbortController();
-  const timer = setTimeout(() => {
-    const error = new LocalizedError("diagnostics.timeout");
-    error.name = "AbortError";
-    child.abort(error);
-  }, timeoutMs);
+  const timer = setTimeout(() => child.abort(abortError("diagnostics.timeout")), timeoutMs);
   const onParent = () => child.abort(parent.reason);
   if (parent.aborted) child.abort(parent.reason);
   else parent.addEventListener("abort", onParent, { once: true });

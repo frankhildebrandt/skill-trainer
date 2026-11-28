@@ -9,7 +9,7 @@ import { extractJson, parseProposal, type Proposal } from "./json";
 import type { ProposeCall } from "./loop";
 import { buildOptimizerPrompt } from "./prompts";
 import { rootedFs } from "./rooted-fs";
-import { isAbortError } from "./pool";
+import { abortError, isAbortError } from "./abort";
 import { buildSkillFieldsPrompt, readSkillFields, type SkillFields } from "./skill-fields";
 import { runCodexTurn } from "./codex-turn";
 
@@ -71,11 +71,7 @@ export async function deriveFieldsWithCodex(input: {
 }
 
 function assertFinished(trace: AgentTrace): void {
-  if (trace.status === "cancelled") {
-    const error = new LocalizedError("runner.cancelled");
-    error.name = "AbortError";
-    throw error;
-  }
+  if (trace.status === "cancelled") throw abortError("runner.cancelled");
   if (trace.status !== "finished") {
     if (trace.error) throw new Error(trace.error);
     throw new LocalizedError("runner.failed");

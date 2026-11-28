@@ -13,7 +13,7 @@ import { createActivitySink, describeSdkEvent, type ActivityEvent } from "./acti
 import { extractJson, parseProposal, type Proposal } from "./json";
 import type { ProposeCall } from "./loop";
 import { buildOptimizerPrompt } from "./prompts";
-import { isAbortError } from "./pool";
+import { abortError, isAbortError } from "./abort";
 import { buildSkillFieldsPrompt, hasSkillFields, readSkillFields, type SkillFields } from "./skill-fields";
 
 export function isStartupError(err: unknown): boolean {
@@ -175,11 +175,7 @@ async function completeTextOnce(
         prompt: `${prompt}\n\n${inspectDir ? "Read the repository with file tools before answering. " : ""}Reply with the JSON object only.${attempt ? " Ensure the JSON is complete and matches the requested schema." : ""}`,
         signal, timeoutMs: 12 * 60_000, onActivity, readOnly: true, noTools: !inspectDir,
       });
-      if (result.status === "cancelled") {
-        const error = new LocalizedError(options.abortKey ?? "runner.cancelled");
-        error.name = "AbortError";
-        throw error;
-      }
+      if (result.status === "cancelled") throw abortError(options.abortKey ?? "runner.cancelled");
       text = result.finalText;
       if (inspectDir && result.toolCalls === 0) {
         if (attempt === 1) throw new LocalizedError("runner.unreadCodebase");
@@ -268,11 +264,7 @@ async function sendOnce(
   const result = await run.wait();
   signal.removeEventListener("abort", cancel);
   if (proposal) return { text: proposal, sawTool };
-  if (result.status === "cancelled") {
-    const error = new LocalizedError(options.abortKey ?? "runner.cancelled");
-    error.name = "AbortError";
-    throw error;
-  }
+  if (result.status === "cancelled") throw abortError(options.abortKey ?? "runner.cancelled");
   if (result.status === "error") {
     throw result.error?.message ? new Error(result.error.message) : new LocalizedError(options.failureKey ?? "runner.failed");
   }

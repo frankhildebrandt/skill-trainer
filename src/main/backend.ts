@@ -22,7 +22,7 @@ import { listCodexModels, loginCodex, readCodexAuth } from "./codex-provider";
 import { prepareSkillDraft } from "../trainer/draft";
 import { assertSafeWorkspace, createEmptyRepo, isolateWorkspace } from "../trainer/isolate";
 import { trainSkill, type AttemptCall, type TrainerDeps } from "../trainer/loop";
-import { isAbortError } from "../trainer/pool";
+import { abortError, isAbortError } from "../trainer/abort";
 import { buildCheckAuthorPrompt } from "../trainer/prompts";
 import { readSavedSettings, writeSavedSettings } from "./settings-store";
 import { loadSkillBundle, sameBundle, writeSkillTree, type SkillBundle } from "../trainer/skill-bundle";
@@ -387,11 +387,7 @@ async function authorChecks(
       settingSources: [],
       onActivity: (update) => emit({ type: "run_activity", runId: "testskript", update }),
     });
-    if (controller.signal.aborted || trace.status === "cancelled") {
-      const error = new Error(t("backend.cancelled"));
-      error.name = "AbortError";
-      throw error;
-    }
+    if (controller.signal.aborted || trace.status === "cancelled") throw abortError("backend.cancelled");
     const files = await harvestChecks(iso.dir);
     await writeChecks(path.join(sessionDir, "checks"), files);
     emit({
@@ -428,11 +424,7 @@ async function runPrepared(
   try {
     if (grading.checks.length > 0) await plantChecks(preflight.dir, grading.checks);
     const result = await runVerify(grading.verifyCommand, preflight.dir, config.verifyTimeoutMs, controller.signal, t);
-    if (controller.signal.aborted) {
-      const error = new Error(t("backend.cancelled"));
-      error.name = "AbortError";
-      throw error;
-    }
+    if (controller.signal.aborted) throw abortError("backend.cancelled");
     if (result.exitCode === 0 && config.gateOnEmptyRepo) {
       throw new Error(t("backend.alreadyPassesEmpty"));
     }

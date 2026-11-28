@@ -1,5 +1,6 @@
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { createInterface, type Interface } from "node:readline";
+import { abortError } from "./abort";
 import { codexBinary } from "./codex-config";
 
 export interface CodexNotification {
@@ -39,7 +40,7 @@ export class CodexAppServer {
     child.on("exit", (code, signal) => this.fail(new Error(`Codex app-server exited (${signal ?? code ?? "unknown"}).`)));
     child.stderr.resume();
     this.abort = () => {
-      this.fail(abortError(signal?.reason));
+      this.fail(abortError());
       child.kill();
     };
     signal?.addEventListener("abort", this.abort, { once: true });
@@ -47,7 +48,7 @@ export class CodexAppServer {
   }
 
   static async connect(options: ConnectOptions = {}): Promise<CodexAppServer> {
-    if (options.signal?.aborted) throw abortError(options.signal.reason);
+    if (options.signal?.aborted) throw abortError();
     const args = ["app-server", "--listen", "stdio://"];
     for (const [key, value] of Object.entries(options.config ?? {})) args.push("-c", `${key}=${toml(value)}`);
     const child = spawn(codexBinary(), args, {
@@ -174,12 +175,6 @@ export class CodexAppServer {
     this.pending.clear();
     for (const listener of this.failureListeners) listener(error);
   }
-}
-
-export function abortError(reason?: unknown): Error {
-  const error = new Error(reason instanceof Error ? reason.message : "Codex run cancelled.");
-  error.name = "AbortError";
-  return error;
 }
 
 function toml(value: unknown): string {

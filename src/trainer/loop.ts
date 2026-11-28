@@ -15,7 +15,8 @@ import type {
 import { applyProposal } from "./candidate";
 import { withDocument } from "./skill-bundle";
 import type { Proposal } from "./json";
-import { isAbortError, mapPool, throwIfAborted } from "./pool";
+import { isAbortError, throwIfAborted } from "./abort";
+import { mapPool } from "./pool";
 import { buildTasks, type TaskSpec } from "./tasks";
 
 export interface AttemptCall {
