@@ -5,7 +5,7 @@ section: Start
 order: 20
 ---
 
-Skill Trainer läuft als Electron-Desktop-App. Zum Start aus dem Repository benötigst du **Node.js ab Version 22.13**, npm und Git. Als Inference-Anbieter wählst du Cursor, Codex App Server oder einen OpenAI-kompatiblen API-Endpunkt. Anmeldung beziehungsweise API-Schlüssel und verfügbare Modelle richten sich nach dem gewählten Anbieter.
+Skill Trainer läuft als Electron-Desktop-App. Zum Start aus dem Repository benötigst du **Node.js ab Version 22.23.4**, npm und Git. Als Inference-Anbieter wählst du Cursor, Codex App Server oder einen OpenAI-kompatiblen API-Endpunkt. Anmeldung beziehungsweise API-Schlüssel und verfügbare Modelle richten sich nach dem gewählten Anbieter.
 
 Die Projektkopien verwenden außerdem `tar` und beim Kopieren vorhandener `node_modules`-, `.venv`- oder `venv`-Ordner den Befehl `cp -cR`. Diese Clone-Option steht unter macOS zur Verfügung. Prüfe sie auf anderen Systemen; die aktuelle Implementierung enthält dafür keinen Ersatz.
 

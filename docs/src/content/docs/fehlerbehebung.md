@@ -7,7 +7,7 @@ order: 100
 
 ## Das Electron-Fenster öffnet sich nicht
 
-Prüfe, ob du Node.js ab 22.13 verwendest und `npm install` im Hauptverzeichnis ausgeführt hast. Wenn der Electron-Download fehlt:
+Prüfe, ob du Node.js ab 22.23.4 verwendest und `npm install` im Hauptverzeichnis ausgeführt hast. Wenn der Electron-Download fehlt:
 
 ```bash
 node node_modules/electron/install.js

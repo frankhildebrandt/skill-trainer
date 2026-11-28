@@ -1,6 +1,5 @@
 export const providerMessages = {
   "de": {
-    "provider.title": "Anbieter",
     "provider.url": "API-Basis-URL",
     "provider.keyEnv": "Umgebungsvariable für API-Schlüssel",
     "provider.keyHint": "Schlüssel vor dem App-Start in dieser Umgebungsvariable setzen. Für lokale Server ohne Anmeldung leer lassen. Gilt für Zielmodell und Optimierer.",
@@ -15,7 +14,6 @@ export const providerMessages = {
     "provider.listError": "Modellliste nicht verfügbar: {reason}. Modell-ID kann direkt eingegeben werden."
   },
   "en": {
-    "provider.title": "Provider",
     "provider.url": "API base URL",
     "provider.keyEnv": "API key environment variable",
     "provider.keyHint": "Set the key in this environment variable before starting the app. Leave empty for local servers without authentication. Applies to target model and optimizer.",
@@ -30,7 +28,6 @@ export const providerMessages = {
     "provider.listError": "Model list unavailable: {reason}. You can enter a model ID directly."
   },
   "fr": {
-    "provider.title": "Fournisseur",
     "provider.url": "URL de base de l’API",
     "provider.keyEnv": "Variable d’environnement de la clé API",
     "provider.keyHint": "Définissez la clé dans cette variable avant de démarrer l’application. Laissez vide pour les serveurs locaux sans authentification. S’applique au modèle cible et à l’optimiseur.",
@@ -45,7 +42,6 @@ export const providerMessages = {
     "provider.listError": "Liste des modèles indisponible : {reason}. Vous pouvez saisir un identifiant directement."
   },
   "it": {
-    "provider.title": "Fornitore",
     "provider.url": "URL base API",
     "provider.keyEnv": "Variabile d’ambiente per la chiave API",
     "provider.keyHint": "Imposta la chiave in questa variabile prima di avviare l’app. Lascia vuoto per server locali senza autenticazione. Vale per modello di destinazione e ottimizzatore.",
@@ -60,7 +56,6 @@ export const providerMessages = {
     "provider.listError": "Elenco modelli non disponibile: {reason}. Puoi inserire direttamente un ID."
   },
   "es": {
-    "provider.title": "Proveedor",
     "provider.url": "URL base de la API",
     "provider.keyEnv": "Variable de entorno para la clave API",
     "provider.keyHint": "Define la clave en esta variable antes de iniciar la aplicación. Déjala vacía para servidores locales sin autenticación. Se aplica al modelo objetivo y al optimizador.",
@@ -75,7 +70,6 @@ export const providerMessages = {
     "provider.listError": "Lista de modelos no disponible: {reason}. Puedes introducir un ID directamente."
   },
   "nl": {
-    "provider.title": "Aanbieder",
     "provider.url": "API-basis-URL",
     "provider.keyEnv": "Omgevingsvariabele voor API-sleutel",
     "provider.keyHint": "Stel de sleutel vóór het starten van de app in deze variabele in. Laat leeg voor lokale servers zonder authenticatie. Geldt voor doelmodel en optimizer.",

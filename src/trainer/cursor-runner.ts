@@ -114,12 +114,6 @@ export async function deriveSkillFields(input: {
   return readSkillFields(text);
 }
 
-export async function makeOptimizerDir(sessionDir: string): Promise<string> {
-  const root = path.join(sessionDir, "optimizer");
-  await fs.mkdir(root, { recursive: true });
-  return fs.mkdtemp(path.join(root, "call-"));
-}
-
 const READ_TOOLS = ["read", "grep", "glob", "ls", "semSearch"] as const;
 
 interface CompleteOptions {

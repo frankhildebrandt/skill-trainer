@@ -196,6 +196,7 @@ export function sanitizeRelative(value: string): string | null {
   const normalized = value.replace(/\\/g, "/").replace(/^\.\//, "");
   if (
     !normalized || path.isAbsolute(normalized) || path.win32.isAbsolute(value) ||
+    // eslint-disable-next-line no-control-regex -- control characters are rejected on purpose
     /^[a-z]:/i.test(normalized) || /[\u0000-\u001f\u007f]/.test(normalized) ||
     normalized.split("/").some((part) => part === ".." || part === "." || part === "" || part.toLowerCase() === ".git")
   ) {

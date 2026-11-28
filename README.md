@@ -76,7 +76,7 @@ Die Oberfläche unterstützt Deutsch, Englisch, Französisch, Italienisch, Spani
 
 ## Start
 
-Node 22.13 oder neuer.
+Node.js 22.23.4 oder neuer. `.nvmrc` nennt die Version, mit der die CI baut.
 
 ```bash
 npm install
@@ -84,7 +84,9 @@ npm test
 npm run dev
 ```
 
-Wenn das Fenster nicht aufgeht, weil der Electron-Download blockiert wurde: `node node_modules/electron/install.js` und danach `npm run dev` noch einmal.
+Vor einem Pull Request `npm run lint && npm run typecheck && npm test && npm run build` ausführen. Dieselben Schritte prüft die CI auf Ubuntu und macOS.
+
+Electron lädt sein Binary beim ersten Start herunter. Wenn das Fenster nicht aufgeht, weil der Electron-Download blockiert wurde: `node node_modules/electron/install.js` und danach `npm run dev` noch einmal.
 
 Wähle im Trainingsformular den **Inference-Anbieter**. Die Auswahl gilt für die gesamte Sitzung: Zielmodell, Optimierer, Entwürfe, „Mit Modell füllen“ und die Erstellung des Testskripts. Modellliste und Zugang gehören zum ausgewählten Anbieter. Cursor bleibt die Voreinstellung für neue und ältere gespeicherte Konfigurationen.
 

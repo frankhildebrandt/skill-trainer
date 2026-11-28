@@ -23,7 +23,7 @@ npm run docs:preview
 
 Der Build erzeugt `docs/dist/` und prüft anschließend alle internen Links, Sprungmarken, eingebundenen Dateien und den Suchindex. `site` und `base` in `astro.config.mjs` konfigurieren die GitHub-Pages-Adresse. Navigation, Assets und Markdown-Links berücksichtigen den Basispfad automatisch. Für eine eigene Domain können `site` und `base` angepasst werden; für die Domain-Wurzel gilt `base: "/"`.
 
-Die lokalen Befehle veröffentlichen die Website nicht. Die Electron-App selbst verlangt Node.js ab 22.13; die Astro-Website benötigt die oben genannte neuere Version.
+Die lokalen Befehle veröffentlichen die Website nicht.
 
 ## GitHub Pages
 
