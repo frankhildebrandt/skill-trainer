@@ -8,7 +8,7 @@ import type { ActivityUpdate } from "../shared/run-log";
 import type { RunScore, SkillFile, Trajectory } from "../shared/types";
 import type { CheckFile } from "./checks";
 import { plantChecks } from "./checks";
-import { createEmptyRepo, isolateWorkspace, pinChecks } from "./isolate";
+import { createEmptyRepo, isolateWorkspace, pinChecks, type Isolation } from "./isolate";
 import { buildTargetPrompt } from "./prompts";
 import { rootedFs } from "./rooted-fs";
 import { abortError, throwIfAborted } from "./abort";
@@ -68,7 +68,8 @@ export interface AttemptRequest {
  * Runs one agent attempt in a fresh copy (or empty repo) and grades it. Project test
  * files the agent modified or deleted are restored before grading and reported in the
  * summary. A user cancellation throws an AbortError and discards the copy; a timeout
- * or a per-run model failure counts as a failed run. Failed runs keep their copy.
+ * or a per-run model failure counts as a failed run. Failed runs keep their copy and
+ * any runner state such as the agent store; other runs leave no folder behind.
  */
 export async function performAttempt(input: AttemptRequest): Promise<Trajectory> {
   const t: Translate = input.translate ?? ((key, values) => translate("de", key, values));
@@ -131,8 +132,14 @@ export async function performAttempt(input: AttemptRequest): Promise<Trajectory>
     throw err;
   } finally {
     timed.clear();
-    if (!keep) await iso.cleanup().catch(() => undefined);
+    if (!keep) await discardRun(iso, input.runDir);
   }
+}
+
+/** Removes the copy and everything else the run wrote into its folder. */
+async function discardRun(iso: Isolation, runDir: string): Promise<void> {
+  await iso.cleanup().catch(() => undefined);
+  await fs.rm(runDir, { recursive: true, force: true }).catch(() => undefined);
 }
 
 export async function placeSkill(

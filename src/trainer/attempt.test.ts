@@ -79,6 +79,32 @@ describe("performAttempt", () => {
     expect(run.keptWorkspace).toBe(path.join(root, "run", "workspace"));
   });
 
+  it("removes the whole run folder, including the agent store, after a passing run", async () => {
+    const root = await directory();
+    const runDir = path.join(root, "run");
+    await performAttempt(await attempt(root, {
+      verifyCommand: "exit 0",
+      execute: async () => {
+        await fs.mkdir(path.join(runDir, "agent-store"), { recursive: true });
+        await fs.writeFile(path.join(runDir, "agent-store", "run.jsonl"), "{}\n");
+        return trace("finished");
+      },
+    }));
+    await expect(fs.stat(runDir)).rejects.toMatchObject({ code: "ENOENT" });
+  });
+
+  it("keeps the agent store of a failed run for debugging", async () => {
+    const root = await directory();
+    const store = path.join(root, "run", "agent-store");
+    await performAttempt(await attempt(root, {
+      execute: async () => {
+        await fs.mkdir(store, { recursive: true });
+        return trace("finished");
+      },
+    }));
+    expect((await fs.stat(store)).isDirectory()).toBe(true);
+  });
+
   it("records a per-run model limit as a failed run instead of ending the session", async () => {
     const root = await directory();
     const run = await performAttempt(await attempt(root, {
