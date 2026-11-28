@@ -1,5 +1,5 @@
 import type { Locale, Translate } from "@shared/i18n";
-import type { FormState, SessionSummary } from "@shared/types";
+import type { TabAssignment, SessionSummary } from "@shared/types";
 import { phaseLabel } from "./labels";
 import { bundleChanged, measuredImprovement, resultTitle } from "./report";
 import type { ViewPhase } from "./session-view";
@@ -7,7 +7,7 @@ import type { ViewPhase } from "./session-view";
 export type TabTone = "idle" | "live" | "good" | "bad";
 
 /** Name of a training tab: the new skill's name, the loaded skill, its folder, or a number. */
-export function trainingLabel(form: FormState, ordinal: number, skillName: string | null, t: Translate): string {
+export function trainingLabel(form: TabAssignment, ordinal: number, skillName: string | null, t: Translate): string {
   const created = form.skillName.trim();
   if (form.workflow === "create" && created) return created;
   if (skillName) return skillName.split(" · ")[0] || skillName;

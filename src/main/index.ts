@@ -1,6 +1,8 @@
 import { app, BrowserWindow } from "electron";
+import { installAppMenu } from "./app-menu";
 import { createAppWindow, loadIcon } from "./app-window";
 import { attachWindow, registerBackend } from "./ipc";
+import { localeReady } from "./locale";
 import { loadLoginEnv } from "./login-env";
 
 function createWindow(): BrowserWindow {
@@ -14,6 +16,7 @@ app.whenReady().then(async () => {
   const icon = loadIcon();
   if (icon) app.dock?.setIcon(icon);
   registerBackend();
+  void localeReady().then(installAppMenu);
   createWindow();
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();

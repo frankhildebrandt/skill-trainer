@@ -1,6 +1,8 @@
 import { presetConnection, unusedId, type Connection } from "../connection";
-import type { FormState, RoleRef } from "../form-state";
+import type { FormState, RoleRef, TrainingDefaults } from "../form-state";
 import { describeProvider, type ProviderKind } from "../provider";
+import { trainingOf } from "../settings";
+import { overridesAgainst } from "../training-overrides";
 import type { ResolvedScenario } from "./resolve";
 import type { ManifestProvider } from "./types";
 
@@ -13,11 +15,13 @@ export interface AppliedForm {
 /**
  * The settings panel for training one scenario of a skill. The scenario decides task,
  * verification and everything the manifest pins; settings the manifest leaves open keep
- * the values of `base`, the form the user last worked with. A pinned provider moves both
- * roles to a matching connection, which is created when the app has none.
+ * the values of `base`, the form the user last worked with. Training values that differ from
+ * the app's `defaults` become the form's overrides. A pinned provider moves both roles to a
+ * matching connection, which is created when the app has none.
  */
 export function applyScenario(
   base: FormState,
+  defaults: TrainingDefaults,
   connections: Connection[],
   scenario: ResolvedScenario,
   paths: { workspace: string; skillRoot: string },
@@ -51,7 +55,7 @@ export function applyScenario(
     verifyTimeoutSec: settings.timeouts?.verifySec ?? base.verifyTimeoutSec,
     budget: { ...base.budget, ...settings.budget },
   };
-  return { form, connections: pinned?.connections ?? connections };
+  return { form: { ...form, overrides: overridesAgainst(defaults, trainingOf(form)) }, connections: pinned?.connections ?? connections };
 }
 
 /**

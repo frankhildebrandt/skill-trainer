@@ -3,7 +3,7 @@ import { finiteNumber, filledText, type JsonRecord } from "./json-values";
 import { DEFAULT_TAB, DEFAULT_TRAINING } from "./settings";
 
 const TRAINING_KEYS = Object.keys(DEFAULT_TRAINING);
-const ASSIGNMENT_KEYS = Object.keys(DEFAULT_TAB).filter((key) => key !== "target" && key !== "optimizer");
+const ASSIGNMENT_KEYS = Object.keys(DEFAULT_TAB).filter((key) => key !== "target" && key !== "optimizer" && key !== "overrides");
 
 /**
  * Migration 1 → 2. Version 1 is the flat form that older apps saved as `settings.json`

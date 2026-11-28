@@ -1,6 +1,6 @@
 import { connectionFor } from "@shared/connection";
 import { isSignInProvider } from "@shared/provider";
-import type { Connection, FormState } from "@shared/types";
+import type { Connection, TabAssignment } from "@shared/types";
 import { AuthPill } from "./AuthPill";
 import { useI18n } from "./i18n";
 import { fineTunes, titleBarConnections } from "./role-form";
@@ -13,7 +13,7 @@ const ROLE_LABELS = { target: "form.targetModel", optimizer: "form.optimizer" } 
  * Roles on different providers show one pill each, named after the role.
  */
 export function TitleBarAccounts({ form, connections, accounts, busy }: {
-  form: FormState | undefined;
+  form: TabAssignment | undefined;
   connections: Connection[];
   accounts: ProviderAccounts;
   busy: boolean;

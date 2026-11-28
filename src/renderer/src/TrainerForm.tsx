@@ -1,11 +1,9 @@
-import type { ProviderKind } from "@shared/provider";
 import { useRef } from "react";
-import { matchesSkill } from "@shared/project-skill";
-import type { Connection, ProjectSkill, FormState } from "@shared/types";
-import { BudgetFields } from "./BudgetFields";
+import type { Connection, ProjectSkill, TabAssignment, TrainingDefaults } from "@shared/types";
+import { AdvancedFields } from "./AdvancedFields";
 import { HelpLabel } from "./FieldHelp";
-import { NumberField } from "./NumberField";
-import { ScenarioField } from "./ScenarioField";
+import { SkillField } from "./SkillField";
+import { TaskFields } from "./TaskFields";
 import { useI18n } from "./i18n";
 import type { RoleCatalog } from "./role-catalog";
 import { deriveRole, fineTunes, followsTarget, type RoleName } from "./role-form";
@@ -18,21 +16,24 @@ export interface RoleView {
 }
 
 /**
- * The settings form of a training tab: the provider and model of each role, workflow, skill,
- * task, verification and budgets. Endpoint fields edit a role's connection, which other roles
- * and tabs may share.
+ * The form of a training tab: the connection and model of each role, workflow, skill, task,
+ * verification and goal. Training values deviating from the app-wide defaults sit in the
+ * collapsible "Advanced" section. Connections are only chosen here; they are edited on the
+ * settings page.
  */
 export function TrainerForm({
   form,
+  defaults,
+  connections,
   roles,
-  onConnectionChange,
   running,
   skillName,
   projectSkills,
   skillsNote,
   onChange,
-  onProviderChange,
+  onConnectionSelect,
   onFollowTarget,
+  onEditConnection,
   onChooseSkill,
   onChooseDestination,
   onChooseFolder,
@@ -41,17 +42,19 @@ export function TrainerForm({
   onSaveScenario,
   deriving,
 }: {
-  form: FormState;
+  form: TabAssignment;
+  defaults: TrainingDefaults;
+  connections: Connection[];
   roles: Record<RoleName, RoleView>;
-  onConnectionChange: (connection: Connection) => void;
   running: boolean;
   deriving: boolean;
   skillName: string | null;
   projectSkills: ProjectSkill[];
   skillsNote: string | null;
-  onChange: (form: FormState) => void;
-  onProviderChange: (role: RoleName, provider: ProviderKind) => void;
+  onChange: (form: TabAssignment) => void;
+  onConnectionSelect: (role: RoleName, connectionId: string) => void;
   onFollowTarget: () => void;
+  onEditConnection: (connectionId: string) => void;
   onChooseSkill: () => void;
   onChooseDestination: () => void;
   onChooseFolder: () => void;
@@ -71,17 +74,18 @@ export function TrainerForm({
 
   /** The fields of one role, bound to its part of the form. */
   function roleFields(role: RoleName) {
-    const follow = role === "optimizer" && fineTune ? { following: followsTarget(form), targetName: roles.target.connection.name } : undefined;
+    const follow = role === "optimizer" && fineTune ? { following: followsTarget(form), target: roles.target.connection } : undefined;
     return <RoleFields
       role={role}
+      connections={connections}
       connection={roles[role].connection}
       catalog={roles[role].catalog}
       model={form[role].model}
       follow={follow}
       disabled={locked}
-      onProviderChange={(kind) => onProviderChange(role, kind)}
+      onConnectionSelect={(connectionId) => onConnectionSelect(role, connectionId)}
       onFollowTarget={onFollowTarget}
-      onConnectionChange={onConnectionChange}
+      onEditConnection={onEditConnection}
       onModelChange={(model) => onChange({ ...form, [role]: { ...form[role], model } })}
     />;
   }
@@ -194,54 +198,7 @@ export function TrainerForm({
           <p className="quiet">{t("form.draftHint")}</p>
         </>
       ) : null}
-      {fineTune ? (
-        <>
-          <div className="field">
-            <div className="field-head">
-              <HelpLabel text={t("form.task")} topic="task" />
-              <button
-                type="button"
-                onClick={onPickRun}
-                disabled={locked || !form.workspacePath.trim()}
-                title={form.workspacePath.trim() ? t("form.runTitle") : t("form.chooseProjectFirst")}
-              >
-                {t("form.fromRuns")}
-              </button>
-            </div>
-            <textarea
-              value={form.task}
-              disabled={locked}
-              required
-              onChange={(event) => onChange({ ...form, task: event.target.value })}
-              rows={4}
-              placeholder={t("form.taskPlaceholder")}
-            />
-            <small>{t("form.runHint")}</small>
-          </div>
-          <label>
-            <HelpLabel text={t("form.extraTasks")} topic="extraTasks" />
-            <textarea value={form.extraTasks} disabled={locked} onChange={(event) => onChange({ ...form, extraTasks: event.target.value })} rows={2} placeholder={t("form.extraPlaceholder")} />
-          </label>
-          <fieldset className="choice" disabled={locked}>
-            <legend><HelpLabel text={t("form.verification")} topic="verification" /></legend>
-            <label className="check">
-              <input type="radio" name="verifyMode" checked={form.verifyMode === "command"} onChange={() => onChange({ ...form, verifyMode: "command" })} />
-              {t("form.testCommand")}
-            </label>
-            <label className="check">
-              <input type="radio" name="verifyMode" checked={form.verifyMode === "agent"} onChange={() => onChange({ ...form, verifyMode: "agent" })} />
-              {t("form.agentCheck")}
-            </label>
-          </fieldset>
-          {form.verifyMode === "command" ? (
-            <label>
-              {t("form.testCommand")}
-              <input value={form.verifyCommand} required disabled={locked} onChange={(event) => onChange({ ...form, verifyCommand: event.target.value })} placeholder="npm test" />
-            </label>
-          ) : null}
-          {workflow === "train" ? <ScenarioField form={form} disabled={locked} onChange={onChange} onSave={onSaveScenario} /> : null}
-        </>
-      ) : null}
+      {fineTune ? <TaskFields form={form} disabled={locked} onChange={onChange} onPickRun={onPickRun} onSaveScenario={onSaveScenario} /> : null}
       <fieldset className="choice" disabled={locked}>
         <legend><HelpLabel text={t("form.scope")} topic="scope" /></legend>
         <label className="check">
@@ -265,80 +222,7 @@ export function TrainerForm({
           </label>
         ) : null}
       </fieldset>
-      {fineTune ? (
-        <>
-          <div className="grid nums">
-            <NumberField label={t("form.steps")} help="steps" value={form.steps} disabled={locked} onChange={(steps) => onChange({ ...form, steps })} />
-            <NumberField label={t("form.training")} help="training" value={form.trainBatch} disabled={locked} onChange={(trainBatch) => onChange({ ...form, trainBatch })} />
-            <NumberField label={t("form.gate")} help="gate" value={form.selectionRepeats} disabled={locked} onChange={(selectionRepeats) => onChange({ ...form, selectionRepeats })} />
-            <NumberField label={t("form.parallel")} help="parallel" value={form.concurrency} disabled={locked} onChange={(concurrency) => onChange({ ...form, concurrency })} />
-          </div>
-          <label className="check">
-            <input type="checkbox" checked={form.gateOnEmptyRepo} disabled={locked} onChange={(event) => onChange({ ...form, gateOnEmptyRepo: event.target.checked })} />
-            <HelpLabel text={t("form.emptyGate")} topic="emptyGate" />
-          </label>
-          <label className="check">
-            <input type="checkbox" checked={form.slowUpdate} disabled={locked} onChange={(event) => onChange({ ...form, slowUpdate: event.target.checked })} />
-            <HelpLabel text={t("form.slowUpdate")} topic="slowUpdate" />
-          </label>
-          <details className="settings-details">
-            <summary><HelpLabel text={t("form.timeouts")} topic="timeouts" /></summary>
-            <div className="grid">
-              <NumberField label={t("form.attemptMinutes")} value={form.attemptTimeoutMin} disabled={locked} onChange={(attemptTimeoutMin) => onChange({ ...form, attemptTimeoutMin })} />
-              <NumberField label={t("form.verifySeconds")} value={form.verifyTimeoutSec} disabled={locked} onChange={(verifyTimeoutSec) => onChange({ ...form, verifyTimeoutSec })} />
-            </div>
-          </details>
-        </>
-      ) : null}
-      {!form.budget.unlimited ? <NumberField label={t("form.learningRate")} help="learningRate" value={form.learningRate} disabled={locked} onChange={(learningRate) => onChange({ ...form, learningRate })} /> : null}
-      <BudgetFields form={form} running={locked} onChange={onChange} />
+      <AdvancedFields form={form} defaults={defaults} fineTune={fineTune} disabled={locked} onChange={onChange} />
     </>
-  );
-}
-
-/** Skill selection: a select of the project's skills plus a path picker. */
-function SkillField({
-  form,
-  running,
-  skillName,
-  projectSkills,
-  skillsNote,
-  onChange,
-  onChooseSkill,
-}: {
-  form: FormState;
-  running: boolean;
-  skillName: string | null;
-  projectSkills: ProjectSkill[];
-  skillsNote: string | null;
-  onChange: (form: FormState) => void;
-  onChooseSkill: () => void;
-}) {
-  const { t } = useI18n();
-  const selected = projectSkills.find((skill) => matchesSkill(form.skillPath, skill.root))?.root ?? "";
-  return (
-    <label>
-      {t("form.skill")}
-      {form.workspacePath.trim() ? (
-        <select
-          value={selected}
-          disabled={running || projectSkills.length === 0}
-          onChange={(event) => onChange({ ...form, skillPath: event.target.value })}
-        >
-          <option value="">{projectSkills.length === 0 ? t("form.noProjectSkill") : t("form.projectSkill")}</option>
-          {projectSkills.map((skill) => (
-            <option key={skill.root} value={skill.root}>
-              {skill.name} · {skill.relative}
-            </option>
-          ))}
-        </select>
-      ) : null}
-      <div className="row">
-        <input readOnly value={form.skillPath} placeholder={t("form.skillPath")} />
-        <button type="button" onClick={onChooseSkill} disabled={running}>{t("form.choose")}</button>
-      </div>
-      {skillName ? <small>{skillName}</small> : null}
-      {skillsNote ? <small>{skillsNote}</small> : null}
-    </label>
   );
 }

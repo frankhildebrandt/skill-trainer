@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { presetConnection } from "./connection";
-import { DEFAULT_SETTINGS, formFromSettings } from "./settings";
+import { DEFAULT_SETTINGS, DEFAULT_TRAINING, formFromSettings } from "./settings";
 import { resolveRequest, settingsFromRequest } from "./train-request";
 
 const cursor = presetConnection("cursor");
@@ -10,6 +10,7 @@ const form = {
   target: { connectionId: "ollama", model: "small" },
   optimizer: { connectionId: "ollama", model: "large" },
   steps: 6,
+  overrides: { steps: 6 },
 };
 
 describe("resolveRequest", () => {
@@ -18,6 +19,10 @@ describe("resolveRequest", () => {
     expect(request.target).toEqual({ connection: ollama, model: "small" });
     expect(request.optimizer).toEqual({ connection: ollama, model: "large" });
     expect(request.steps).toBe(6);
+  });
+
+  it("sends the resolved training values, not the tab's overrides", () => {
+    expect(resolveRequest(form, [ollama])).not.toHaveProperty("overrides");
   });
 });
 
@@ -29,10 +34,19 @@ describe("settingsFromRequest", () => {
     const settings = settingsFromRequest(saved, request);
     expect(settings.connections).toEqual([cursor, edited]);
     expect(settings.tab.target).toEqual({ connectionId: "ollama", model: "small" });
-    expect(settings.defaults.steps).toBe(6);
   });
 
-  it("starts a connection list without saved settings", () => {
-    expect(settingsFromRequest(null, resolveRequest(form, [ollama])).connections).toEqual([ollama]);
+  it("keeps the saved defaults and records the request's deviations as overrides", () => {
+    const saved = { ...DEFAULT_SETTINGS, defaults: { ...DEFAULT_TRAINING, concurrency: 4 } };
+    const settings = settingsFromRequest(saved, { ...resolveRequest(form, [ollama]), concurrency: 4 });
+    expect(settings.defaults).toEqual(saved.defaults);
+    expect(settings.tab.overrides).toEqual({ steps: 6 });
+  });
+
+  it("starts a connection list and the fresh defaults without saved settings", () => {
+    const settings = settingsFromRequest(null, resolveRequest(form, [ollama]));
+    expect(settings.connections).toEqual([ollama]);
+    expect(settings.defaults).toEqual(DEFAULT_TRAINING);
+    expect(settings.tab.overrides).toEqual({ steps: 6 });
   });
 });

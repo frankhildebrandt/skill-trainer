@@ -29,6 +29,9 @@ export interface TrainingDefaults {
   verifyTimeoutSec: number;
 }
 
+/** The training values a tab sets itself instead of the defaults; a missing field follows the default. */
+export type TrainingOverrides = Partial<TrainingDefaults>;
+
 /** The assignment of one training tab: what to train, where, how to check it, and with which roles. */
 export interface TabAssignment {
   workflow: SkillWorkflow;
@@ -50,16 +53,18 @@ export interface TabAssignment {
   skillScope: SkillScope;
   target: RoleRef;
   optimizer: RoleRef;
+  /** Deviations from the app-wide training defaults; empty when the tab follows them all. */
+  overrides: TrainingOverrides;
 }
 
-/** What one training tab edits: its assignment and its own copy of the training values. */
+/** A tab's assignment together with the training values it uses: its overrides laid over the defaults. */
 export type FormState = TabAssignment & TrainingDefaults;
 
 /**
- * A training request at the IPC boundary: a form whose roles carry their resolved connections.
+ * A training request at the IPC boundary: a resolved form whose roles carry their connections.
  * A request need not belong to a manifest scenario.
  */
-export type TrainRequest = Omit<FormState, "target" | "optimizer" | "scenarioId"> & {
+export type TrainRequest = Omit<FormState, "target" | "optimizer" | "scenarioId" | "overrides"> & {
   scenarioId?: string;
   target: ResolvedRole;
   optimizer: ResolvedRole;

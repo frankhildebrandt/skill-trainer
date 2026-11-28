@@ -1,4 +1,4 @@
-import type { FormState } from "@shared/types";
+import type { TabAssignment } from "@shared/types";
 import { useI18n } from "./i18n";
 import { CloseIcon, FolderIcon, PlusIcon } from "./icons";
 import type { TabSnapshot } from "./tab-snapshot";
@@ -7,7 +7,7 @@ import type { TabSnapshot } from "./tab-snapshot";
 export interface TrainingTab {
   id: string;
   ordinal: number;
-  initialForm: FormState;
+  initialForm: TabAssignment;
 }
 
 /**

@@ -1,8 +1,5 @@
-import type { ProviderKind } from "@shared/provider";
-import { entryOf, providerEntries, type ProviderEntry } from "@shared/provider-menu";
-import type { Translate } from "@shared/i18n";
 import type { Connection } from "@shared/types";
-import { ConnectionFields } from "./ConnectionFields";
+import { connectionLabel } from "./connection-label";
 import { HelpLabel } from "./FieldHelp";
 import { useI18n } from "./i18n";
 import { ModelField } from "./ModelField";
@@ -12,66 +9,62 @@ import type { RoleName } from "./role-form";
 /** Whether the optimizer can follow the target model's connection, and whether it does. */
 export interface FollowOption {
   following: boolean;
-  /** Name of the target model's connection, shown in the "same as target" option. */
-  targetName: string;
+  /** The target model's connection, shown in the "same as target" option. */
+  target: Connection;
 }
 
-const PROVIDER_ENTRIES = providerEntries();
 const SAME_AS_TARGET = "same-as-target";
 
 const ROLE_TEXT = {
-  target: { label: "form.targetModel", help: "targetModel", providerHelp: "targetProvider" },
-  optimizer: { label: "form.optimizer", help: "optimizer", providerHelp: "optimizerProvider" },
+  target: { label: "form.targetModel", help: "targetModel", connectionHelp: "targetProvider" },
+  optimizer: { label: "form.optimizer", help: "optimizer", connectionHelp: "optimizerProvider" },
 } as const;
 
 /**
- * One role of a training tab: its provider, the connection fields of that provider and its
- * model from that provider's catalog. With a follow option the optimizer can use the target
- * model's connection; it then shows no connection fields of its own.
+ * One role of a training tab: a connection from the app-wide list and a model from that
+ * connection's catalog. Connection details live on the settings page, which "Edit connection"
+ * opens. With a follow option the optimizer can use the target model's connection, which the
+ * list then offers only as "same as target".
  */
-export function RoleFields({ role, connection, catalog, model, follow, disabled, onProviderChange, onFollowTarget, onConnectionChange, onModelChange }: {
+export function RoleFields({ role, connections, connection, catalog, model, follow, disabled, onConnectionSelect, onFollowTarget, onEditConnection, onModelChange }: {
   role: RoleName;
+  connections: Connection[];
   connection: Connection;
   catalog: RoleCatalog;
   model: string;
   follow?: FollowOption;
   disabled: boolean;
-  onProviderChange: (kind: ProviderKind) => void;
+  onConnectionSelect: (connectionId: string) => void;
   onFollowTarget: () => void;
-  onConnectionChange: (connection: Connection) => void;
+  onEditConnection: (connectionId: string) => void;
   onModelChange: (model: string) => void;
 }) {
   const { t } = useI18n();
   const text = ROLE_TEXT[role];
   const following = follow?.following ?? false;
+  const choices = follow ? connections.filter((item) => item.id !== follow.target.id) : connections;
 
-  function selectProvider(value: string) {
+  function select(value: string) {
     if (value === SAME_AS_TARGET) onFollowTarget();
-    else onProviderChange(selectedEntry(value).kinds[0]);
+    else onConnectionSelect(value);
   }
 
   return (
     <fieldset className="choice role" disabled={disabled}>
       <legend><HelpLabel text={t(text.label)} topic={text.help} /></legend>
-      <label>
-        <HelpLabel text={t("form.provider")} topic={text.providerHelp} />
-        <select value={following ? SAME_AS_TARGET : entryOf(connection.kind).id} onChange={(event) => selectProvider(event.target.value)}>
-          {follow ? <option value={SAME_AS_TARGET}>{t("form.sameAsTarget", { provider: follow.targetName })}</option> : null}
-          {PROVIDER_ENTRIES.map((item) => <option key={item.id} value={item.id}>{entryName(item, t)}</option>)}
+      <div className="field">
+        <div className="field-head">
+          <HelpLabel text={t("form.connection")} topic={text.connectionHelp} />
+          <button type="button" className="link" onClick={() => onEditConnection(connection.id)}>{t("form.editConnection")}</button>
+        </div>
+        <select aria-label={t("form.connection")} value={following ? SAME_AS_TARGET : connection.id} onChange={(event) => select(event.target.value)}>
+          {follow ? <option value={SAME_AS_TARGET}>{t("form.sameAsTarget", { provider: connectionLabel(follow.target, t) })}</option> : null}
+          {choices.map((item) => <option key={item.id} value={item.id}>{connectionLabel(item, t)}</option>)}
         </select>
-      </label>
-      {following ? null : <ConnectionFields connection={connection} catalog={catalog} disabled={disabled} onProviderChange={onProviderChange} onConnectionChange={onConnectionChange} />}
+      </div>
       <ModelField custom={catalog.custom} label={t("form.model")} models={catalog.models} value={model} disabled={disabled} onChange={onModelChange} />
+      {catalog.custom ? <small>{t("provider.modelHint")}</small> : null}
+      {catalog.error ? <small role="status">{catalog.custom ? t("provider.listError", { reason: catalog.error }) : catalog.error}</small> : null}
     </fieldset>
   );
-}
-
-/** The provider select entry with this option value. */
-function selectedEntry(id: string): ProviderEntry {
-  return PROVIDER_ENTRIES.find((item) => item.id === id) ?? PROVIDER_ENTRIES[0];
-}
-
-/** The select label of an entry: a localized name for generic entries, else the product name. */
-function entryName(entry: ProviderEntry, t: Translate): string {
-  return entry.labelKey ? t(entry.labelKey) : entry.label;
 }

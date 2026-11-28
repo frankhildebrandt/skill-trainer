@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { applyScenario, setupForm, type AppliedForm } from "@shared/manifest/apply";
 import type { ScenarioOverview, SkillOverview } from "@shared/manifest/overview";
-import { settingsFromForm } from "@shared/settings";
-import type { Connection, FormState } from "@shared/types";
+import { settingsFile } from "@shared/settings";
+import type { Connection, FormState, TrainingDefaults } from "@shared/types";
 import { Empty } from "./Empty";
 import { useI18n } from "./i18n";
 import { FolderIcon } from "./icons";
@@ -18,6 +18,7 @@ export function ProjectView({
   active,
   initialWorkspace,
   baseForm,
+  defaults,
   connections,
   onTrain,
 }: {
@@ -25,6 +26,8 @@ export function ProjectView({
   initialWorkspace: string;
   /** The form whose open settings (provider, models, loop sizes) a new training inherits. */
   baseForm: FormState;
+  /** The app's training defaults; a scenario's own values become the new tab's overrides. */
+  defaults: TrainingDefaults;
   connections: Connection[];
   onTrain: (applied: AppliedForm) => void;
 }) {
@@ -41,7 +44,7 @@ export function ProjectView({
 
   function train(skill: SkillOverview, item: ScenarioOverview) {
     if (!overview || !skill.root) return;
-    onTrain(applyScenario(baseForm, connections, item.scenario, { workspace: overview.workspace, skillRoot: skill.root }));
+    onTrain(applyScenario(baseForm, defaults, connections, item.scenario, { workspace: overview.workspace, skillRoot: skill.root }));
   }
 
   function setUp(skill: SkillOverview) {
@@ -72,7 +75,7 @@ export function ProjectView({
               <div className="project-manifest">
                 <p className="quiet">{overview.manifestPath ? t("project.manifestAt", { path: overview.manifestPath }) : t("project.noManifest")}</p>
                 {overview.manifestPath ? null : (
-                  <button type="button" onClick={() => project.show(api.createProjectManifest(overview.workspace, settingsFromForm(connections, baseForm)))}>
+                  <button type="button" onClick={() => project.show(api.createProjectManifest(overview.workspace, settingsFile(connections, defaults, baseForm)))}>
                     {t("project.createManifest")}
                   </button>
                 )}

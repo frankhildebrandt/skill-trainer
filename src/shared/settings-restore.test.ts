@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { presetConnection } from "./connection";
-import { DEFAULT_SETTINGS, DEFAULT_TRAINING, formFromSettings, SETTINGS_VERSION, settingsFromForm } from "./settings";
+import { DEFAULT_SETTINGS, DEFAULT_TAB, DEFAULT_TRAINING, SETTINGS_VERSION, settingsFile } from "./settings";
 import { restoreSettings } from "./settings-restore";
 
 /** A flat form as version 1 of the app saved it in `settings.json`. */
@@ -29,6 +29,7 @@ describe("restoreSettings from the flat version 1 form", () => {
       verifyMode: "command", verifyCommand: "npm test", gateOnEmptyRepo: true, skillScope: "specific",
       target: { connectionId: "openrouter", model: "small-model" },
       optimizer: { connectionId: "openrouter", model: "strong-model" },
+      overrides: {},
     });
   });
 
@@ -97,9 +98,20 @@ describe("restoreSettings from the flat version 1 form", () => {
 describe("restoreSettings from version 2", () => {
   it("round-trips saved settings unchanged", () => {
     const connections = [presetConnection("cursor"), { ...presetConnection("lmstudio"), id: "laptop", name: "LM Studio Laptop", baseUrl: "http://laptop:1234/v1" }];
-    const form = { ...formFromSettings(DEFAULT_SETTINGS), target: { connectionId: "laptop", model: "qwen" }, optimizer: { connectionId: "laptop", model: "qwen" }, steps: 7 };
-    const saved = JSON.parse(JSON.stringify(settingsFromForm(connections, form)));
-    expect(restoreSettings(saved)).toEqual(settingsFromForm(connections, form));
+    const tab = { ...DEFAULT_TAB, target: { connectionId: "laptop", model: "qwen" }, optimizer: { connectionId: "laptop", model: "qwen" }, overrides: { steps: 7 } };
+    const settings = settingsFile(connections, { ...DEFAULT_TRAINING, concurrency: 5 }, tab);
+    expect(restoreSettings(JSON.parse(JSON.stringify(settings)))).toEqual(settings);
+  });
+
+  it("reads a version 2 file without overrides as a tab that follows the defaults", () => {
+    const tab = Object.fromEntries(Object.entries(DEFAULT_TAB).filter(([key]) => key !== "overrides"));
+    expect(restoreSettings({ ...DEFAULT_SETTINGS, tab })!.tab.overrides).toEqual({});
+  });
+
+  it("drops invalid overrides and those equal to the defaults", () => {
+    const defaults = { ...DEFAULT_TRAINING, steps: 4 };
+    const saved = { ...DEFAULT_SETTINGS, defaults, tab: { ...DEFAULT_TAB, overrides: { steps: 4, concurrency: "x", trainBatch: 6 } } };
+    expect(restoreSettings(saved)!.tab.overrides).toEqual({ trainBatch: 6 });
   });
 
   it("points roles with an unknown connection to the first connection", () => {

@@ -24,6 +24,9 @@ const de = {
   "help.textEdit": "Text-Edits ändern einzelne Textstellen, etwa in SKILL.md. Diese Grenze gilt für ihre Länge.",
   "help.fileOperation": "Dateioperationen schreiben, ersetzen oder löschen ganze Dateien im Skill-Ordner.",
   "help.runBudget": "Obergrenze aller Agent-Läufe der Sitzung. Überschreitet die geplante Zahl sie, startet das Training nicht. Kein Geldbudget.",
+  "help.connections": "Benannter Zugang zu einem Anbieter mit Basis-URL und Schlüsselvariable. Alle Tabs teilen ihn; jede Rolle verweist auf eine Verbindung.",
+  "help.trainingDefaults": "Startwerte jedes Trainings-Tabs. Ein Tab weicht nur ab, wenn du unter „Erweitert“ einen anderen Wert setzt.",
+  "help.advanced": "Abweichungen nur für diesen Tab. Ein Wert gleich der Vorgabe ist keine Abweichung und folgt späteren Änderungen der Vorgaben.",
 };
 
 export const helpMessages = {
@@ -52,6 +55,9 @@ export const helpMessages = {
     "help.textEdit": "Text edits change individual passages, for example in SKILL.md. This limit applies to their length.",
     "help.fileOperation": "File operations write, replace or delete whole files in the skill folder.",
     "help.runBudget": "Upper limit for all agent runs of the session. If the planned number exceeds it, training does not start. Not a money budget.",
+    "help.connections": "A named access to a provider with base URL and key variable. All tabs share it; each role refers to one connection.",
+    "help.trainingDefaults": "Starting values of every training tab. A tab deviates only when you set another value under “Advanced”.",
+    "help.advanced": "Deviations for this tab only. A value equal to the default is no deviation and follows later changes of the defaults.",
   },
   fr: {
     "help.learnMore": "En savoir plus",
@@ -77,6 +83,9 @@ export const helpMessages = {
     "help.textEdit": "Les modifications de texte changent des passages isolés, par exemple dans SKILL.md. Cette limite porte sur leur longueur.",
     "help.fileOperation": "Les opérations sur fichiers écrivent, remplacent ou suppriment des fichiers entiers du dossier de la compétence.",
     "help.runBudget": "Limite supérieure de toutes les exécutions d’agent de la session. Si le nombre prévu la dépasse, l’entraînement ne démarre pas. Ce n’est pas un budget financier.",
+    "help.connections": "Accès nommé à un fournisseur, avec URL de base et variable de clé. Tous les onglets le partagent ; chaque rôle renvoie à une connexion.",
+    "help.trainingDefaults": "Valeurs de départ de chaque onglet d’entraînement. Un onglet s’en écarte seulement si vous fixez une autre valeur dans « Avancé ».",
+    "help.advanced": "Écarts pour cet onglet seulement. Une valeur égale à la valeur par défaut n’est pas un écart et suit ses modifications ultérieures.",
   },
   it: {
     "help.learnMore": "Scopri di più",
@@ -102,6 +111,9 @@ export const helpMessages = {
     "help.textEdit": "Le modifiche al testo cambiano singoli passaggi, ad esempio in SKILL.md. Questo limite riguarda la loro lunghezza.",
     "help.fileOperation": "Le operazioni sui file scrivono, sostituiscono o eliminano interi file nella cartella dello skill.",
     "help.runBudget": "Limite massimo di tutte le esecuzioni dell’agente nella sessione. Se il numero previsto lo supera, l’addestramento non parte. Non è un budget in denaro.",
+    "help.connections": "Accesso con nome a un provider, con URL di base e variabile della chiave. Tutte le schede lo condividono; ogni ruolo rimanda a una connessione.",
+    "help.trainingDefaults": "Valori iniziali di ogni scheda di addestramento. Una scheda se ne discosta solo se imposti un altro valore in «Avanzate».",
+    "help.advanced": "Differenze solo per questa scheda. Un valore uguale al predefinito non è una differenza e segue le sue modifiche successive.",
   },
   es: {
     "help.learnMore": "Más información",
@@ -127,6 +139,9 @@ export const helpMessages = {
     "help.textEdit": "Las ediciones de texto cambian pasajes concretos, por ejemplo en SKILL.md. Este límite se aplica a su longitud.",
     "help.fileOperation": "Las operaciones de archivo escriben, reemplazan o eliminan archivos completos en la carpeta de la habilidad.",
     "help.runBudget": "Límite superior de todas las ejecuciones del agente en la sesión. Si el número previsto lo supera, el entrenamiento no empieza. No es un presupuesto de dinero.",
+    "help.connections": "Acceso con nombre a un proveedor, con URL base y variable de clave. Todas las pestañas lo comparten; cada rol apunta a una conexión.",
+    "help.trainingDefaults": "Valores iniciales de cada pestaña de entrenamiento. Una pestaña solo se aparta si fijas otro valor en «Avanzado».",
+    "help.advanced": "Diferencias solo para esta pestaña. Un valor igual al predeterminado no es una diferencia y sigue sus cambios posteriores.",
   },
   nl: {
     "help.learnMore": "Meer informatie",
@@ -152,5 +167,8 @@ export const helpMessages = {
     "help.textEdit": "Tekstbewerkingen wijzigen afzonderlijke passages, bijvoorbeeld in SKILL.md. Deze grens geldt voor hun lengte.",
     "help.fileOperation": "Bestandsbewerkingen schrijven, vervangen of verwijderen hele bestanden in de skillmap.",
     "help.runBudget": "Bovengrens voor alle agentruns van de sessie. Overschrijdt het geplande aantal die, dan start de training niet. Geen geldbudget.",
+    "help.connections": "Benoemde toegang tot een provider met basis-URL en sleutelvariabele. Alle tabbladen delen hem; elke rol verwijst naar één verbinding.",
+    "help.trainingDefaults": "Beginwaarden van elk trainingstabblad. Een tabblad wijkt alleen af als je onder ‘Geavanceerd’ een andere waarde instelt.",
+    "help.advanced": "Afwijkingen alleen voor dit tabblad. Een waarde gelijk aan de standaard is geen afwijking en volgt latere wijzigingen daarvan.",
   },
 } satisfies Translations<typeof de>;

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { DocsLink, DocsPage } from "./docs-links";
 import { FIELD_HELP, helpTextKey, type HelpTopic } from "./field-help";
 import { messages } from "./i18n";
-import { PROVIDER_KINDS, describeProvider } from "./provider";
+import { BILLING_DOCS, PROVIDER_KINDS, describeProvider } from "./provider";
 
 /** Heading ids as Astro derives them: lower case, punctuation dropped, spaces become hyphens. */
 function headingIds(page: DocsPage): Set<string> {
@@ -40,5 +40,9 @@ describe("provider setup links", () => {
     const links = PROVIDER_KINDS.map((kind) => describeProvider(kind).setupDocs).filter((link) => link !== undefined);
     expect(links).toContainEqual({ page: "anbieter-und-abrechnung", anchor: "warum-kein-claude-abo" });
     for (const link of links) expectDocsTarget(link);
+  });
+
+  it("points the billing notes to the provider table", () => {
+    expectDocsTarget(BILLING_DOCS);
   });
 });

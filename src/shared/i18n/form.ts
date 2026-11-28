@@ -1,7 +1,6 @@
 import type { Translations } from "./types";
 
 const de = {
-  "form.provider": "Inference-Anbieter",
   "form.codexSetup": "Benötigt die Codex CLI. Mit „Anmelden“ verbinden oder zuvor codex login ausführen.",
   "form.anthropicSetup": "Anthropic erlaubt Drittanbieter-Apps ohne vorherige Genehmigung nicht, die claude.ai-Anmeldung oder Abo-Kontingente (Pro, Max) anzubieten. Das gilt auch für Apps auf Basis des Claude Agent SDK. Skill Trainer nutzt Claude deshalb nur mit einem API-Schlüssel aus der Claude Console, abgerechnet pro Token. Die App erzwingt das technisch, auch wenn du in Claude Code mit einem Abo angemeldet bist.",
   "form.fromSkill": "Aus dem Skill",
@@ -77,13 +76,19 @@ const de = {
   "form.limitsHint": "Die gewählten Schritte und Zeitlimits gelten weiterhin.",
   "form.decrease": "{label} verringern",
   "form.increase": "{label} erhöhen",
-  "form.resizeHint": "{label} · ziehen, Doppelklick setzt zurück"
+  "form.resizeHint": "{label} · ziehen, Doppelklick setzt zurück",
+  "form.connection": "Verbindung",
+  "form.editConnection": "Verbindung bearbeiten",
+  "form.advanced": "Erweitert",
+  "form.oneOverride": "1 Abweichung",
+  "form.overrideCount": "{count} Abweichungen",
+  "form.advancedHint": "Werte hier gelten nur für diesen Tab. Ohne Abweichung gelten die Trainings-Vorgaben aus den Einstellungen.",
+  "form.resetOverrides": "Auf Vorgaben zurücksetzen"
 };
 
 export const formMessages = {
   de,
   en: {
-  "form.provider": "Inference provider",
   "form.codexSetup": "Requires the Codex CLI. Connect with “Sign in” or run codex login first.",
   "form.anthropicSetup": "Without prior approval, Anthropic does not allow third-party apps to offer claude.ai login or subscription limits (Pro, Max). This also applies to apps built on the Claude Agent SDK. Skill Trainer therefore uses Claude only with an API key from the Claude Console, billed per token. The app enforces this technically, even if you are signed in to Claude Code with a subscription.",
     "form.fromSkill": "From the skill",
@@ -159,10 +164,16 @@ export const formMessages = {
     "form.limitsHint": "The selected steps and time limits still apply.",
     "form.decrease": "Decrease {label}",
     "form.increase": "Increase {label}",
-    "form.resizeHint": "{label} · drag to resize, double-click to reset"
+    "form.resizeHint": "{label} · drag to resize, double-click to reset",
+    "form.connection": "Connection",
+    "form.editConnection": "Edit connection",
+    "form.advanced": "Advanced",
+    "form.oneOverride": "1 deviation",
+    "form.overrideCount": "{count} deviations",
+    "form.advancedHint": "Values here apply to this tab only. Without a deviation, the training defaults from the settings apply.",
+    "form.resetOverrides": "Reset to defaults"
   },
   fr: {
-  "form.provider": "Fournisseur d’inférence",
   "form.codexSetup": "Nécessite Codex CLI. Connectez-vous avec « Se connecter » ou exécutez d’abord codex login.",
   "form.anthropicSetup": "Sans autorisation préalable, Anthropic n’autorise pas les applications tierces à proposer la connexion claude.ai ou les quotas d’abonnement (Pro, Max). Cela vaut aussi pour les applications basées sur le Claude Agent SDK. Skill Trainer utilise donc Claude uniquement avec une clé API de la Claude Console, facturée au token. L’application l’impose techniquement, même si vous êtes connecté à Claude Code avec un abonnement.",
     "form.fromSkill": "À partir de la compétence",
@@ -238,10 +249,16 @@ export const formMessages = {
     "form.limitsHint": "Les étapes et limites de temps sélectionnées restent applicables.",
     "form.decrease": "Diminuer {label}",
     "form.increase": "Augmenter {label}",
-    "form.resizeHint": "{label} · faire glisser pour redimensionner, double-cliquer pour réinitialiser"
+    "form.resizeHint": "{label} · faire glisser pour redimensionner, double-cliquer pour réinitialiser",
+    "form.connection": "Connexion",
+    "form.editConnection": "Modifier la connexion",
+    "form.advanced": "Avancé",
+    "form.oneOverride": "1 écart",
+    "form.overrideCount": "{count} écarts",
+    "form.advancedHint": "Ces valeurs valent seulement pour cet onglet. Sans écart, les valeurs par défaut des réglages s’appliquent.",
+    "form.resetOverrides": "Revenir aux valeurs par défaut"
   },
   it: {
-  "form.provider": "Provider di inferenza",
   "form.codexSetup": "Richiede Codex CLI. Collegati con «Accedi» oppure esegui prima codex login.",
   "form.anthropicSetup": "Senza approvazione preventiva, Anthropic non consente alle app di terze parti di offrire l’accesso claude.ai o i limiti di un abbonamento (Pro, Max). Vale anche per le app basate sul Claude Agent SDK. Skill Trainer usa quindi Claude solo con una chiave API della Claude Console, fatturata per token. L’app lo impone tecnicamente, anche se hai effettuato l’accesso a Claude Code con un abbonamento.",
     "form.fromSkill": "Dalla skill",
@@ -317,10 +334,16 @@ export const formMessages = {
     "form.limitsHint": "I passaggi e i limiti di tempo selezionati restano validi.",
     "form.decrease": "Riduci {label}",
     "form.increase": "Aumenta {label}",
-    "form.resizeHint": "{label} · trascina per ridimensionare, fai doppio clic per reimpostare"
+    "form.resizeHint": "{label} · trascina per ridimensionare, fai doppio clic per reimpostare",
+    "form.connection": "Connessione",
+    "form.editConnection": "Modifica connessione",
+    "form.advanced": "Avanzate",
+    "form.oneOverride": "1 differenza",
+    "form.overrideCount": "{count} differenze",
+    "form.advancedHint": "Questi valori valgono solo per questa scheda. Senza differenze valgono i valori predefiniti delle impostazioni.",
+    "form.resetOverrides": "Ripristina i valori predefiniti"
   },
   es: {
-  "form.provider": "Proveedor de inferencia",
   "form.codexSetup": "Requiere Codex CLI. Conecta con «Iniciar sesión» o ejecuta antes codex login.",
   "form.anthropicSetup": "Sin aprobación previa, Anthropic no permite que las aplicaciones de terceros ofrezcan el inicio de sesión de claude.ai ni los límites de una suscripción (Pro, Max). Esto también se aplica a las aplicaciones basadas en el Claude Agent SDK. Por eso Skill Trainer usa Claude solo con una clave API de la Claude Console, facturada por token. La app lo impone técnicamente, aunque hayas iniciado sesión en Claude Code con una suscripción.",
     "form.fromSkill": "Desde la habilidad",
@@ -396,10 +419,16 @@ export const formMessages = {
     "form.limitsHint": "Los pasos y límites de tiempo seleccionados siguen vigentes.",
     "form.decrease": "Reducir {label}",
     "form.increase": "Aumentar {label}",
-    "form.resizeHint": "{label} · arrastra para cambiar el tamaño, haz doble clic para restablecer"
+    "form.resizeHint": "{label} · arrastra para cambiar el tamaño, haz doble clic para restablecer",
+    "form.connection": "Conexión",
+    "form.editConnection": "Editar conexión",
+    "form.advanced": "Avanzado",
+    "form.oneOverride": "1 diferencia",
+    "form.overrideCount": "{count} diferencias",
+    "form.advancedHint": "Estos valores solo valen para esta pestaña. Sin diferencias se aplican los valores predeterminados de los ajustes.",
+    "form.resetOverrides": "Restablecer valores predeterminados"
   },
   nl: {
-  "form.provider": "Inferentieprovider",
   "form.codexSetup": "Vereist Codex CLI. Verbind via ‘Aanmelden’ of voer eerst codex login uit.",
   "form.anthropicSetup": "Zonder voorafgaande toestemming staat Anthropic apps van derden niet toe om inloggen via claude.ai of abonnementslimieten (Pro, Max) aan te bieden. Dat geldt ook voor apps op basis van de Claude Agent SDK. Skill Trainer gebruikt Claude daarom alleen met een API-sleutel uit de Claude Console, afgerekend per token. De app dwingt dit technisch af, ook als je met een abonnement bij Claude Code bent ingelogd.",
     "form.fromSkill": "Uit de skill",
@@ -475,6 +504,13 @@ export const formMessages = {
     "form.limitsHint": "De gekozen stappen en tijdslimieten blijven gelden.",
     "form.decrease": "{label} verlagen",
     "form.increase": "{label} verhogen",
-    "form.resizeHint": "{label} · sleep om te schalen, dubbelklik om te herstellen"
+    "form.resizeHint": "{label} · sleep om te schalen, dubbelklik om te herstellen",
+    "form.connection": "Verbinding",
+    "form.editConnection": "Verbinding bewerken",
+    "form.advanced": "Geavanceerd",
+    "form.oneOverride": "1 afwijking",
+    "form.overrideCount": "{count} afwijkingen",
+    "form.advancedHint": "Waarden hier gelden alleen voor dit tabblad. Zonder afwijking gelden de standaardwaarden uit de instellingen.",
+    "form.resetOverrides": "Terug naar standaardwaarden"
   },
 } satisfies Translations<typeof de>;
