@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({ spawn: vi.fn() }));
 vi.mock("node:child_process", () => ({ spawn: mocks.spawn }));
 vi.mock("./codex-config", () => ({ codexBinary: () => "codex" }));
 import { CodexAppServer } from "./codex-client";
+import { isRunFailure } from "./run-failure";
 
 let process: ReturnType<typeof fakeProcess>;
 let client: CodexAppServer | undefined;
@@ -63,7 +64,24 @@ describe("Codex app-server transport", () => {
     const result = client.request("thread/start", {});
     process.exitCode = 2;
     process.emit("exit", 2, null);
+    process.emit("close", 2, null);
     await expect(result).rejects.toThrow("exited (2)");
+    expect(failure).toHaveBeenCalledOnce();
+  });
+
+  it("delivers output written just before exit before it reports the exit", async () => {
+    client = await CodexAppServer.connect();
+    const listener = vi.fn();
+    const failure = vi.fn();
+    client.subscribe(listener);
+    client.subscribeFailure(failure);
+    process.exitCode = 0;
+    process.emit("exit", 0, null);
+    process.stdout.write('{"method":"turn/completed","params":{"threadId":"thread"}}\n');
+    await Promise.resolve();
+    expect(failure).not.toHaveBeenCalled();
+    process.emit("close", 0, null);
+    expect(listener).toHaveBeenCalledWith({ method: "turn/completed", params: { threadId: "thread" } });
     expect(failure).toHaveBeenCalledOnce();
   });
 
@@ -76,16 +94,25 @@ describe("Codex app-server transport", () => {
     expect(process.kill).toHaveBeenCalled();
   });
 
-  it("bounds request waits and rejects malformed JSON", async () => {
+  it("bounds request waits with a per-run failure", async () => {
     vi.useFakeTimers();
     client = await CodexAppServer.connect();
     const waiting = client.request("account/read", {});
-    const expected = expect(waiting).rejects.toThrow("timed out");
+    const expected = expect(waiting).rejects.toSatisfy(isRunFailure);
     await vi.advanceTimersByTimeAsync(30_000);
     await expected;
+  });
+
+  it("skips non-JSON output lines and keeps the connection", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    client = await CodexAppServer.connect();
     const pending = client.request("model/list", {});
+    const id = process.messages.at(-1).id;
     process.stdout.write("{invalid}\n");
-    await expect(pending).rejects.toThrow("invalid JSON");
-    expect(process.kill).toHaveBeenCalled();
+    process.stdout.write(`${JSON.stringify({ id, result: { data: [] } })}\n`);
+    await expect(pending).resolves.toEqual({ data: [] });
+    expect(process.kill).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledOnce();
+    warn.mockRestore();
   });
 });

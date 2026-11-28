@@ -14,6 +14,7 @@ import { rootedFs } from "./rooted-fs";
 import { abortError, throwIfAborted } from "./abort";
 import { writeSkillTree } from "./skill-bundle";
 import { skillSlug } from "./skill-file";
+import { superviseRun } from "./supervise";
 import { restoreTestFiles } from "./test-guard";
 import { runVerify } from "./verify";
 
@@ -67,7 +68,7 @@ export interface AttemptRequest {
  * Runs one agent attempt in a fresh copy (or empty repo) and grades it. Project test
  * files the agent modified or deleted are restored before grading and reported in the
  * summary. A user cancellation throws an AbortError and discards the copy; a timeout
- * counts as a failed run. Failed runs keep their copy for inspection.
+ * or a per-run model failure counts as a failed run. Failed runs keep their copy.
  */
 export async function performAttempt(input: AttemptRequest): Promise<Trajectory> {
   const t: Translate = input.translate ?? ((key, values) => translate("de", key, values));
@@ -83,7 +84,7 @@ export async function performAttempt(input: AttemptRequest): Promise<Trajectory>
       await plantChecks(iso.dir, input.checks);
       await pinChecks(iso);
     }
-    const raw = await input.execute({
+    const run = await superviseRun(input.execute, {
       cwd: iso.dir,
       model: input.model,
       prompt: buildTargetPrompt({
@@ -100,16 +101,15 @@ export async function performAttempt(input: AttemptRequest): Promise<Trajectory>
       onActivity: input.onActivity,
       settingSources: input.ground === "empty" ? [] : ["project"],
       fs: input.ground === "empty" ? rootedFs(iso.dir) : undefined,
-    });
+    }, input.signal, t);
     throwIfAborted(input.signal);
-    const stoppedByTimeout = raw.status === "cancelled" && timed.signal.aborted;
-    const trace = stoppedByTimeout ? timedOut(raw, t) : raw;
+    const trace = run.trace;
     const diff = await iso.diff();
     const restored = await restoreTestFiles(iso, [placed.dir.split(path.sep).join("/"), SKILL_MIRROR]);
     if (restored.length > 0) input.onActivity?.({ op: "note", text: t("diagnostics.testsRestored", { files: restored.join(", ") }) });
     if (input.checks?.length) await plantChecks(iso.dir, input.checks);
-    const verify = raw.status === "cancelled"
-      ? { exitCode: null, output: t(stoppedByTimeout ? "diagnostics.runTimedOut" : "diagnostics.runCancelledCheck") }
+    const verify = run.skipGrading
+      ? { exitCode: null, output: run.skipGrading }
       : await runVerify(input.verifyCommand, iso.dir, input.verifyTimeoutMs, input.signal, t);
     throwIfAborted(input.signal);
     const score = scoreRun(trace, verify.exitCode, verify.output);
@@ -133,11 +133,6 @@ export async function performAttempt(input: AttemptRequest): Promise<Trajectory>
     timed.clear();
     if (!keep) await iso.cleanup().catch(() => undefined);
   }
-}
-
-/** Turns a run stopped by the attempt timeout into a failed run with a clear reason. */
-function timedOut(trace: AgentTrace, t: Translate): AgentTrace {
-  return { ...trace, status: "error", error: trace.error ?? t("diagnostics.runTimedOut") };
 }
 
 export async function placeSkill(

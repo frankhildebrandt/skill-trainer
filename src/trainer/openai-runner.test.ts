@@ -6,6 +6,7 @@ import { endpoint, executeCompatibleAgent, listCompatibleModels } from "./openai
 import { deriveSkillFields, executeAgent, proposeWithCursor } from "./cursor-runner";
 import type { ExecuteRequest } from "./attempt";
 import { childEnv } from "./child-env";
+import { isRunFailure } from "./run-failure";
 
 const provider = { kind: "compatible" as const, baseUrl: "http://localhost:8000/v1/", apiKeyEnv: "" };
 let root: string;
@@ -127,14 +128,35 @@ describe("compatible endpoints", () => {
   });
   it("does not return partial or malformed completions as successful", async () => {
     fetchMock.mockResolvedValueOnce(reply("truncated", undefined, "length")).mockResolvedValueOnce({ ok: true, json: async () => ({}) });
-    await expect(executeCompatibleAgent(input())).rejects.toThrow();
-    await expect(executeCompatibleAgent(input())).rejects.toThrow();
+    await expect(executeCompatibleAgent(input())).rejects.toSatisfy(isRunFailure);
+    await expect(executeCompatibleAgent(input())).rejects.toSatisfy((error) => !isRunFailure(error));
   });
-  it("does not expose HTTP error bodies", async () => {
+  it("fails only the run when the model hits the turn limit", async () => {
+    fetchMock.mockResolvedValue(reply(null, [tool("list_files", { path: "." })]));
+    await expect(executeCompatibleAgent(input())).rejects.toSatisfy(isRunFailure);
+    expect(fetchMock).toHaveBeenCalledTimes(100);
+  });
+  it("fails only the run when the conversation outgrows the context window", async () => {
+    fetchMock.mockResolvedValue({ ok: false, status: 400, headers: new Headers(), json: async () => ({ error: { code: "context_length_exceeded" } }) });
+    await expect(executeCompatibleAgent(input())).rejects.toSatisfy(isRunFailure);
+  });
+  it("retries rate limits and server errors, honoring Retry-After", async () => {
+    const busy = (status: number) => ({ ok: false, status, headers: new Headers({ "retry-after": "0" }) });
+    fetchMock.mockResolvedValueOnce(busy(429)).mockResolvedValueOnce(busy(503)).mockResolvedValueOnce(reply("Done"));
+    expect(await executeCompatibleAgent(input())).toMatchObject({ status: "finished", finalText: "Done" });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+  it("gives up after three retries and keeps the error fatal", async () => {
+    fetchMock.mockResolvedValue({ ok: false, status: 502, headers: new Headers({ "retry-after": "0" }) });
+    await expect(executeCompatibleAgent(input())).rejects.toSatisfy((error) => !isRunFailure(error));
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+  });
+  it("does not expose HTTP error bodies or retry authentication errors", async () => {
     const body = vi.fn();
-    fetchMock.mockResolvedValue({ ok: false, status: 401, text: body });
-    await expect(executeCompatibleAgent(input())).rejects.toThrow();
+    fetchMock.mockResolvedValue({ ok: false, status: 401, headers: new Headers(), text: body, json: body });
+    await expect(executeCompatibleAgent(input())).rejects.toSatisfy((error) => !isRunFailure(error));
     expect(body).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
   it("cancels before a request and while a request is pending", async () => {
     const controller = new AbortController();

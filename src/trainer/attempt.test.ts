@@ -3,7 +3,9 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import type { ActivityUpdate } from "../shared/run-log";
+import { LocalizedError } from "../shared/localized-error";
 import { isAbortError } from "./abort";
+import { RunFailure } from "./run-failure";
 import { performAttempt, placeSkill, type AgentTrace, type AttemptRequest } from "./attempt";
 
 const roots: string[] = [];
@@ -68,12 +70,30 @@ describe("performAttempt", () => {
     const run = await performAttempt(await attempt(root, {
       attemptTimeoutMs: 5,
       execute: (input) => new Promise((resolve) => {
+        if (input.signal.aborted) resolve(trace("cancelled"));
         input.signal.addEventListener("abort", () => resolve(trace("cancelled")), { once: true });
       }),
     }));
     expect(run.score).toMatchObject({ hard: 0, status: "error", verifyExitCode: null });
     expect(run.error).toMatch(/Zeitlimit/);
     expect(run.keptWorkspace).toBe(path.join(root, "run", "workspace"));
+  });
+
+  it("records a per-run model limit as a failed run instead of ending the session", async () => {
+    const root = await directory();
+    const run = await performAttempt(await attempt(root, {
+      verifyCommand: "exit 0",
+      execute: async () => { throw new RunFailure("provider.toolLimit"); },
+    }));
+    expect(run.score).toMatchObject({ hard: 0, status: "error", verifyExitCode: null });
+    expect(run.error).toMatch(/100 Modellrunden/);
+    expect(run.keptWorkspace).not.toBeNull();
+  });
+
+  it("still ends the session on configuration errors", async () => {
+    const root = await directory();
+    const run = attempt(root, { execute: async () => { throw new LocalizedError("provider.httpError", { status: 401 }); } });
+    await expect(performAttempt(await run)).rejects.toThrow(/HTTP 401/);
   });
 
   it("restores tampered project tests before grading and tells the optimizer", async () => {

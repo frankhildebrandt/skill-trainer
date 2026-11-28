@@ -5,6 +5,8 @@ import { restoreProvider } from "../shared/provider";
 import { LocalizedError } from "../shared/localized-error";
 import type { ModelOption } from "../shared/types";
 import type { AgentTrace, ExecuteRequest } from "./attempt";
+import { isTransientStatus, MAX_RETRIES, retryDelayMs, sleep } from "./http-retry";
+import { RunFailure } from "./run-failure";
 import { runVerify } from "./verify";
 import { markSecretEnv } from "./child-env";
 import { checkedBaseUrl, checkedKeyEnv } from "./provider-endpoint";
@@ -23,15 +25,40 @@ function headers(config: ProviderConfig): Record<string, string> {
   return { "Content-Type": "application/json", ...(key ? { Authorization: `Bearer ${key}` } : {}) };
 }
 
+/**
+ * Sends one API request. Rate limits, server errors and network failures are retried
+ * up to MAX_RETRIES times with backoff; other HTTP errors fail at once. Error bodies
+ * are never surfaced, because they can contain credentials or echoed prompts.
+ */
 async function request(config: ProviderConfig, resource: string, signal: AbortSignal, body?: unknown): Promise<unknown> {
-  const response = await fetch(endpoint(config, resource), {
+  for (let attempt = 0; ; attempt += 1) {
+    const response = await send(config, resource, signal, body).catch((error: unknown) => {
+      if (signal.aborted || attempt >= MAX_RETRIES) throw error;
+      return null;
+    });
+    if (response?.ok) return response.json();
+    if (response && (!isTransientStatus(response.status) || attempt >= MAX_RETRIES)) throw await httpFailure(response);
+    await sleep(retryDelayMs(attempt, response?.headers.get("retry-after") ?? null), signal);
+  }
+}
+
+function send(config: ProviderConfig, resource: string, signal: AbortSignal, body?: unknown): Promise<Response> {
+  return fetch(endpoint(config, resource), {
     method: body === undefined ? "GET" : "POST",
     headers: headers(config), signal, redirect: "error",
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
-  // Response bodies can contain credentials or echoed prompts. Keep HTTP errors out of logs.
-  if (!response.ok) throw new LocalizedError("provider.httpError", { status: response.status });
-  return response.json();
+}
+
+/** Classifies a failed response: an exceeded context window fails only the run. */
+async function httpFailure(response: Response): Promise<LocalizedError> {
+  if (response.status === 400 && await exceedsContext(response)) return new RunFailure("provider.contextOverflow");
+  return new LocalizedError("provider.httpError", { status: response.status });
+}
+
+async function exceedsContext(response: Response): Promise<boolean> {
+  const reply = await response.json().catch(() => null) as { error?: { code?: unknown } } | null;
+  return reply?.error?.code === "context_length_exceeded";
 }
 
 export async function listCompatibleModels(config: ProviderConfig): Promise<ModelOption[]> {
@@ -89,7 +116,7 @@ export async function executeCompatibleAgent(
         notes.push(message.content);
       }
       if (!calls.length) {
-        if (choice?.finish_reason !== "stop" || !message.content?.trim()) throw new LocalizedError("provider.incomplete");
+        if (choice?.finish_reason !== "stop" || !message.content?.trim()) throw new RunFailure("provider.incomplete");
         return { status: "finished", finalText: message.content, toolCalls, transcript: notes.join("\n").slice(-8000), durationMs: Date.now() - started };
       }
       for (const call of calls) {
@@ -136,7 +163,7 @@ export async function executeCompatibleAgent(
         messages.push({ role: "tool", tool_call_id: call.id, content: output.slice(0, 100_000) });
       }
     }
-    throw new LocalizedError("provider.toolLimit");
+    throw new RunFailure("provider.toolLimit");
   } catch (error) {
     if (signal.aborted) return { status: "cancelled", finalText: "", toolCalls, transcript: notes.join("\n").slice(-8000), durationMs: Date.now() - started };
     throw error;

@@ -1,6 +1,7 @@
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { createInterface, type Interface } from "node:readline";
 import { abortError } from "./abort";
+import { RunFailure } from "./run-failure";
 import { codexBinary } from "./codex-config";
 
 export interface CodexNotification {
@@ -37,7 +38,7 @@ export class CodexAppServer {
     child.stdout.on("error", (error) => this.fail(error));
     child.stdin.on("error", (error) => this.fail(error));
     child.on("error", (error) => this.fail(error));
-    child.on("exit", (code, signal) => this.fail(new Error(`Codex app-server exited (${signal ?? code ?? "unknown"}).`)));
+    child.on("close", (code, signal) => this.fail(new Error(`Codex app-server exited (${signal ?? code ?? "unknown"}).`)));
     child.stderr.resume();
     this.abort = () => {
       this.fail(abortError());
@@ -77,7 +78,7 @@ export class CodexAppServer {
     return new Promise<T>((resolve, reject) => {
       const timer = setTimeout(() => {
         this.pending.delete(id);
-        reject(new Error(`Codex app-server request timed out: ${method}`));
+        reject(new RunFailure("codex.requestTimeout", { method }));
       }, 30_000);
       this.pending.set(id, { resolve, reject, timer });
       try {
@@ -130,14 +131,7 @@ export class CodexAppServer {
 
   private receive(line: string): void {
     if (!line.trim()) return;
-    let message: any;
-    try {
-      message = JSON.parse(line);
-    } catch {
-      this.fail(new Error("Codex app-server sent invalid JSON."));
-      this.child.kill();
-      return;
-    }
+    const message = parseLine(line);
     if (!message || typeof message !== "object") return;
     if (typeof message.method === "string") {
       if (message.id !== undefined) {
@@ -174,6 +168,16 @@ export class CodexAppServer {
     }
     this.pending.clear();
     for (const listener of this.failureListeners) listener(error);
+  }
+}
+
+/** Parses one protocol line; stray non-JSON output is reported and skipped. */
+function parseLine(line: string): any {
+  try {
+    return JSON.parse(line);
+  } catch {
+    console.warn(`Skipped a non-JSON Codex app-server line (${line.length} characters).`);
+    return null;
   }
 }
 
