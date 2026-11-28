@@ -2,7 +2,7 @@ import type { ProviderConfig } from "../shared/provider";
 import { isProviderKind, restoreProvider } from "../shared/provider";
 import { listCompatibleModels } from "../trainer/openai-runner";
 import { LocalizedError, localizedMessage } from "../shared/localized-error";
-import { app, BrowserWindow, dialog, ipcMain, nativeImage, shell, type NativeImage } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, nativeImage, shell, type IpcMainInvokeEvent, type NativeImage } from "electron";
 import { Cursor, CursorAgentError } from "@cursor/sdk";
 import { existsSync } from "node:fs";
 import fs from "node:fs/promises";
@@ -11,6 +11,8 @@ import type { AuthStatus, ModelOption, SessionEvent, SessionSummary, SkillDraft,
 import { aggregate } from "../shared/score";
 import { isLocale, resolveLocale, translate, type Locale, type TranslationKey } from "../shared/i18n";
 import { readSavedLocale, writeSavedLocale } from "./locale-store";
+import { isAppUrl } from "./app-origin";
+import { isOpenable, noteOpenable } from "./openable-paths";
 import { performAttempt } from "../trainer/attempt";
 import { CHECK_COMMAND, harvestChecks, plantChecks, writeChecks, type CheckFile } from "../trainer/checks";
 import { normalizeRequest } from "../trainer/config";
@@ -61,10 +63,11 @@ export function registerBackend(): void {
   const localeReady = readSavedLocale().then((locale) => { currentLocale = locale; });
   let localeWrite = Promise.resolve();
   const handle: typeof ipcMain.handle = (channel, listener) => {
-    ipcMain.handle(channel, async (...args) => {
+    ipcMain.handle(channel, async (event, ...args) => {
       await localeReady;
       try {
-        return await listener(...args);
+        assertTrustedSender(event);
+        return await listener(event, ...args);
       } catch (error) {
         throw explain(error);
       }
@@ -193,7 +196,8 @@ export function registerBackend(): void {
       record.writing = false;
     }
   });
-  handle("shell:open", async (_event, target: string) => {
+  handle("shell:open", async (_event, target: unknown) => {
+    if (!isOpenable(target)) throw new Error(t("backend.notOpenable"));
     const error = await shell.openPath(target);
     if (error) throw new Error(error);
   });
@@ -261,6 +265,7 @@ async function runSession(
 
   const emit = (event: TrainerEvent) => {
     const tagged: SessionEvent = { ...event, sessionId };
+    noteOpenable(event);
     void fs.appendFile(path.join(sessionDir, "events.jsonl"), `${JSON.stringify(tagged)}\n`).catch(() => undefined);
     if (windowRef && !windowRef.isDestroyed()) windowRef.webContents.send("trainer:event", tagged);
   };
@@ -557,6 +562,11 @@ async function writeBack(record: SessionRecord): Promise<{ backupPath: string | 
   const output = await saveSkillOutput({ destination: record.skillRoot, files,
     originalFiles: summary.originalFiles, create: summary.workflow === "create", stamp: stamp() });
   return output;
+}
+
+/** Only the app's own renderer may call the backend; other frames (remote pages, foreign files) are refused. */
+function assertTrustedSender(event: IpcMainInvokeEvent | null): void {
+  if (!isAppUrl(event?.senderFrame?.url)) throw new LocalizedError("backend.untrustedSender");
 }
 
 function parseSessionId(value: unknown): string {
