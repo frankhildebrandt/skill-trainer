@@ -6,6 +6,7 @@ import { LocalizedError } from "../shared/localized-error";
 import type { ModelOption } from "../shared/types";
 import type { AgentTrace, ExecuteRequest } from "./attempt";
 import { runVerify } from "./verify";
+import { isReservedName, resolveWorkspacePath } from "./workspace-path";
 
 export function endpoint(config: ProviderConfig, resource: string): string {
   const provider = restoreProvider(config);
@@ -57,23 +58,6 @@ const DEFINITIONS = [
   { name: "delete_file", description: "Delete a workspace file.", properties: { path: { type: "string" } }, required: ["path"] },
   { name: "run_command", description: "Run a shell command in the workspace.", properties: { command: { type: "string" } }, required: ["command"] },
 ];
-
-/** Resolve every existing ancestor to prevent file tools following symlinks out of the workspace. */
-async function locate(root: string, value: unknown): Promise<string> {
-  if (typeof value !== "string") throw new Error("path must be a string");
-  const file = path.resolve(root, value);
-  if (file !== root && !file.startsWith(root + path.sep)) throw new Error("Path outside workspace");
-  let current = root;
-  for (const part of path.relative(root, file).split(path.sep).filter(Boolean)) {
-    current = path.join(current, part);
-    const stat = await fs.lstat(current).catch((error: NodeJS.ErrnoException) => {
-      if (error.code === "ENOENT") return null;
-      throw error;
-    });
-    if (stat?.isSymbolicLink()) throw new Error("Symlink paths are unavailable");
-  }
-  return file;
-}
 
 export async function executeCompatibleAgent(
   input: ExecuteRequest & { provider: ProviderConfig; readOnly?: boolean; noTools?: boolean },
@@ -129,9 +113,9 @@ export async function executeCompatibleAgent(
             const result = await runVerify(args.command, root, Math.min(input.timeoutMs, 120_000), signal);
             output = `Exit: ${result.exitCode}\n${result.output}`;
           } else {
-            const file = await locate(root, args.path);
+            const file = (await resolveWorkspacePath(root, args.path)).host;
             if (name === "list_files") {
-              output = (await fs.readdir(file, { withFileTypes: true })).slice(0, 2000)
+              output = (await fs.readdir(file, { withFileTypes: true })).filter((entry) => !isReservedName(entry.name)).slice(0, 2000)
                 .map((entry) => entry.name + (entry.isDirectory() ? "/" : entry.isSymbolicLink() ? " [symlink]" : "")).join("\n");
             } else if (name === "read_file") {
               const stat = await fs.stat(file);

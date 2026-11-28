@@ -1,6 +1,6 @@
 import fs from "node:fs/promises";
-import path from "node:path";
 import type { ExecuteRequest } from "./attempt";
+import { resolveWorkspacePath } from "./workspace-path";
 
 type FileSystem = NonNullable<ExecuteRequest["fs"]>;
 type ToolResult = { contentItems: Array<{ type: "inputText"; text: string }>; success: boolean };
@@ -63,7 +63,7 @@ export function codexFileTools(fileSystem: FileSystem, readOnly: boolean, rootDi
         if (!name.startsWith("skill_trainer_") || !operation) throw new Error(`Unsupported file tool: ${name}`);
         if (!args || typeof args !== "object" || Array.isArray(args)) throw new Error("File tool arguments must be an object.");
         const input = args as Record<string, unknown>;
-        await assertSafePath(rootDir, optionalString(input, "path") ?? "/");
+        await resolveWorkspacePath(await fs.realpath(rootDir), optionalString(input, "path") ?? "/");
         const output = await operation.run(input);
         return { contentItems: [{ type: "inputText", text: typeof output === "string" ? output : JSON.stringify(output) }], success: true };
       } catch (error) {
@@ -81,19 +81,4 @@ function string(args: Record<string, unknown>, key: string): string {
 
 function optionalString(args: Record<string, unknown>, key: string): string | undefined {
   return args[key] === undefined ? undefined : string(args, key);
-}
-
-/** Rejects direct and ancestor symlinks before a virtual path reaches the host filesystem. */
-async function assertSafePath(rootDir: string, input: string): Promise<void> {
-  const parts = input.replace(/\\/g, "/").split("/").filter(Boolean);
-  if (parts.includes("..")) throw new Error("Paths must stay inside the supplied repository.");
-  let current = await fs.realpath(rootDir);
-  for (const part of parts) {
-    current = path.join(current, part);
-    const stat = await fs.lstat(current).catch((error: NodeJS.ErrnoException) => {
-      if (error.code === "ENOENT") return null;
-      throw error;
-    });
-    if (stat?.isSymbolicLink()) throw new Error("Symbolic links are unavailable to repository file tools.");
-  }
 }

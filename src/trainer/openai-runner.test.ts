@@ -70,6 +70,12 @@ describe("compatible endpoints", () => {
     expect(sent().tools.some((row: any) => row.function.name === "run_command")).toBe(false);
     expect(sent(1).messages.slice(-2).map((row: any) => row.content)).toEqual(["Path outside workspace", "Symlink paths are unavailable"]);
   });
+  it("refuses git metadata in file tools", async () => {
+    fetchMock.mockResolvedValueOnce(reply(null, [tool("write_file", { path: ".git/config", content: "[core]" }), tool("read_file", { path: ".GIT\\config" }, "call-2")])).mockResolvedValueOnce(reply("Stopped"));
+    await executeCompatibleAgent({ ...input(), fs: {} as never });
+    expect(sent(1).messages.slice(-2).map((row: any) => row.content)).toEqual([".git paths are reserved for the harness", ".git paths are reserved for the harness"]);
+    await expect(fs.stat(path.join(root, ".git"))).rejects.toThrow();
+  });
   it("executes commands and reports activity and the tool count", async () => {
     const activity = vi.fn();
     fetchMock.mockResolvedValueOnce(reply(null, [tool("run_command", { command: "printf hello" })])).mockResolvedValueOnce(reply("Done"));

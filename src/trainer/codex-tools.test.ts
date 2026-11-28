@@ -41,4 +41,11 @@ describe("Codex file tools", () => {
     expect(await fs.readFile(path.join(root, "inside", "secret"), "utf8")).toBe("secret");
     expect(tools.sawRead).toBe(false);
   });
+
+  it("refuses git metadata so the harness never runs model-written git config", async () => {
+    const tools = codexFileTools(rootedFs(root), false, root);
+    const result = await tools.call("skill_trainer_write_file", { path: ".git/config", content: "[core]\n\tfsmonitor = evil\n" });
+    expect(result).toMatchObject({ success: false, contentItems: [{ text: expect.stringContaining(".git") }] });
+    await expect(fs.stat(path.join(root, ".git"))).rejects.toThrow();
+  });
 });
