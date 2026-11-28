@@ -1,5 +1,6 @@
 import { SCENARIO_ID_PATTERN } from "@shared/manifest/scenario-id";
 import type { FormState } from "@shared/types";
+import { HelpLabel } from "./FieldHelp";
 import { useI18n } from "./i18n";
 
 /**
@@ -21,7 +22,7 @@ export function ScenarioField({
   const ready = Boolean(form.scenarioId.trim() && form.workspacePath.trim() && form.skillPath.trim());
   return (
     <label>
-      {t("form.scenario")}
+      <HelpLabel text={t("form.scenario")} topic="scenario" />
       <div className="row">
         <input
           value={form.scenarioId}
