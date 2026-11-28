@@ -1,0 +1,504 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "version": {
+      "type": "number",
+      "const": 1
+    },
+    "sources": {
+      "description": "Where skills are defined. Without sources the whole project is searched.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Folder inside the project; every folder with a SKILL.md below it is a skill."
+          },
+          "mcp": {
+            "type": "object",
+            "properties": {
+              "uriPrefix": {
+                "type": "string",
+                "description": "Prefix of the skill URIs the MCP server serves for this folder (SEP-2640)."
+              }
+            },
+            "required": [
+              "uriPrefix"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "defaults": {
+      "description": "Settings for every skill; a skill overrides them field by field.",
+      "type": "object",
+      "properties": {
+        "scope": {
+          "description": "general: keep the skill reusable. specific: it may be fitted to the scenario.",
+          "type": "string",
+          "enum": [
+            "general",
+            "specific"
+          ]
+        },
+        "target": {
+          "description": "What the skill is trained for.",
+          "type": "object",
+          "properties": {
+            "provider": {
+              "description": "Inference provider of the session.",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "cursor",
+                    "codex",
+                    "openai",
+                    "anthropic",
+                    "openrouter",
+                    "ollama",
+                    "mlx",
+                    "lmstudio",
+                    "compatible"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "cursor",
+                        "codex",
+                        "openai",
+                        "anthropic",
+                        "openrouter",
+                        "ollama",
+                        "mlx",
+                        "lmstudio",
+                        "compatible"
+                      ]
+                    },
+                    "baseUrl": {
+                      "description": "API base URL of an OpenAI-compatible endpoint.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "apiKeyEnv": {
+                      "description": "Name of the environment variable that holds the API key. Never the key itself.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "model": {
+              "description": "Model the skill is trained for.",
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "optimizer": {
+          "description": "Model that proposes skill edits; it runs on the target's provider.",
+          "type": "object",
+          "properties": {
+            "model": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "model"
+          ],
+          "additionalProperties": false
+        },
+        "training": {
+          "type": "object",
+          "properties": {
+            "steps": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "batch": {
+              "description": "Training runs per step.",
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "gateRepeats": {
+              "description": "Runs per side of each paired gate.",
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "concurrency": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "learningRate": {
+              "description": "Text edits per step.",
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "slowUpdate": {
+              "type": "boolean"
+            },
+            "runBudget": {
+              "description": "Cap on agent runs per session; null removes the cap.",
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "timeouts": {
+          "type": "object",
+          "properties": {
+            "attemptMin": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "verifySec": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "additionalProperties": false
+        },
+        "budget": {
+          "description": "Edit budget of the optimizer.",
+          "type": "object",
+          "properties": {
+            "unlimited": {
+              "type": "boolean"
+            },
+            "maxEditChars": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "maxAddedChars": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "maxFileEdits": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "maxFileChars": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "skills": {
+      "description": "Per skill folder, relative to the project root.",
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "uri": {
+            "description": "URI the MCP server serves this skill at, when the source's uriPrefix does not yield it.",
+            "type": "string"
+          },
+          "brief": {
+            "description": "What the skill is meant to achieve, in your own words.",
+            "type": "string"
+          },
+          "scope": {
+            "description": "general: keep the skill reusable. specific: it may be fitted to the scenario.",
+            "type": "string",
+            "enum": [
+              "general",
+              "specific"
+            ]
+          },
+          "target": {
+            "description": "What the skill is trained for.",
+            "type": "object",
+            "properties": {
+              "provider": {
+                "description": "Inference provider of the session.",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "cursor",
+                      "codex",
+                      "openai",
+                      "anthropic",
+                      "openrouter",
+                      "ollama",
+                      "mlx",
+                      "lmstudio",
+                      "compatible"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "cursor",
+                          "codex",
+                          "openai",
+                          "anthropic",
+                          "openrouter",
+                          "ollama",
+                          "mlx",
+                          "lmstudio",
+                          "compatible"
+                        ]
+                      },
+                      "baseUrl": {
+                        "description": "API base URL of an OpenAI-compatible endpoint.",
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "apiKeyEnv": {
+                        "description": "Name of the environment variable that holds the API key. Never the key itself.",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "model": {
+                "description": "Model the skill is trained for.",
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
+          },
+          "optimizer": {
+            "description": "Model that proposes skill edits; it runs on the target's provider.",
+            "type": "object",
+            "properties": {
+              "model": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "model"
+            ],
+            "additionalProperties": false
+          },
+          "training": {
+            "type": "object",
+            "properties": {
+              "steps": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "batch": {
+                "description": "Training runs per step.",
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "gateRepeats": {
+                "description": "Runs per side of each paired gate.",
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "concurrency": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "learningRate": {
+                "description": "Text edits per step.",
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "slowUpdate": {
+                "type": "boolean"
+              },
+              "runBudget": {
+                "description": "Cap on agent runs per session; null removes the cap.",
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "timeouts": {
+            "type": "object",
+            "properties": {
+              "attemptMin": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "verifySec": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "additionalProperties": false
+          },
+          "budget": {
+            "description": "Edit budget of the optimizer.",
+            "type": "object",
+            "properties": {
+              "unlimited": {
+                "type": "boolean"
+              },
+              "maxEditChars": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "maxAddedChars": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "maxFileEdits": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "maxFileChars": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "additionalProperties": false
+          },
+          "scenarios": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "maxLength": 64,
+                  "pattern": "^[a-z0-9]+(?:[-_][a-z0-9]+)*$"
+                },
+                "task": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Main task; the gate always measures this one."
+                },
+                "extraTasks": {
+                  "description": "Task variants used for training runs only.",
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "verify": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "command": {
+                          "type": "string",
+                          "minLength": 1,
+                          "description": "Shell command that exits 0 once the task is solved."
+                        }
+                      },
+                      "required": [
+                        "command"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "mode": {
+                          "type": "string",
+                          "const": "agent",
+                          "description": "The target model writes the check script before training."
+                        }
+                      },
+                      "required": [
+                        "mode"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "gateOnEmptyRepo": {
+                  "description": "Score baseline and gate in an empty repository.",
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "task",
+                "verify"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "version"
+  ],
+  "additionalProperties": false,
+  "title": "Skill Trainer project manifest",
+  "description": "Where a project's skills live and how each one is trained. File: .skill-trainer/project.yaml"
+}

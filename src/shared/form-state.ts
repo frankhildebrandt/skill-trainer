@@ -14,6 +14,8 @@ export interface FormState {
   runBudget: number | null;
   skillPath: string;
   workspacePath: string;
+  /** ID of the project manifest scenario this form trains; empty for a training without one. */
+  scenarioId: string;
   task: string;
   extraTasks: string;
   /** `command`: the user supplies the shell command. `agent`: the target model writes a check script first. */
@@ -36,7 +38,7 @@ export interface FormState {
 }
 
 /** Fields that settings and session requests written by older versions may lack. */
-type LegacyOptional = "provider" | "workflow" | "skillName" | "skillBrief" | "trainAfterDraft" | "budget" | "runBudget" | "skillScope";
+type LegacyOptional = "provider" | "workflow" | "skillName" | "skillBrief" | "trainAfterDraft" | "budget" | "runBudget" | "skillScope" | "scenarioId";
 
 /** A training request at the IPC boundary: a FormState, or an older one without the newer fields. */
 export type TrainRequest = Omit<FormState, LegacyOptional> & Partial<Pick<FormState, LegacyOptional>>;

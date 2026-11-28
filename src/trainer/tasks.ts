@@ -1,14 +1,8 @@
+export { extraLines } from "../shared/extra-lines";
+
 export interface TaskSpec {
   id: string;
   prompt: string;
-}
-
-/** Non-empty, trimmed lines of the extra tasks field. */
-export function extraLines(text: string): string[] {
-  return text
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter((line) => line.length > 0);
 }
 
 /** Selection runs always use the main task; training runs cycle through the extra tasks, or the main task without any. */
