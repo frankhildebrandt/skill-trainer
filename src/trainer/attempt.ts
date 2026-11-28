@@ -11,10 +11,13 @@ import { plantChecks } from "./checks";
 import { createEmptyRepo, isolateWorkspace, pinChecks } from "./isolate";
 import { buildTargetPrompt } from "./prompts";
 import { rootedFs } from "./rooted-fs";
-import { abortError, isAbortError } from "./abort";
+import { abortError, throwIfAborted } from "./abort";
 import { writeSkillTree } from "./skill-bundle";
 import { skillSlug } from "./skill-file";
+import { restoreTestFiles } from "./test-guard";
 import { runVerify } from "./verify";
+
+const SKILL_MIRROR = ".cursor/skills";
 
 export interface AgentTrace {
   status: RunScore["status"];
@@ -60,8 +63,15 @@ export interface AttemptRequest {
   execute: (input: ExecuteRequest) => Promise<AgentTrace>;
 }
 
+/**
+ * Runs one agent attempt in a fresh copy (or empty repo) and grades it. Project test
+ * files the agent modified or deleted are restored before grading and reported in the
+ * summary. A user cancellation throws an AbortError and discards the copy; a timeout
+ * counts as a failed run. Failed runs keep their copy for inspection.
+ */
 export async function performAttempt(input: AttemptRequest): Promise<Trajectory> {
   const t: Translate = input.translate ?? ((key, values) => translate("de", key, values));
+  throwIfAborted(input.signal);
   const snapshot = path.join(input.runDir, "workspace");
   const iso =
     input.ground === "empty" ? await createEmptyRepo(snapshot) : await isolateWorkspace(input.workspacePath, snapshot);
@@ -73,7 +83,7 @@ export async function performAttempt(input: AttemptRequest): Promise<Trajectory>
       await plantChecks(iso.dir, input.checks);
       await pinChecks(iso);
     }
-    const trace = await input.execute({
+    const raw = await input.execute({
       cwd: iso.dir,
       model: input.model,
       prompt: buildTargetPrompt({
@@ -91,33 +101,43 @@ export async function performAttempt(input: AttemptRequest): Promise<Trajectory>
       settingSources: input.ground === "empty" ? [] : ["project"],
       fs: input.ground === "empty" ? rootedFs(iso.dir) : undefined,
     });
+    throwIfAborted(input.signal);
+    const stoppedByTimeout = raw.status === "cancelled" && timed.signal.aborted;
+    const trace = stoppedByTimeout ? timedOut(raw, t) : raw;
     const diff = await iso.diff();
+    const restored = await restoreTestFiles(iso, [placed.dir.split(path.sep).join("/"), SKILL_MIRROR]);
+    if (restored.length > 0) input.onActivity?.({ op: "note", text: t("diagnostics.testsRestored", { files: restored.join(", ") }) });
     if (input.checks?.length) await plantChecks(iso.dir, input.checks);
-    const verify =
-      trace.status === "cancelled"
-        ? { exitCode: null, output: t("diagnostics.runCancelledCheck") }
-        : await runVerify(input.verifyCommand, iso.dir, input.verifyTimeoutMs, input.signal, t);
+    const verify = raw.status === "cancelled"
+      ? { exitCode: null, output: t(stoppedByTimeout ? "diagnostics.runTimedOut" : "diagnostics.runCancelledCheck") }
+      : await runVerify(input.verifyCommand, iso.dir, input.verifyTimeoutMs, input.signal, t);
+    throwIfAborted(input.signal);
     const score = scoreRun(trace, verify.exitCode, verify.output);
-    keep = score.hard < 1 && trace.status !== "cancelled";
+    keep = score.hard < 1;
     return {
       runId: input.runId,
       phase: input.phase,
       ground: input.ground,
       taskPrompt: input.taskPrompt,
       score,
-      summary: buildSummary(trace, verify.output, diff.stat, diff.patch),
+      summary: buildSummary(trace, verify.output, diff.stat, diff.patch, restored),
       diffStat: diff.stat,
       keptWorkspace: keep ? iso.dir : null,
       error: trace.error,
     };
   } catch (err) {
-    if (isAbortError(err) || input.signal.aborted) throw abortError();
+    if (input.signal.aborted) throw abortError();
     keep = true;
     throw err;
   } finally {
     timed.clear();
     if (!keep) await iso.cleanup().catch(() => undefined);
   }
+}
+
+/** Turns a run stopped by the attempt timeout into a failed run with a clear reason. */
+function timedOut(trace: AgentTrace, t: Translate): AgentTrace {
+  return { ...trace, status: "error", error: trace.error ?? t("diagnostics.runTimedOut") };
 }
 
 export async function placeSkill(
@@ -179,8 +199,9 @@ function scoreRun(
   };
 }
 
-function buildSummary(trace: AgentTrace, verifyOutput: string, stat: string, patch: string): string {
+function buildSummary(trace: AgentTrace, verifyOutput: string, stat: string, patch: string, restoredTests: string[]): string {
   return [
+    restoredTests.length ? `Restored test files the agent changed or deleted before grading: ${restoredTests.join(", ")}` : "",
     "Verify output:",
     clip(verifyOutput, 2500),
     "Agent:",

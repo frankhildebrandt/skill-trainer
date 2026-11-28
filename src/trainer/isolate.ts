@@ -294,3 +294,14 @@ function runGit(args: string[], cwd: string, extraEnv?: NodeJS.ProcessEnv): Prom
     });
   });
 }
+
+/** Paths modified or deleted in the working tree since the copy's base commit. */
+export async function changedSinceBase(iso: Isolation): Promise<string[]> {
+  const output = await runGit(["diff", "--name-only", "--no-renames", "--diff-filter=MDT", "-z", iso.baseCommit ?? "HEAD"], iso.dir);
+  return output.split("\0").filter((file) => file.length > 0);
+}
+
+/** Puts the given paths back to their content at the copy's base commit. */
+export async function restoreFromBase(iso: Isolation, files: string[]): Promise<void> {
+  await runGit(["--literal-pathspecs", "checkout", iso.baseCommit ?? "HEAD", "--", ...files], iso.dir);
+}
