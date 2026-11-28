@@ -1,0 +1,39 @@
+# Changelog
+
+Alle nennenswerten Änderungen an Skill Trainer stehen in dieser Datei. Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/).
+
+## [Unreleased]
+
+### Hinzugefügt
+
+- Installer für macOS (dmg und zip, Apple Silicon und Intel), Linux (AppImage) und Windows (NSIS) über electron-builder, dazu `npm run pack` und `npm run dist`.
+- Release-Workflow: Ein Tag `vX.Y.Z` baut alle Installer und legt einen Entwurf für ein GitHub Release an. Signatur und Notarisierung laufen, sobald die Zugangsdaten als Repository-Secrets hinterlegt sind.
+- CI für Lint, Typecheck, Tests und Build auf Ubuntu und macOS, ESLint mit typescript-eslint und React-Hooks-Regeln, MIT-Lizenz.
+- `CONTRIBUTING.md` mit Entwicklungsablauf und Release-Schritten.
+
+### Geändert
+
+- Electron, electron-vite, Vite und Vitest aktualisiert; eine gemeinsame Node.js-Version für App, Dokumentation und CI.
+- Das Gate vergleicht gepaart und lexikografisch: Kandidat und frisch neu gemessene bisherige Fassung laufen beide; zuerst zählen erfolgreiche Prüfungen, erst bei Gleichstand weniger Werkzeugaufrufe.
+- Training stoppt vor dem Fine-Tuning, wenn schon eine frische Projektkopie die Prüfung besteht.
+- Modelllimits lassen nur den betroffenen Lauf scheitern, nicht die ganze Sitzung.
+- Neufassungen der `SKILL.md` zählen gegen das Edit-Budget; Edits, die den Skill leeren würden, werden übersprungen.
+- Abhängigkeitsordner (`node_modules`, `.venv`, `venv`) werden auch ohne APFS-Clone kopiert: unter Linux per Reflink, sonst als normale Kopie.
+
+### Behoben
+
+- Vom Agenten geänderte oder gelöschte Tests werden vor jeder Bewertung wiederhergestellt; Kopien nach einem Zeitlimit bleiben zur Untersuchung erhalten.
+- Verworfene Läufe räumen ihren Laufordner und Agent-Speicher auf.
+- Codex behält das Ausführungsrecht von Dateien.
+- `zod` ist als Abhängigkeit deklariert, damit das Cursor-SDK auch in der gepackten App lädt.
+
+### Sicherheit
+
+- Prüfbefehle und Agent-Shell laufen ohne Zugangsdaten in der Umgebung und in einer eigenen Prozessgruppe.
+- Git-Aufrufe des Trainers ignorieren vom Modell geschriebene fsmonitor-, Hook- und Diff-Konfiguration.
+- Ein gemeinsamer, gehärteter Pfadauflöser für alle Dateiwerkzeuge der Modelle; keine Prüfskripte über Symlinks des Agenten.
+- Modell-Grep läuft in einem Worker mit Zeitbudget.
+- Anbieter-Endpunkte und Namen von Schlüsselvariablen werden geprüft; IPC prüft den Absender und öffnet nur vom Backend gemeldete Ordner.
+- Beide App-Fenster sind gehärtet, der Produktions-Build hat eine Content Security Policy.
+
+[Unreleased]: https://github.com/frankhildebrandt/skill-trainer/commits/main

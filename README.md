@@ -51,7 +51,7 @@ Alle Änderungen bleiben zunächst in der Sitzung. **Änderungen übernehmen** e
 
 1. Vorprüfung. Der Prüfbefehl muss auf einer frischen Kopie noch fehlschlagen. Besteht er schon, stoppt das Training, denn dann kann das Gate einen besseren Skill nicht vom Nichtstun unterscheiden. Wenn der Agent das Testskript schreibt, liegt es unter `.skill-trainer/checks/run.sh`. Nur dieser Ordner wird übernommen und vor jeder Bewertung wiederhergestellt. Außerdem stellt die App vor jeder Bewertung Testdateien des Projekts wieder her, die der Agent geändert oder gelöscht hat (`*.test.*`, `*.spec.*`, `*_test.*`, `test/`, `tests/`, `__tests__/`, `spec/`). Der Lauf vermerkt sie, damit der Optimierer die Manipulation sieht. Neu angelegte Tests bleiben.
 2. Baseline. Der aktuelle Skill läuft mehrfach auf dem Hauptauftrag.
-3. Training. Weitere Läufe, parallel, jeder in einer eigenen Kopie des Arbeitsbaums. Die Kopie bekommt ein neues Git und ist kein Worktree des Projekts. Der Originalordner wird nur gelesen. Uncommittete Dateien werden mitgenommen. `node_modules`, `.venv` und `venv` werden per `cp -c` kopiert, nicht verlinkt.
+3. Training. Weitere Läufe, parallel, jeder in einer eigenen Kopie des Arbeitsbaums. Die Kopie bekommt ein neues Git und ist kein Worktree des Projekts. Der Originalordner wird nur gelesen. Uncommittete Dateien werden mitgenommen. `node_modules`, `.venv` und `venv` werden kopiert, nicht verlinkt: unter macOS als APFS-Clone, unter Linux per Reflink, wo möglich, sonst als normale Kopie.
 4. Reflexion. Fehlschläge und Treffer gehen getrennt an einen zweiten Agenten des gewählten Anbieters. Der schlägt Änderungen am gesamten Skill-Ordner vor. Die eingestellten Budgets gelten, sofern sie nicht aufgehoben wurden.
 5. Gate, gepaart. Bisherige Fassung und Kandidat laufen beide frisch auf dem Hauptauftrag, jede so oft wie unter „Gate“ eingestellt, abwechselnd innerhalb der Parallelität. Die bisherige Fassung wird also in jedem Gate neu gemessen statt mit ihrem alten Wert verglichen. Übernommen wird der Kandidat nur, wenn er strikt besser ist.
 6. Verworfene Edits bleiben als Negativbeispiel für den nächsten Vorschlag. Ein Slow-Update am Ende darf eine dauerhafte Notiz ergänzen, wieder nur nach gepaartem Gate. Auch dieser Bereich darf vom Optimierer überarbeitet werden.
@@ -86,6 +86,18 @@ Die Oberfläche unterstützt Deutsch, Englisch, Französisch, Italienisch, Spani
 
 ## Start
 
+### Installation aus GitHub Releases
+
+Fertige Installer liegen unter [Releases](https://github.com/frankhildebrandt/skill-trainer/releases): `.dmg` und `.zip` für macOS (Apple Silicon und Intel), `.AppImage` für Linux x64 und `-setup.exe` für Windows x64. Getestet ist bisher nur macOS; Linux und Windows werden gebaut, aber nicht getestet. Die Builds sind nicht signiert:
+
+- **macOS:** Beim ersten Start unter **Systemeinstellungen → Datenschutz & Sicherheit** auf **Dennoch öffnen** klicken (ältere Versionen: Rechtsklick auf die App → **Öffnen**) oder `xattr -dr com.apple.quarantine "/Applications/Skill Trainer.app"` ausführen.
+- **Linux:** `chmod +x skill-trainer-*.AppImage`, dann starten.
+- **Windows:** SmartScreen warnt; **Weitere Informationen → Trotzdem ausführen**.
+
+Updates gibt es nicht automatisch. Neue Versionen lädst du von der Release-Seite und installierst sie über die alte. Aus Finder, Dock oder Startmenü gestartet, erbt die App nicht den `PATH` und die Umgebungsvariablen deines Terminals. Prüfbefehle wie `npm test` oder Schlüssel wie `OPENAI_API_KEY` brauchen dann einen Start aus dem Terminal. Details und Einschränkungen unter Windows stehen in der [Installationsanleitung](https://frankhildebrandt.github.io/skill-trainer/docs/installation/).
+
+### Aus dem Quellcode
+
 Node.js 22.23.4 oder neuer. `.nvmrc` nennt die Version, mit der die CI baut.
 
 ```bash
@@ -94,7 +106,7 @@ npm test
 npm run dev
 ```
 
-Vor einem Pull Request `npm run lint && npm run typecheck && npm test && npm run build` ausführen. Dieselben Schritte prüft die CI auf Ubuntu und macOS.
+`npm run pack` baut eine unsignierte, entpackte App unter `release/`. `npm run dist` erzeugt den Installer für das aktuelle System; `dist:mac`, `dist:linux` und `dist:win` wählen die Plattform, gebaut wird aber nur für die Architektur des Rechners. Entwicklungsablauf, Prüfungen vor einem Pull Request und Release-Schritte stehen in [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 Electron lädt sein Binary beim ersten Start herunter. Wenn das Fenster nicht aufgeht, weil der Electron-Download blockiert wurde: `node node_modules/electron/install.js` und danach `npm run dev` noch einmal.
 

@@ -1,6 +1,7 @@
 import { LocalizedError } from "../shared/localized-error";
 import { spawn } from "node:child_process";
 import { childEnv } from "./child-env";
+import { copyHeavyDir } from "./heavy-copy";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -160,6 +161,7 @@ function keepPath(candidate: string): boolean {
   return base !== ".git" && !HEAVY.has(base);
 }
 
+/** Gives the copy its own node_modules and virtualenvs, so agents never write into the originals. */
 async function cloneHeavyDirs(src: string, dest: string): Promise<void> {
   for (const name of ["node_modules", ".venv", "venv"]) {
     const from = path.join(src, name);
@@ -167,18 +169,7 @@ async function cloneHeavyDirs(src: string, dest: string): Promise<void> {
     const stat = await fs.lstat(from).catch(() => null);
     if (!stat?.isDirectory()) continue;
     if (await fs.lstat(to).catch(() => null)) continue;
-    await new Promise<void>((resolve, reject) => {
-      const child = spawn("cp", ["-cR", from, to], { stdio: "ignore" });
-      child.on("error", reject);
-      child.on("close", (code) => {
-        if (code === 0) resolve();
-        else {
-          reject(
-            new LocalizedError("diagnostics.dependencyCopyFailed", { name, code: code ?? "null" }),
-          );
-        }
-      });
-    });
+    await copyHeavyDir(from, to);
   }
 }
 

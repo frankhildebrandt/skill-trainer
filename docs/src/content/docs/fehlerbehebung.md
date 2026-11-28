@@ -52,7 +52,7 @@ Das Lauf-Zeitlimit begrenzt Trainings-, Baseline- und Gate-Läufe; es ist keine 
 
 ## Die Kopie von Abhängigkeiten schlägt fehl
 
-Die App verwendet für vorhandene `node_modules`-, `.venv`- und `venv`-Verzeichnisse `cp -cR`. Prüfe, ob diese Clone-Option auf deinem System verfügbar ist und Quell- und Zielverzeichnisse zugänglich sind. Die App weicht nicht auf Links zum Original aus.
+Die App kopiert vorhandene `node_modules`-, `.venv`- und `venv`-Verzeichnisse unter macOS per `cp -cR` und unter Linux per `cp -a --reflink=auto`. Schlägt das fehl, kopiert sie die Dateien normal. Erscheint trotzdem ein Fehler, prüfe freien Speicherplatz und ob Quell- und Zielverzeichnisse lesbar beziehungsweise beschreibbar sind. Die App weicht nicht auf Links zum Original aus.
 
 Prüfe außerdem Git und `tar`, die für Projektkopien benötigt werden. Wähle einen konkreten Projektordner; Home- und Stammverzeichnisse werden absichtlich abgewiesen.
 

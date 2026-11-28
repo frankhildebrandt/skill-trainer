@@ -1,0 +1,60 @@
+# Packaging for Skill Trainer. Lives in its own file instead of package.json "build"
+# so the choices below can carry their reasons.
+appId: de.frankhildebrandt.skill-trainer
+productName: Skill Trainer
+copyright: Copyright © 2026 Frank Hildebrandt
+
+directories:
+  output: release
+  buildResources: build
+
+# electron-vite bundles the app into out/. The production node_modules (@cursor/sdk and its
+# platform package) are added by electron-builder itself. The window and dock icon are read
+# from resources/icon.png next to the app at runtime.
+files:
+  - out/**
+  - package.json
+  - resources/icon.png
+
+# No asar archive: @cursor/sdk locates rg, its sandbox helper and tree-sitter by walking up
+# from its own __filename and spawns them from there. Inside app.asar that path cannot be
+# executed, and the SDK has no app.asar.unpacked fallback, so asarUnpack alone is not enough.
+asar: false
+
+# No dependency compiles native code; the Cursor SDK ships prebuilt binaries per platform.
+npmRebuild: false
+
+# Fails the build when @cursor/sdk-<platform>-<arch> is missing, e.g. an x64 build on arm64.
+beforePack: build/platform-package.mjs
+
+icon: resources/icon.png
+artifactName: ${name}-${version}-${os}-${arch}.${ext}
+
+# Signing needs an identity: CSC_LINK/CSC_KEY_PASSWORD (WIN_CSC_LINK/WIN_CSC_KEY_PASSWORD for
+# Windows) or, on a Mac, a Developer ID certificate in the keychain. Notarization runs only when
+# APPLE_ID/APPLE_APP_SPECIFIC_PASSWORD/APPLE_TEAM_ID or APPLE_API_KEY/APPLE_API_KEY_ID/
+# APPLE_API_ISSUER are set as well. Without an identity electron-builder skips signing;
+# `npm run pack` never signs, and the release workflow signs ad hoc instead.
+mac:
+  category: public.app-category.developer-tools
+  target:
+    - dmg
+    - zip
+  hardenedRuntime: true
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
+
+linux:
+  executableName: skill-trainer
+  category: Development
+  target:
+    - AppImage
+
+win:
+  target:
+    - nsis
+
+nsis:
+  artifactName: ${name}-${version}-${os}-${arch}-setup.${ext}
+
+publish: null
