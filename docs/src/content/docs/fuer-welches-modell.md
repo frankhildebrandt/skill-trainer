@@ -5,18 +5,18 @@ section: Anwendung
 order: 45
 ---
 
-Ein Skill wird für ein bestimmtes Modell trainiert: für das Modell, das ihn später benutzt. Skill Trainer trennt deshalb zwei Rollen. Das **Zielmodell** bearbeitet die Aufgaben, und an seinen Ergebnissen wird gemessen. Der **Optimierer** liest diese Ergebnisse und schreibt den Skill um. Beide Rollen wählst du im Trainingsformular getrennt, jede mit eigenem Anbieter, eigener Modellliste und eigenem Anmeldestatus.
+Ein Skill wird für ein bestimmtes Modell trainiert: für das Modell, das ihn später benutzt. Skill Trainer trennt deshalb zwei Rollen. Das **Zielmodell** bearbeitet die Aufgaben, und an seinen Ergebnissen wird gemessen. Der **Optimierer** liest diese Ergebnisse und schreibt den Skill um. Beide Rollen wählst du im Trainingsformular getrennt, jede mit eigener Verbindung, eigener Modellliste und eigenem Anmeldestatus.
 
 ## Zwei Rollen, zwei Anbieter
 
 | Rolle | Was sie tut | Läuft über |
 | --- | --- | --- |
-| **Zielmodell** | Trainingsläufe, Baseline, beide Seiten jedes Gates, Schlussmessung und bei Agent-Prüfung das Testskript | den Anbieter unter **Zielmodell** |
-| **Optimierer** | Reflexion nach jedem Schritt, Entwurf bei Vortraining und Create Skill, Slow-Update | den Anbieter unter **Optimierer** |
+| **Zielmodell** | Trainingsläufe, Baseline, beide Seiten jedes Gates, Schlussmessung und bei Agent-Prüfung das Testskript | die Verbindung unter **Zielmodell** |
+| **Optimierer** | Reflexion nach jedem Schritt, Entwurf bei Vortraining und Create Skill, Slow-Update | die Verbindung unter **Optimierer** |
 
 **Mit Modell füllen** nimmt das Modell, das der Knopf nennt: beim Fine-Tuning das Zielmodell, bei einem reinen Entwurf den Optimierer. Die Analyse läuft über den Anbieter dieser Rolle.
 
-Standardmäßig steht beim Optimierer **Wie Zielmodell**. Er nutzt dann dieselbe Verbindung und wechselt mit, wenn du den Anbieter des Zielmodells änderst. Sobald du beim Optimierer einen anderen Anbieter auswählst, bekommt er eigene Felder für Anmeldung, Basis-URL und Schlüsselvariable. Mit **Wie Zielmodell** kehrst du zur gemeinsamen Verbindung zurück. Ohne anschließendes Fine-Tuning ist nur der Optimierer sichtbar, weil kein Zielmodell läuft.
+Standardmäßig steht beim Optimierer **Wie Zielmodell**. Er nutzt dann dieselbe Verbindung und wechselt mit, wenn du die Verbindung des Zielmodells änderst. Sobald du beim Optimierer eine andere Verbindung auswählst, nutzt er deren Anmeldung, Basis-URL und Schlüsselvariable. Mit **Wie Zielmodell** kehrst du zur gemeinsamen Verbindung zurück. Verbindungen legst du auf der [Einstellungsseite](/docs/einstellungen/#anbieter-und-anmeldung) an. Ohne anschließendes Fine-Tuning ist nur der Optimierer sichtbar, weil kein Zielmodell läuft.
 
 Nutzen die Rollen verschiedene Anbieter, zeigt die Kopfzeile beide, jeweils mit Rolle und Anmeldestatus. Der Bericht nennt am Ende Modell und Anbieter beider Rollen, und der [Verbrauch](/docs/ergebnisse/#verbrauch-und-kosten) steht dort getrennt nach Rolle.
 
@@ -30,10 +30,11 @@ Das ist das typische Muster. Der Skill ist der trainierbare Zustand, das Zielmod
 
 Du willst einen Skill für ein Modell mit rund 30 Milliarden Parametern verbessern, das bei dir über Ollama läuft.
 
-1. Wähle unter **Zielmodell** den **Inference-Anbieter → Ollama** und trage das Modell ein, zum Beispiel `qwen3:32b`. Die Basis-URL `http://localhost:11434/v1` ist voreingestellt.
-2. Wähle unter **Optimierer** den **Inference-Anbieter → Anthropic Claude** und das Modell **Claude Opus 5.5**. Die Schlüsselvariable ist `ANTHROPIC_API_KEY`; siehe [Installation](/docs/installation/).
-3. Setze **Parallel** auf 1, wenn dein Rechner nur eine Anfrage gleichzeitig schafft, und erhöhe das Zeitlimit **Lauf (Minuten)**. Lokale Modelle brauchen oft länger.
-4. Starte das Training. Die Kopfzeile zeigt jetzt **Zielmodell: Ollama** und **Optimierer: Anthropic Claude**.
+1. Lege auf der Einstellungsseite unter **Anbieter & Anmeldung** je eine Verbindung **Ollama** und **Anthropic Claude** an. Bei Ollama ist die Basis-URL `http://localhost:11434/v1` voreingestellt, bei Anthropic Claude die Schlüsselvariable `ANTHROPIC_API_KEY`; siehe [Installation](/docs/installation/). **Testen** zeigt, ob beide erreichbar sind.
+2. Wähle im Trainingsformular unter **Zielmodell** die **Verbindung → Ollama** und trage das Modell ein, zum Beispiel `qwen3:32b`.
+3. Wähle unter **Optimierer** die **Verbindung → Anthropic Claude** und das Modell **Claude Opus 5.5**.
+4. Setze unter **Erweitert** **Parallel** auf 1, wenn dein Rechner nur eine Anfrage gleichzeitig schafft, und erhöhe das Zeitlimit **Lauf (Minuten)**. Lokale Modelle brauchen oft länger. Gilt das für alle deine Trainings, ändere stattdessen die Trainings-Vorgaben.
+5. Starte das Training. Die Kopfzeile zeigt jetzt **Zielmodell: Ollama** und **Optimierer: Anthropic Claude**.
 
 Abgerechnet wird pro Rolle. Die vielen Läufe des Zielmodells kosten hier nichts, weil sie lokal laufen. Pro Token bezahlst du nur die wenigen Optimiereraufrufe. Welcher Anbieter wie abrechnet, steht unter [Anbieter & Abrechnung](/docs/anbieter-und-abrechnung/).
 

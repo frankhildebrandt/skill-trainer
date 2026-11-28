@@ -7,6 +7,10 @@ order: 110
 
 Kurze Erklärungen der Begriffe, die im Trainingsformular, im Verlauf und im Bericht vorkommen. Die Fragezeichen neben den Formularfeldern der App führen direkt hierher. Ausführlich beschreiben [So arbeitet das Training](/docs/training/) und [Alle Einstellungen](/docs/einstellungen/) die Abläufe und Standardwerte.
 
+## Abweichung
+
+Ein Trainingswert, den ein Tab im Bereich **Erweitert** anders setzt als die [Trainings-Vorgaben](#trainings-vorgaben). Er gilt nur für diesen Tab. Ein Wert gleich der Vorgabe ist keine Abweichung; der Tab folgt dann späteren Änderungen der Vorgabe. Details: [Erweitert](/docs/einstellungen/#erweitert).
+
 ## Agent-Lauf
 
 Ein einzelner Durchgang des Zielmodells in einer eigenen, frischen Kopie des Projekts. Trainingsläufe, Baseline, beide Seiten eines Gates und die Schlussmessung bestehen aus Agent-Läufen. Nach jedem Lauf führt die App den Prüfbefehl selbst aus. Auch jeder Optimiereraufruf, ein Entwurf und ein vom Agenten geschriebenes Testskript zählen als Lauf im [Laufbudget](#laufbudget).
@@ -45,7 +49,7 @@ Der Kandidat ist nach dem [lexikografischen Vergleich](#lexikografischer-verglei
 
 ## Inference-Anbieter
 
-Der Dienst, über den die Modellaufrufe einer Rolle laufen: Cursor, OpenAI, Anthropic Claude oder ein OpenAI-kompatibler Endpunkt wie OpenRouter oder Ollama. [Zielmodell](#zielmodell) und [Optimierer](#optimierer) haben je einen Anbieter. Standardmäßig nutzt der Optimierer den des Zielmodells; siehe [Für welches Modell trainiere ich?](/docs/fuer-welches-modell/). Ob mit Abo oder pro Token abgerechnet wird, steht unter [Anbieter & Abrechnung](/docs/anbieter-und-abrechnung/).
+Der Dienst, über den die Modellaufrufe einer Rolle laufen: Cursor, OpenAI, Anthropic Claude oder ein OpenAI-kompatibler Endpunkt wie OpenRouter oder Ollama. [Zielmodell](#zielmodell) und [Optimierer](#optimierer) wählen je eine [Verbindung](#verbindung) zu einem Anbieter. Standardmäßig nutzt der Optimierer die des Zielmodells; siehe [Für welches Modell trainiere ich?](/docs/fuer-welches-modell/). Ob mit Abo oder pro Token abgerechnet wird, steht unter [Anbieter & Abrechnung](/docs/anbieter-und-abrechnung/).
 
 ## Kandidat
 
@@ -124,6 +128,10 @@ Ein Agent-Lauf, dessen Ergebnis der Optimierer als Lernmaterial bekommt. **Train
 
 Die Datei `.skill-trainer/state.json` im Repository. Die App hält darin je [Szenario](#szenario) das letzte Ergebnis fest, mit Prüfsummen von Skill und Szenario. Die Projektansicht zeigt daraus, ob ein Szenario untrainiert, aktuell oder veraltet ist.
 
+## Trainings-Vorgaben
+
+Die Startwerte jedes Trainings-Tabs auf der Einstellungsseite: Schritte, Training, Gate, Parallel, Slow-Update, Zeitlimits, Lernrate, Edit-Budgets und Laufbudget. Ein Tab weicht nur mit einer [Abweichung](#abweichung) davon ab. Details: [Trainings-Vorgaben](/docs/einstellungen/#trainings-vorgaben).
+
 ## Treffer
 
 Ein Lauf, nach dem der Prüfbefehl mit Exit 0 endet; im Verlauf als **grün** markiert. Ein Lauf, der das Lauf-Zeitlimit oder ein Modelllimit erreicht, zählt als Fehlschlag.
@@ -131,6 +139,10 @@ Ein Lauf, nach dem der Prüfbefehl mit Exit 0 endet; im Verlauf als **grün** ma
 ## Übernommen und verworfen
 
 Ein Kandidat ist **übernommen**, wenn er sein Gate strikt gewonnen hat; er wird dann zur neuen bisherigen Fassung. Andernfalls ist er **verworfen**, und die bisherige Fassung bleibt. „Übernommen“ betrifft nur die Sitzung: In deinen Skill-Ordner schreibt die App erst, wenn du **Änderungen übernehmen** klickst; siehe [Ergebnisse](/docs/ergebnisse/).
+
+## Verbindung
+
+Ein benannter Zugang zu einem [Inference-Anbieter](#inference-anbieter) mit Basis-URL und Name der Schlüsselvariable. Verbindungen legst du auf der Einstellungsseite an, testest und löschst sie dort; alle Tabs teilen sie. Im Trainingsformular wählt jede Rolle eine Verbindung. Details: [Anbieter und Anmeldung](/docs/einstellungen/#anbieter-und-anmeldung).
 
 ## Vorprüfung
 

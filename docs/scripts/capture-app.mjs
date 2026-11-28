@@ -94,11 +94,23 @@ async function capture(temporary) {
       await settle();
       await save(example === "training" ? "training.png" : "create-skill.png");
       if (example === "training") {
-        await execute("document.querySelector('.settings-details').open = true");
+        await execute("document.querySelector('.settings-details.advanced').open = true");
         await settle();
-        await execute("document.querySelector('.panel-scroll').scrollTop = document.querySelector('.panel-scroll').scrollHeight");
+        await execute("document.querySelector('.settings-details.advanced').scrollIntoView({ block: 'start' })");
+        await settle();
+        await save("advanced.png");
+        await execute("document.querySelector('.settings-toggle').click()");
+        await execute(`new Promise((resolve, reject) => {
+          const deadline = Date.now() + 10000;
+          const ready = () => document.querySelector('.connection-card')
+            ? resolve() : Date.now() > deadline ? reject(new Error('Settings page did not open')) : setTimeout(ready, 20);
+          ready();
+        })`);
         await settle();
         await save("settings.png");
+        await execute("document.querySelectorAll('.settings-nav button')[1].click()");
+        await settle();
+        await save("defaults.png");
         await execute("document.querySelector('.project-tab').click()");
         await execute(`new Promise((resolve, reject) => {
           const deadline = Date.now() + 10000;

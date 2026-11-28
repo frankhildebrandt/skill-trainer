@@ -5,7 +5,7 @@ section: Referenz
 order: 75
 ---
 
-Im Trainingsformular wählst du für **Zielmodell** und **Optimierer** je einen **Inference-Anbieter**. Das Zielmodell führt Trainingsläufe, Gates, Schlussmessung und Testskripterstellung aus, der Optimierer Reflexion, Entwürfe und Slow-Update. Standardmäßig nutzt der Optimierer den Anbieter des Zielmodells; warum sich getrennte Anbieter oft lohnen, erklärt [Für welches Modell trainiere ich?](/docs/fuer-welches-modell/). Wie du dafür bezahlst, hängt vom Anbieter und von der Anmeldung ab. Einrichtung und Anmeldung beschreibt [Installation](/docs/installation/), alle Formularfelder stehen unter [Einstellungen](/docs/einstellungen/#anbieter-und-api-endpunkt).
+Auf der [Einstellungsseite](/docs/einstellungen/#anbieter-und-anmeldung) legst du Verbindungen zu Inference-Anbietern an. Im Trainingsformular wählst du für **Zielmodell** und **Optimierer** je eine davon. Das Zielmodell führt Trainingsläufe, Gates, Schlussmessung und Testskripterstellung aus, der Optimierer Reflexion, Entwürfe und Slow-Update. Standardmäßig nutzt der Optimierer die Verbindung des Zielmodells; warum sich getrennte Anbieter oft lohnen, erklärt [Für welches Modell trainiere ich?](/docs/fuer-welches-modell/). Wie du dafür bezahlst, hängt vom Anbieter und von der Anmeldung ab. Einrichtung und Anmeldung beschreibt [Installation](/docs/installation/), alle Verbindungsfelder stehen unter [Einstellungen](/docs/einstellungen/#anbieter-und-api-endpunkt). Die Einstellungsseite zeigt bei jeder Verbindung einen kurzen Hinweis zur Abrechnung nach der folgenden Tabelle.
 
 ## Abo oder pro Token?
 
@@ -38,7 +38,7 @@ Die App verlässt sich nicht darauf, dass zufällig keine andere Anmeldung vorha
 **Eigene Umgebung** (`src/trainer/claude-env.ts`): Das SDK startet sein Claude-Code-Programm nicht mit der Umgebung der App, sondern mit einer eigens zusammengestellten:
 
 - Alle Variablen, die mit `ANTHROPIC_` oder `CLAUDE` beginnen, werden entfernt, ebenso alle anderen Zugangsdaten. Damit kann keine geerbte Variable eine claude.ai-Anmeldung, ein Bearer-Token, ein Gateway oder einen Cloud-Anbieter auswählen.
-- `ANTHROPIC_API_KEY` erhält den Wert der im Formular eingestellten Schlüsselvariable und ist die einzige Zugangsangabe.
+- `ANTHROPIC_API_KEY` erhält den Wert der in der Verbindung eingestellten Schlüsselvariable und ist die einzige Zugangsangabe.
 - `CLAUDE_CONFIG_DIR` zeigt auf einen neuen, leeren Ordner, der nur für diesen Lauf angelegt und danach gelöscht wird. Eine gespeicherte Anmeldung aus deiner eigenen Claude-Code-Konfiguration ist dort nicht vorhanden.
 - `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` sorgt dafür, dass Bash-Befehle und Hooks des Agenten ohne Zugangsdaten laufen. `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` schaltet nicht nötigen Netzverkehr ab.
 

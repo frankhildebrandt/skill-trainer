@@ -18,7 +18,7 @@ Im normalen Browser läuft die Desktop-App nicht; sie benötigt die Electron-Anb
 
 ## Anmeldung oder Modellaufruf schlägt fehl
 
-Prüfe zuerst den **Inference-Anbieter** von Zielmodell und Optimierer im aktiven Trainings-Tab. Nutzen beide verschiedene Anbieter, zeigt die Kopfzeile für jede Rolle einen eigenen Anmeldestatus. Bei Cursor oder Codex klicke dort auf **Anmelden** und schließe die Browser-Anmeldung für diesen Anbieter ab. Bei Cursor muss ein alternativ verwendeter API-Key als `CURSOR_API_KEY` in der Umgebung des Prozesses verfügbar sein, der die App startet. Eine Variable in einem anderen Terminal wird nicht automatisch übernommen.
+Prüfe zuerst die **Verbindung** von Zielmodell und Optimierer im aktiven Trainings-Tab. **Verbindung bearbeiten** öffnet sie auf der Einstellungsseite, wo **Testen** Anmeldung und Modellliste prüft. Nutzen beide verschiedene Anbieter, zeigt die Kopfzeile für jede Rolle einen eigenen Anmeldestatus. Bei Cursor oder Codex klicke dort auf **Anmelden** und schließe die Browser-Anmeldung für diesen Anbieter ab. Bei Cursor muss ein alternativ verwendeter API-Key als `CURSOR_API_KEY` in der Umgebung des Prozesses verfügbar sein, der die App startet. Eine Variable in einem anderen Terminal wird nicht automatisch übernommen.
 
 Nach der Anmeldung lädt die App die Modellliste erneut. Wenn nur das vorausgewählte Composer-Modell erscheint, prüfe die Cursor-Verbindung und die Fehlermeldung im Verlauf.
 
@@ -48,7 +48,7 @@ Das Laufbudget zählt geplante Modellläufe, keine Kosten. Die [Einstellungsrefe
 
 ## Ein Lauf oder eine Prüfung dauert zu lange
 
-Erhöhe bei berechtigtem Bedarf unter **Zeitlimits** das Limit für **Lauf (Minuten)** oder **Prüfung (Sekunden)**. Prüfe vorher, ob der Test ohne Interaktion läuft und nicht auf Eingaben wartet.
+Erhöhe bei berechtigtem Bedarf unter **Zeitlimits** (Trainings-Vorgaben auf der Einstellungsseite oder **Erweitert** im Tab) das Limit für **Lauf (Minuten)** oder **Prüfung (Sekunden)**. Prüfe vorher, ob der Test ohne Interaktion läuft und nicht auf Eingaben wartet.
 
 Das Lauf-Zeitlimit begrenzt Trainings-, Baseline- und Gate-Läufe; es ist keine separate Zeitgrenze für den Optimierer, die vorbereitende Testskripterstellung oder die gesamte Sitzung. Über **Abbrechen** kannst du die Sitzung beenden.
 

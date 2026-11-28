@@ -84,7 +84,7 @@ The app trains the files in the repository and does not connect to the MCP serve
 
 ## Providers
 
-Each training tab picks a provider for each role. The **target model** runs training, baseline, gates, the final measurement and test-script generation. The **optimizer** reflects, drafts and slow-updates the skill. By default the optimizer uses the target model's provider.
+Providers are set up once on the **Settings** page (gear icon or `⌘,`) as named connections; each training tab then picks a connection and a model for each role. The **target model** runs training, baseline, gates, the final measurement and test-script generation. The **optimizer** reflects, drafts and slow-updates the skill. By default the optimizer uses the target model's connection.
 
 | Provider | Access |
 | --- | --- |
@@ -99,7 +99,15 @@ Each training tab picks a provider for each role. The **target model** runs trai
 
 A skill is usually trained for a weaker model than the one that improves it. For example, let Claude Opus via `ANTHROPIC_API_KEY` or a ChatGPT subscription via Codex optimize, and measure with a ~30B model on OpenRouter or locally on Ollama or LM Studio. The gate runs on the target model, so a change is kept only if it helps the model the skill is meant for. The target model must support tool calling. See [Which model am I training for?](https://frankhildebrandt.github.io/skill-trainer/docs/fuer-welches-modell/) (German).
 
-Connections (base URL and key variable) are shared by all tabs. The app stores only variable names, never key values, in a versioned `settings.json`. See [Installation](https://frankhildebrandt.github.io/skill-trainer/docs/installation/) and [Settings](https://frankhildebrandt.github.io/skill-trainer/docs/einstellungen/).
+## Settings
+
+The **Settings** page holds what all tabs share:
+
+- **Providers & sign-in:** add, rename, edit, test and delete connections, sign in to Cursor and Codex, and see per provider whether it bills by subscription or per token.
+- **Training defaults:** steps, batch, gate repeats, concurrency, learning rate, budgets, run budget and time limits.
+- **General:** the UI language.
+
+The training form keeps only the task, a connection and a model per role, and a collapsible **Advanced** section. Values changed there are the tab's deviations from the defaults; without them the defaults apply. The app stores only variable names, never key values, in a versioned `settings.json`. See [Installation](https://frankhildebrandt.github.io/skill-trainer/docs/installation/) and [Settings](https://frankhildebrandt.github.io/skill-trainer/docs/einstellungen/).
 
 ## Install
 
