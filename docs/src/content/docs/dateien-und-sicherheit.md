@@ -13,7 +13,7 @@ Jeder normale Trainings-, Baseline- und Gate-Lauf erhält eine eigene Kopie des 
 
 Bei einem Git-Projekt wird der aktuelle Commit exportiert und um uncommittete Änderungen einschließlich ungetrackter, von Git erfasster Dateien ergänzt. Es handelt sich nicht nur um einen Clone des letzten Commits. Git-ignorierte Dateien werden dadurch nicht generell übernommen.
 
-`node_modules`, `.venv` und `venv` werden, wenn vorhanden, als eigene Verzeichnisse über `cp -cR` kopiert. Sie werden nicht auf die ursprünglichen Abhängigkeiten verlinkt. Andere große generierte Verzeichnisse wie `dist`, `out` oder `coverage` werden beim zusätzlichen Kopieren ausgelassen.
+`node_modules`, `.venv` und `venv` werden, wenn vorhanden, als eigene Verzeichnisse kopiert: unter macOS als APFS-Clone (`cp -cR`), unter Linux mit Reflink, wo das Dateisystem es kann, sonst als normale Kopie. Sie werden nicht auf die ursprünglichen Abhängigkeiten verlinkt. Andere große generierte Verzeichnisse wie `dist`, `out` oder `coverage` werden beim zusätzlichen Kopieren ausgelassen.
 
 Erfolgreiche und abgebrochene Laufkopien werden samt Laufordner und Agent-Speicher aufgeräumt. Fehlgeschlagene Kopien bleiben zur Untersuchung erhalten, auch wenn der Lauf am Zeitlimit scheiterte; die App bietet dann **Kopie öffnen** an.
 

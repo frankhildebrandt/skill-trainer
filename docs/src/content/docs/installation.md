@@ -1,17 +1,70 @@
 ---
 title: Installation und Anmeldung
-description: Skill Trainer aus dem Repository starten und Cursor, Codex oder OpenAI-kompatible Endpunkte verbinden.
+description: Skill Trainer aus GitHub Releases installieren oder aus dem Repository starten und Cursor, Codex oder OpenAI-kompatible Endpunkte verbinden.
 section: Start
 order: 20
 ---
 
-Skill Trainer läuft als Electron-Desktop-App. Zum Start aus dem Repository benötigst du **Node.js ab Version 22.23.4**, npm und Git. Als Inference-Anbieter wählst du Cursor, Codex App Server oder einen OpenAI-kompatiblen API-Endpunkt. Anmeldung beziehungsweise API-Schlüssel und verfügbare Modelle richten sich nach dem gewählten Anbieter.
+Skill Trainer läuft als Electron-Desktop-App. Du installierst sie entweder aus einem [GitHub Release](https://github.com/frankhildebrandt/skill-trainer/releases) oder startest sie aus dem Repository. Als Inference-Anbieter wählst du Cursor, Codex App Server oder einen OpenAI-kompatiblen API-Endpunkt. Anmeldung beziehungsweise API-Schlüssel und verfügbare Modelle richten sich nach dem gewählten Anbieter.
 
-Die Projektkopien verwenden außerdem `tar` und beim Kopieren vorhandener `node_modules`-, `.venv`- oder `venv`-Ordner den Befehl `cp -cR`. Diese Clone-Option steht unter macOS zur Verfügung. Prüfe sie auf anderen Systemen; die aktuelle Implementierung enthält dafür keinen Ersatz.
+Für Projektkopien braucht die App in jedem Fall **Git** und `tar` im `PATH`. Vorhandene `node_modules`-, `.venv`- und `venv`-Ordner kopiert sie unter macOS als APFS-Clone (`cp -cR`), unter Linux mit Reflink, wo das Dateisystem es kann (`cp -a --reflink=auto`). Klappt das nicht oder gibt es diesen Weg nicht, kopiert sie die Dateien normal. Die Kopie ist immer eigenständig und nie ein Link auf dein Original.
 
-## App starten
+## Plattformen
 
-Führe im Hauptverzeichnis dieses Repositorys aus:
+| System | Installer | Status |
+| --- | --- | --- |
+| macOS (Apple Silicon und Intel) | `.dmg`, `.zip` | gebaut und getestet |
+| Linux x64 | `.AppImage` | gebaut, nicht getestet |
+| Windows x64 | `-setup.exe` (NSIS) | gebaut, nicht getestet |
+
+Unter Windows gelten derzeit diese Einschränkungen:
+
+- Ein vom Agenten geschriebenes Testskript `.skill-trainer/checks/run.sh` läuft mit `sh`. Dafür muss eine POSIX-Shell wie die aus Git for Windows im `PATH` liegen.
+- Prüfbefehle laufen in der Windows-Standardshell. Zeitlimit und Abbruch beenden den gestarteten Befehl, aber nicht sicher alle seine Hintergrundprozesse.
+- Die App sucht Codex als `codex.exe`. Bei einer npm-Installation setzt du `CODEX_APP_SERVER_BIN` auf den vollständigen Pfad zur ausführbaren Datei.
+
+## Installation aus GitHub Releases
+
+Lade auf der [Release-Seite](https://github.com/frankhildebrandt/skill-trainer/releases) die Datei für dein System herunter. Die Builds sind derzeit nicht signiert. Dein Betriebssystem warnt deshalb beim ersten Start. Updates gibt es nicht automatisch: Lade für eine neue Version den neuen Installer von der Release-Seite und installiere ihn über die alte Version. Einstellungen und Sitzungen bleiben dabei erhalten.
+
+### macOS
+
+Nimm `skill-trainer-<Version>-mac-arm64.dmg` für Apple Silicon oder `…-mac-x64.dmg` für Intel-Macs. Öffne das Image und ziehe **Skill Trainer** in den Ordner **Programme**.
+
+Beim ersten Start meldet macOS, dass der Entwickler nicht verifiziert werden kann. Öffne dann **Systemeinstellungen → Datenschutz & Sicherheit** und klicke bei Skill Trainer auf **Dennoch öffnen**. Unter älteren macOS-Versionen reicht ein Rechtsklick auf die App und **Öffnen**. Alternativ entfernst du im Terminal die Quarantäne-Markierung:
+
+```bash
+xattr -dr com.apple.quarantine "/Applications/Skill Trainer.app"
+```
+
+### Linux
+
+Mache die AppImage-Datei ausführbar und starte sie:
+
+```bash
+chmod +x skill-trainer-<Version>-linux-x86_64.AppImage
+./skill-trainer-<Version>-linux-x86_64.AppImage
+```
+
+Manche Distributionen brauchen für AppImages zusätzlich FUSE 2, zum Beispiel das Paket `libfuse2`.
+
+### Windows
+
+Starte `skill-trainer-<Version>-win-x64-setup.exe`. Microsoft Defender SmartScreen warnt vor unbekannten Apps. Klicke auf **Weitere Informationen** und dann auf **Trotzdem ausführen**.
+
+### Umgebung der installierten App
+
+Aus Finder, Dock, Startmenü oder Desktop-Starter gestartet, erbt die App nicht die Umgebung deines Terminals. Das betrifft vor allem den `PATH` und API-Schlüssel wie `OPENAI_API_KEY`. Prüfbefehle wie `npm test` finden dann womöglich `npm` nicht, und OpenAI-kompatible Anbieter sehen ihren Schlüssel nicht. Starte die App in diesem Fall aus einem Terminal, in dem `PATH` und Schlüssel gesetzt sind, unter macOS zum Beispiel so:
+
+```bash
+"/Applications/Skill Trainer.app/Contents/MacOS/Skill Trainer"
+```
+
+Codex findet die App auch in `~/.local/bin`, `/opt/homebrew/bin` und `/usr/local/bin` oder über `CODEX_APP_SERVER_BIN`.
+
+## Aus dem Quellcode starten
+
+Zum Start aus dem Repository benötigst du **Node.js ab Version 22.23.4**, npm und Git. Führe im Hauptverzeichnis aus:
 
 ```bash
 npm install
@@ -19,7 +72,7 @@ npm test
 npm run dev
 ```
 
-`npm run dev` baut und öffnet die App im Entwicklungsmodus. `npm run build` erstellt den App-Build. Diese Dokumentation setzt keine fertigen Installationspakete voraus.
+`npm run dev` baut und öffnet die App im Entwicklungsmodus. `npm run build` erstellt den App-Build, `npm run pack` daraus eine unsignierte, entpackte App unter `release/`, und `npm run dist` erzeugt den Installer für das aktuelle System. Mehr zu Builds und Releases steht in [`CONTRIBUTING.md`](https://github.com/frankhildebrandt/skill-trainer/blob/main/CONTRIBUTING.md).
 
 Falls Electron nicht heruntergeladen wurde und das Fenster deshalb nicht startet:
 
@@ -56,7 +109,7 @@ Edit- und Laufbudgets sind Grenzen der App; sie sind kein Geld- oder Tokenbudget
 
 ## OpenAI, OpenRouter oder lokale Server verwenden
 
-Wähle im Trainingsformular den Anbieter. OpenAI und OpenRouter verwenden standardmäßig die Umgebungsvariablen `OPENAI_API_KEY` beziehungsweise `OPENROUTER_API_KEY`. Setze den Schlüssel in der Umgebung, aus der du `npm run dev` startest. Im Formular steht nur der Variablenname; Schlüsselwerte werden nicht in Einstellungen oder Sitzungsdateien gespeichert.
+Wähle im Trainingsformular den Anbieter. OpenAI und OpenRouter verwenden standardmäßig die Umgebungsvariablen `OPENAI_API_KEY` beziehungsweise `OPENROUTER_API_KEY`. Setze den Schlüssel in der Umgebung, aus der du `npm run dev` oder die [installierte App](#umgebung-der-installierten-app) startest. Im Formular steht nur der Variablenname; Schlüsselwerte werden nicht in Einstellungen oder Sitzungsdateien gespeichert.
 
 Bei Ollama, MLX und LM Studio starte zuerst den jeweiligen lokalen Server und lade ein Modell mit Tool-Calling-Unterstützung. Die App setzt passende lokale API-Basis-URLs ein, die du anpassen kannst. Bei einem Server ohne Anmeldung bleibt das Feld für die Schlüsselvariable leer. Trage in Zielmodell und Optimierer die Modell-ID des Servers ein oder wähle aus dessen Modellliste.
 
