@@ -12,11 +12,6 @@ const DOT_DIRS = new Set([".cursor", ".agents", ".codex"]);
 const MAX_DEPTH = 8;
 const MAX_SKILLS = 100;
 
-/** Skills are directories that contain a SKILL.md inside the project. */
-export async function listProjectSkills(workspace: string): Promise<ProjectSkill[]> {
-  return findSkills(await projectRoot(workspace), []);
-}
-
 /** The real path of a project folder; broad folders such as the home directory are refused. */
 export async function projectRoot(workspace: string): Promise<string> {
   const root = await fs.realpath(path.resolve(workspace));
@@ -27,9 +22,9 @@ export async function projectRoot(workspace: string): Promise<string> {
 }
 
 /**
- * The skills below the given folders of a project, or below the project itself when `sources`
- * is empty, sorted by path. Source folders that are missing or resolve outside the project
- * yield nothing.
+ * Skills are directories that contain a SKILL.md. Finds those below the given folders of a
+ * project, or below the project itself when `sources` is empty, sorted by path. Source folders
+ * that are missing or resolve outside the project yield nothing.
  */
 export async function findSkills(root: string, sources: string[]): Promise<ProjectSkill[]> {
   const found = new Map<string, ProjectSkill>();

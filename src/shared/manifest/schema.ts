@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { PROVIDER_KINDS, type ProviderKind } from "../provider";
 import { isRepoPath } from "./paths";
+import { SCENARIO_ID } from "./scenario-id";
 import { isSkillUri, isUriPrefix } from "./skill-uri";
 
 /** Format version this app reads and writes. */
@@ -10,9 +11,6 @@ const text = z.string().trim().min(1);
 const count = z.int().positive();
 const repoPath = z.string().refine(isRepoPath, "must be a path inside the project, with forward slashes and without ./, ../ or a trailing slash");
 const providerKind = z.enum(PROVIDER_KINDS as [ProviderKind, ...ProviderKind[]]);
-
-/** Scenario IDs are lowercase words joined by `-` or `_`; they key the training state. */
-export const SCENARIO_ID = /^[a-z0-9]+(?:[-_][a-z0-9]+)*$/;
 
 const provider = z.union([
   providerKind,

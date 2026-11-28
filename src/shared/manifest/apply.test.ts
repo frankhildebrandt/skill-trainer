@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_SETTINGS } from "../settings";
-import { applyScenario } from "./apply";
+import { applyScenario, setupForm } from "./apply";
 import { resolveScenario, resolveScenarios } from "./resolve";
 import type { ProjectManifest } from "./schema";
 
@@ -78,5 +78,15 @@ describe("applyScenario", () => {
     if (!scenario) throw new Error("scenario missing");
     const form = applyScenario({ ...DEFAULT_SETTINGS, targetModel: "composer-x", optimizerModel: "composer-y" }, scenario, paths);
     expect(form).toMatchObject({ targetModel: "claude-opus-5-5", optimizerModel: "claude-opus-5-5" });
+  });
+});
+
+describe("setupForm", () => {
+  it("selects the skill and clears what belonged to another one", () => {
+    const base = { ...DEFAULT_SETTINGS, workflow: "pretrain" as const, scenarioId: "old", task: "old", extraTasks: "x", verifyCommand: "make", skillBrief: "old", steps: 7 };
+    expect(setupForm(base, paths)).toMatchObject({
+      workflow: "train", workspacePath: "/repo", skillPath: "/repo/skills/refunds",
+      scenarioId: "", task: "", extraTasks: "", verifyCommand: "", skillBrief: "", steps: 7,
+    });
   });
 });

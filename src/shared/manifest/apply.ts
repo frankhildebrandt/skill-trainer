@@ -52,3 +52,23 @@ export function providerKindOf(provider: ManifestProvider): ProviderConfig["kind
 function providerConfig(provider: ManifestProvider): ProviderConfig {
   return restoreProvider(typeof provider === "string" ? { kind: provider } : provider);
 }
+
+/**
+ * The settings panel for setting up a skill that has no scenario yet: the skill is selected for
+ * fine-tuning, and task, check and scenario ID of `base` are cleared because they belong to
+ * another skill.
+ */
+export function setupForm(base: FormState, paths: { workspace: string; skillRoot: string }): FormState {
+  return {
+    ...base,
+    workflow: "train",
+    skillName: "",
+    skillBrief: "",
+    workspacePath: paths.workspace,
+    skillPath: paths.skillRoot,
+    scenarioId: "",
+    task: "",
+    extraTasks: "",
+    verifyCommand: "",
+  };
+}

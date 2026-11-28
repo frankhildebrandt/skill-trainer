@@ -5,7 +5,8 @@ import { defaultsOfForm, fieldsOfForm, sourcesOfSkills } from "../shared/manifes
 import type { ProjectOverview } from "../shared/manifest/overview";
 import { isRepoPath, toRepoPath } from "../shared/manifest/paths";
 import { scenarioOfFields } from "../shared/manifest/scenario-fields";
-import { SCENARIO_ID, scenarioSchema } from "../shared/manifest/schema";
+import { SCENARIO_ID } from "../shared/manifest/scenario-id";
+import { scenarioSchema } from "../shared/manifest/schema";
 import { DEFAULT_SETTINGS, restoreSettings } from "../shared/settings";
 import { discoverSkills, skillKey } from "../trainer/manifest/discover";
 import { manifestPath } from "../trainer/manifest/load";

@@ -430,7 +430,7 @@
                 "id": {
                   "type": "string",
                   "maxLength": 64,
-                  "pattern": "^[a-z0-9]+(?:[-_][a-z0-9]+)*$"
+                  "pattern": "^[a-z0-9]+([-_][a-z0-9]+)*$"
                 },
                 "task": {
                   "type": "string",

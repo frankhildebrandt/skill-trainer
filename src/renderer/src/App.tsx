@@ -4,6 +4,7 @@ import { DEFAULT_SETTINGS } from "@shared/settings";
 import type { FormState } from "@shared/types";
 import { AppHeader } from "./AppHeader";
 import { AuthPill } from "./AuthPill";
+import { ProjectView } from "./ProjectView";
 import { Backdrop } from "./Backdrop";
 import { useI18n } from "./i18n";
 import { sameSnapshot, type TabSnapshot } from "./tab-snapshot";
@@ -17,8 +18,9 @@ function newTrainingTab(ordinal: number, form: FormState): TrainingTab {
 }
 
 /**
- * The main window: global training tabs, each a TrainingSession that keeps running while
- * hidden, and the title bar with the active tab's provider account.
+ * The main window: the project view, global training tabs, each a TrainingSession that keeps
+ * running while hidden, and the title bar with the active tab's provider account. The project
+ * view covers the active training tab while it is open.
  */
 export function App() {
   const { locale, setLocale, t, saveError } = useI18n();
@@ -27,6 +29,7 @@ export function App() {
   const [tabs, setTabs] = useState<TrainingTab[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [snapshots, setSnapshots] = useState<Record<string, TabSnapshot>>({});
+  const [projectOpen, setProjectOpen] = useState(false);
   const ordinals = useRef(0);
 
   useEffect(() => {
@@ -57,11 +60,15 @@ export function App() {
     setSnapshots((prev) => (sameSnapshot(prev[snapshot.id], snapshot) ? prev : { ...prev, [snapshot.id]: snapshot }));
   }
 
-  function addTab() {
-    const source = (activeId && snapshots[activeId]?.form) || tabs.find((tab) => tab.id === activeId)?.initialForm || DEFAULT_SETTINGS;
-    const tab = newTrainingTab(++ordinals.current, source);
+  function selectTab(id: string) {
+    setActiveId(id);
+    setProjectOpen(false);
+  }
+
+  function addTab(form: FormState = activeForm ?? DEFAULT_SETTINGS) {
+    const tab = newTrainingTab(++ordinals.current, form);
     setTabs((prev) => [...prev, tab]);
-    setActiveId(tab.id);
+    selectTab(tab.id);
   }
 
   function closeTab(id: string) {
@@ -99,7 +106,8 @@ export function App() {
       ) : null}
       <AppHeader
         runningCount={runningCount}
-        tabs={<TrainingTabs tabs={tabs} snapshots={snapshots} activeId={activeId} onSelect={setActiveId} onClose={closeTab} onAdd={addTab} />}
+        tabs={<TrainingTabs tabs={tabs} snapshots={snapshots} activeId={activeId} projectOpen={projectOpen}
+          onSelect={selectTab} onOpenProject={() => setProjectOpen(true)} onClose={closeTab} onAdd={() => addTab()} />}
         account={
           <AuthPill
             kind={provider.kind}
@@ -112,13 +120,21 @@ export function App() {
           />
         }
       />
+      {tabs.length > 0 ? (
+        <ProjectView
+          active={projectOpen}
+          initialWorkspace={tabs[0]?.initialForm.workspacePath ?? ""}
+          baseForm={activeForm ?? DEFAULT_SETTINGS}
+          onTrain={addTab}
+        />
+      ) : null}
       {tabs.map((tab) => (
         <TrainingSession
           key={tab.id}
           sessionId={tab.id}
           ordinal={tab.ordinal}
           initialForm={tab.initialForm}
-          active={tab.id === activeId}
+          active={!projectOpen && tab.id === activeId}
           catalogs={accounts.catalogs}
           onSnapshot={rememberSnapshot}
         />

@@ -29,7 +29,7 @@ import { useTabSnapshot } from "./useTabSnapshot";
 
 const NO_MODELS: ModelOption[] = [];
 
-type Notice = string | { skillPath: string; backupPath: string | null } | null;
+type Notice = string | { skillPath: string; backupPath: string | null; stateNote: string | null } | null;
 
 /**
  * One training tab: the settings form, the session history and the agent pane. It owns the
@@ -157,6 +157,15 @@ export function TrainingSession({
     }
   }
 
+  async function saveScenario() {
+    try {
+      const saved = await api.saveScenario(form);
+      note(t("project.scenarioSaved", { id: saved.scenarioId, path: saved.manifestPath }));
+    } catch (err) {
+      note(messageOf(err));
+    }
+  }
+
   async function start() {
     if (starting.current || deriving) return;
     starting.current = true;
@@ -221,6 +230,7 @@ export function TrainingSession({
             onChooseFolder={() => void chooseFolder()}
             onPickRun={() => void pickRun()}
             onDerive={() => void deriveFields()}
+            onSaveScenario={() => void saveScenario()}
             deriving={deriving}
           />
         </SessionPanel>
@@ -269,8 +279,9 @@ export function TrainingSession({
   );
 }
 
-/** The report's notice: an error text, or where the skill was saved and backed up. */
+/** The report's notice: an error text, or where the skill was saved and backed up, plus the note about the training state. */
 function noticeText(notice: Notice, t: Translate): string | null {
   if (typeof notice === "string" || !notice) return notice;
-  return `${t("app.applied", { path: notice.skillPath })}${notice.backupPath ? ` ${t("app.backup", { path: notice.backupPath })}` : ""}`;
+  const backup = notice.backupPath ? t("app.backup", { path: notice.backupPath }) : "";
+  return [t("app.applied", { path: notice.skillPath }), backup, notice.stateNote ?? ""].filter(Boolean).join(" ");
 }
