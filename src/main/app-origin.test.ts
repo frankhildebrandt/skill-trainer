@@ -22,6 +22,12 @@ describe("isAppUrl", () => {
     expect(isAppUrl("http://localhost:5173/", bundled)).toBe(false);
   });
 
+  it("compares bundled paths independent of percent-encoding", () => {
+    const entry = rendererEntry({}, "/Applications/Skill Trainer [beta].app/Contents/Resources/app.asar/out/main");
+    expect(isAppUrl("file:///Applications/Skill%20Trainer%20%5Bbeta%5D.app/Contents/Resources/app.asar/out/renderer/index.html", entry)).toBe(true);
+    expect(isAppUrl("file:///Applications/Skill%20Trainer%20[beta].app/Contents/Resources/app.asar/out/renderer/index.html?picker=runs", entry)).toBe(true);
+  });
+
   it("accepts only the dev server origin in development", () => {
     expect(isAppUrl("http://localhost:5173/?picker=runs", dev)).toBe(true);
     expect(isAppUrl("http://localhost:5173/src/main.tsx", dev)).toBe(true);

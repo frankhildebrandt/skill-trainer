@@ -2,9 +2,8 @@ import type { ProviderConfig } from "../shared/provider";
 import { isProviderKind, restoreProvider } from "../shared/provider";
 import { listCompatibleModels } from "../trainer/openai-runner";
 import { LocalizedError, localizedMessage } from "../shared/localized-error";
-import { app, BrowserWindow, dialog, ipcMain, nativeImage, shell, type IpcMainInvokeEvent, type NativeImage } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, shell, type IpcMainInvokeEvent } from "electron";
 import { Cursor, CursorAgentError } from "@cursor/sdk";
-import { existsSync } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import type { AuthStatus, ModelOption, SessionEvent, SessionSummary, SkillDraft, TrainRequest, TrainerEvent, Trajectory } from "../shared/types";
@@ -12,6 +11,7 @@ import { aggregate } from "../shared/score";
 import { isLocale, resolveLocale, translate, type Locale, type TranslationKey } from "../shared/i18n";
 import { readSavedLocale, writeSavedLocale } from "./locale-store";
 import { isAppUrl } from "./app-origin";
+import { createAppWindow } from "./app-window";
 import { isOpenable, noteOpenable } from "./openable-paths";
 import { performAttempt } from "../trainer/attempt";
 import { CHECK_COMMAND, harvestChecks, plantChecks, writeChecks, type CheckFile } from "../trainer/checks";
@@ -675,44 +675,9 @@ function explain(err: unknown): Error {
 }
 
 function openRunPicker(): BrowserWindow {
-  const win = new BrowserWindow({
-    width: 960,
-    height: 780,
-    minWidth: 680,
-    minHeight: 520,
-    title: t("backend.cursorRuns"),
-    backgroundColor: "#030509",
-    icon: loadIcon(),
-    ...(process.platform === "darwin"
-      ? { titleBarStyle: "hidden" as const, trafficLightPosition: { x: 18, y: 19 } }
-      : {}),
-    webPreferences: {
-      preload: path.join(__dirname, "../preload/index.js"),
-      contextIsolation: true,
-      sandbox: true,
-      nodeIntegration: false,
-    },
-  });
+  const win = createAppWindow({ width: 960, height: 780, minWidth: 680, minHeight: 520, title: t("backend.cursorRuns"), query: { picker: "runs" } });
   pickerWin = win;
-  win.webContents.setWindowOpenHandler(({ url }) => {
-    void shell.openExternal(url);
-    return { action: "deny" };
-  });
-  if (process.env.ELECTRON_RENDERER_URL) {
-    const url = new URL(process.env.ELECTRON_RENDERER_URL);
-    url.searchParams.set("picker", "runs");
-    void win.loadURL(url.toString());
-  } else {
-    void win.loadFile(path.join(__dirname, "../renderer/index.html"), { query: { picker: "runs" } });
-  }
   return win;
-}
-
-function loadIcon(): NativeImage | undefined {
-  const file = path.join(app.getAppPath(), "resources", "icon.png");
-  if (!existsSync(file)) return undefined;
-  const image = nativeImage.createFromPath(file);
-  return image.isEmpty() ? undefined : image;
 }
 
 function dialogParent(): BrowserWindow {
