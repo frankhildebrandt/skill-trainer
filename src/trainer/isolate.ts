@@ -1,8 +1,13 @@
 import { LocalizedError } from "../shared/localized-error";
 import { spawn } from "node:child_process";
+import { childEnv } from "./child-env";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+
+/** Repo config is model-writable; these overrides keep it from running commands in harness git calls. */
+const HARDENED_GIT = ["-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null"];
+const SAFE_DIFF = ["--no-ext-diff", "--no-textconv"];
 
 const HEAVY = new Set(["node_modules", ".venv", "venv", "target", ".next", "dist", "out", "build", "coverage", "__pycache__"]);
 
@@ -181,8 +186,8 @@ async function diffAgainst(dest: string, base: string): Promise<{ stat: string; 
   // New files stay invisible to git diff until they are intent-added. Empty-repo
   // runs consist almost entirely of files the agent creates.
   await runGit(["add", "--intent-to-add", "."], dest).catch(() => undefined);
-  const stat = await runGit(["diff", "--stat", base], dest).catch(() => "");
-  const patch = await runGit(["diff", base], dest).catch(() => "");
+  const stat = await runGit(["diff", ...SAFE_DIFF, "--stat", base], dest).catch(() => "");
+  const patch = await runGit(["diff", ...SAFE_DIFF, base], dest).catch(() => "");
   return {
     stat: stat.trim().slice(0, 4000),
     patch: patch.trim().slice(0, 12_000),
@@ -191,7 +196,7 @@ async function diffAgainst(dest: string, base: string): Promise<{ stat: string; 
 
 function archiveHead(src: string, dest: string): Promise<void> {
   return new Promise((resolve, reject) => {
-    const git = spawn("git", ["archive", "--format=tar", "HEAD"], { cwd: src, env: gitEnv() });
+    const git = spawn("git", [...HARDENED_GIT, "archive", "--format=tar", "HEAD"], { cwd: src, env: gitEnv() });
     const tar = spawn("tar", ["-x", "-C", dest]);
     if (!git.stdout || !git.stderr || !tar.stdin || !tar.stderr) {
       git.kill();
@@ -261,13 +266,14 @@ function gitIdentity(): NodeJS.ProcessEnv {
   };
 }
 
+/** Harness git runs without credentials and without the system-wide git config. */
 function gitEnv(extraEnv?: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
-  return { ...process.env, GIT_OPTIONAL_LOCKS: "0", ...extraEnv };
+  return { ...childEnv(), GIT_OPTIONAL_LOCKS: "0", GIT_CONFIG_NOSYSTEM: "1", ...extraEnv };
 }
 
 function runGit(args: string[], cwd: string, extraEnv?: NodeJS.ProcessEnv): Promise<string> {
   return new Promise((resolve, reject) => {
-    const child = spawn("git", args, {
+    const child = spawn("git", [...HARDENED_GIT, ...args], {
       cwd,
       env: gitEnv(extraEnv),
     });
