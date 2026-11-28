@@ -39,6 +39,20 @@ describe("Codex inference workflows", () => {
     await expect(proposeWithCodex({ ...proposal(), kind: "pretrain", workspacePath: "/tmp" })).rejects.toMatchObject({ key: "runner.unreadCodebase" });
   });
 
+  it("asks once more when the optimizer reply is not a proposal", async () => {
+    const notes: string[] = [];
+    mocks.turn.mockResolvedValueOnce({ ...trace, finalText: "I would add a note." }).mockResolvedValueOnce(trace);
+    expect(await proposeWithCodex({ ...proposal(), onActivity: (update) => { if (update.op === "note") notes.push(update.text); } }))
+      .toMatchObject({ reasoning: "Improve" });
+    expect(mocks.turn).toHaveBeenCalledTimes(2);
+    expect(mocks.turn.mock.calls[1][0].prompt).toContain("Reply with that JSON object only");
+    expect(notes).toHaveLength(1);
+    mocks.turn.mockReset();
+    mocks.turn.mockResolvedValue({ ...trace, finalText: "Still prose." });
+    await expect(proposeWithCodex(proposal())).rejects.toMatchObject({ key: "diagnostics.noJsonObject" });
+    expect(mocks.turn).toHaveBeenCalledTimes(2);
+  });
+
   it("derives localized fields without file tools and rejects failed inference", async () => {
     mocks.turn.mockResolvedValue({ ...trace, finalText: '{"ziel":"Explain parsing.","auftrag":"Parse an input."}' });
     expect(await deriveFieldsWithCodex({ model: "codex-test", skill: "# Parser", files: [], signal: new AbortController().signal, locale: "en" })).toEqual({ ziel: "Explain parsing.", auftrag: "Parse an input." });

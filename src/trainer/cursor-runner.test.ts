@@ -189,6 +189,20 @@ describe("localized model completions", () => {
     expect(model[Symbol.asyncDispose]).toHaveBeenCalledTimes(1);
   });
 
+  it("keeps streaming past a quoted JSON fragment that is not a proposal", async () => {
+    const completion = run({ chunks: ['package.json has {"type":"module"}. ', proposalJson], status: "cancelled" });
+    const model = agent(completion);
+    mocks.create.mockResolvedValue(model);
+    const updates: ActivityUpdate[] = [];
+
+    const result = await proposeWithCursor(proposalInput({ translate: t("en"), onActivity: (update) => updates.push(update) }));
+
+    expect(result.reasoning).toBe(proposal.reasoning);
+    expect(model.send).toHaveBeenCalledTimes(1);
+    expect(updates.filter((update) => update.op === "note")).toHaveLength(1);
+    expect(completion.cancel).toHaveBeenCalledTimes(1);
+  });
+
   it("localizes the connection retry while disposing the stalled SDK run", async () => {
     const stalled = agent(run({ streamError: new Error("SDK transport stalled") }));
     const completed = agent(run({ chunks: [proposalJson], status: "cancelled" }));
