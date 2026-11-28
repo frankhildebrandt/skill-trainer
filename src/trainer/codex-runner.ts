@@ -71,7 +71,7 @@ export async function deriveFieldsWithCodex(input: {
   const trace = await runCodexTurn({
     model: input.model, cwd: os.tmpdir(), signal: input.signal, timeoutMs: 5 * 60_000,
     prompt: buildSkillFieldsPrompt(input), readOnly: true, settingSources: [],
-    outputSchema: object({ ziel: { type: "string" }, auftrag: { type: "string" } }),
+    outputSchema: object({ goal: { type: "string" }, task: { type: "string" } }),
   });
   assertFinished(trace);
   return readSkillFields(trace.finalText);

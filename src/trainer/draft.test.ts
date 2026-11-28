@@ -9,7 +9,7 @@ import { trainSkill } from "./loop";
 const document = "---\nname: parser-helper\ndescription: Handle parser tasks.\n---\n\n# Parser\nUse the helper.\n";
 const request: TrainRequest = {
   workflow: "create", skillName: "parser-helper", skillBrief: "Build a parser helper with executable scripts.",
-  trainAfterDraft: false, skillPath: "/tmp/new-skill", workspacePath: "/tmp/project", auftrag: "", extraTasks: "",
+  trainAfterDraft: false, skillPath: "/tmp/new-skill", workspacePath: "/tmp/project", task: "", extraTasks: "",
   targetModel: "", optimizerModel: "composer-2.5", verifyMode: "command", verifyCommand: "",
   steps: 1, trainBatch: 1, selectionRepeats: 1, concurrency: 1, learningRate: 3,
   slowUpdate: false, gateOnEmptyRepo: false, attemptTimeoutMin: 12, verifyTimeoutSec: 180,

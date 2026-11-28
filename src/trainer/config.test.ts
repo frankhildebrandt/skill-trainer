@@ -6,7 +6,7 @@ function request(overrides: Partial<TrainRequest> = {}): TrainRequest {
   return {
     skillPath: "/tmp/skill",
     workspacePath: "/tmp/project",
-    auftrag: "Baue das Modul.",
+    task: "Baue das Modul.",
     extraTasks: "",
     verifyMode: "command",
     verifyCommand: "npm test",
@@ -61,7 +61,7 @@ it("counts optimizer and check-author calls and both arms of paired gates in the
 });
 
 it("requires a project for standalone create and pretraining, but not a test command", () => {
-  const draft = request({ workflow: "create", skillName: "new-skill", skillBrief: "Create a reusable helper.", trainAfterDraft: false, workspacePath: "", auftrag: "", verifyCommand: "" });
+  const draft = request({ workflow: "create", skillName: "new-skill", skillBrief: "Create a reusable helper.", trainAfterDraft: false, workspacePath: "", task: "", verifyCommand: "" });
   expect(() => normalizeRequest(draft)).toThrow(/Projektordner/);
   const ready = normalizeRequest({ ...draft, workspacePath: "/tmp/project" });
   expect(ready.workflow).toBe("create");

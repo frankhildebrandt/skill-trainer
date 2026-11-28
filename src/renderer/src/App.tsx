@@ -580,7 +580,7 @@ function TrainingSession({
     }
     try {
       const prompt = await api.pickCursorRun(form.workspacePath);
-      if (prompt) setForm((prev) => ({ ...prev, auftrag: prompt }));
+      if (prompt) setForm((prev) => ({ ...prev, task: prompt }));
     } catch (err) {
       pushFeed({ type: "note", text: messageOf(err) });
     }
@@ -605,7 +605,7 @@ function TrainingSession({
     try {
       const fields = await api.deriveSkillFields(skillPath, model, provider);
       if (generation !== deriveGen.current) return;
-      setForm((prev) => ({ ...prev, skillBrief: fields.ziel, auftrag: fields.auftrag }));
+      setForm((prev) => ({ ...prev, skillBrief: fields.goal, task: fields.task }));
       pushFeed({ type: "note", text: t("runner.fieldsFilled") });
     } catch (err) {
       if (generation !== deriveGen.current) return;

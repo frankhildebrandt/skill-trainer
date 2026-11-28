@@ -210,10 +210,10 @@ export function TrainerForm({
               </button>
             </div>
             <textarea
-              value={form.auftrag}
+              value={form.task}
               disabled={locked}
               required
-              onChange={(event) => onChange({ ...form, auftrag: event.target.value })}
+              onChange={(event) => onChange({ ...form, task: event.target.value })}
               rows={4}
               placeholder={t("form.taskPlaceholder")}
             />

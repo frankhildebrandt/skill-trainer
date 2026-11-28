@@ -149,7 +149,7 @@ export interface TrainRequest {
   runBudget?: number | null;
   skillPath: string;
   workspacePath: string;
-  auftrag: string;
+  task: string;
   extraTasks: string;
   /** `command`: the user supplies the shell command. `agent`: the target model writes a check script first. */
   verifyMode: VerifyMode;
@@ -217,7 +217,7 @@ export interface TrainerApi {
   pickSkillDestination: () => Promise<string | null>;
   pickFolder: () => Promise<string | null>;
   listProjectSkills: (workspacePath: string) => Promise<ProjectSkill[]>;
-  deriveSkillFields: (skillPath: string, model: string, provider?: ProviderConfig) => Promise<{ ziel: string; auftrag: string }>;
+  deriveSkillFields: (skillPath: string, model: string, provider?: ProviderConfig) => Promise<{ goal: string; task: string }>;
   readSkill: (skillPath: string) => Promise<{
     name: string;
     chars: number;

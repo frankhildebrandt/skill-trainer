@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { restoreSettings } from "./settings";
+import { restoreSettings, settingsHaveWork } from "./settings";
 
 describe("restoreSettings", () => {
   it("restores the inference provider and keeps older sessions on Cursor", () => {
@@ -13,7 +13,7 @@ describe("restoreSettings", () => {
     const form = restoreSettings({
       skillPath: "/tmp/skill",
       workspacePath: "/tmp/project",
-      auftrag: "Baue das Modul.",
+      task: "Baue das Modul.",
       extraTasks: "eine Variante",
       verifyMode: "command",
       verifyCommand: "npm test",
@@ -62,6 +62,15 @@ describe("restoreSettings", () => {
     expect(form?.verifyTimeoutSec).toBe(180);
     expect(form?.gateOnEmptyRepo).toBe(true);
     expect(form?.optimizerModel).toBe("default");
+    expect(form?.task).toBe("schreibe mir einen operator");
+    expect(form).not.toHaveProperty("auftrag");
+  });
+
+  it("migrates the German task field of older settings and prefers the current name", () => {
+    expect(restoreSettings({ auftrag: "Baue das Modul." })?.task).toBe("Baue das Modul.");
+    expect(restoreSettings({ task: "Build the module.", auftrag: "Baue das Modul." })?.task).toBe("Build the module.");
+    expect(restoreSettings({ task: "  ", auftrag: "Baue das Modul." })?.task).toBe("Baue das Modul.");
+    expect(settingsHaveWork(restoreSettings({ auftrag: "Baue das Modul." })!)).toBe(true);
   });
 });
 

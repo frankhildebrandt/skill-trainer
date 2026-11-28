@@ -39,7 +39,7 @@ ${input.task}
 `;
 }
 
-export function buildCheckAuthorPrompt(input: { auftrag: string; emptyGate: boolean }): string {
+export function buildCheckAuthorPrompt(input: { task: string; emptyGate: boolean }): string {
   const gate = input.emptyGate
     ? `Later grading runs in a new empty git repository. The script must be runnable there, with no files from this project except the skill. It must fail while the module or add-on is absent. Do not import this project as a library, and do not assume its packages, venv, or node_modules exist in that empty repo.`
     : `Later grading runs in a fresh copy of this project, before the task is done. The script must fail on that copy and exit 0 only after the task is actually complete.`;
@@ -57,7 +57,7 @@ Rules:
 - ${gate}
 
 <task>
-${input.auftrag}
+${input.task}
 </task>
 `;
 }
@@ -71,7 +71,7 @@ export function buildOptimizerPrompt(input: {
   files?: SkillFile[];
   emptyGate?: boolean;
   skillScope?: "general" | "specific";
-  auftrag?: string;
+  task?: string;
   skillBrief?: string;
   budget?: OptimizerBudget;
 }): string {
@@ -130,10 +130,10 @@ The skill must make the next agent reach the task with less searching and fewer 
 ${draftHint}
 ${input.skillBrief ? `\nSkill brief:\n<brief>\n${input.skillBrief}\n</brief>\n` : ""}
 ${
-  input.skillScope === "specific" && input.auftrag
+  input.skillScope === "specific" && input.task
     ? `
 Assignment to encode:
-${input.auftrag}
+${input.task}
 `
     : ""
 }

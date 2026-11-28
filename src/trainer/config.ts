@@ -16,7 +16,7 @@ export interface NormalizedTrain {
   runBudget: number | null;
   skillPath: string;
   workspacePath: string;
-  auftrag: string;
+  task: string;
   extraTasks: string[];
   verifyMode: VerifyMode;
   verifyCommand: string;
@@ -42,7 +42,7 @@ export function normalizeRequest(request: TrainRequest, locale: Locale = "de"): 
   const trainAfterDraft = workflow === "train" || request.trainAfterDraft !== false;
   const skillName = request.skillName?.trim() ?? "";
   const skillBrief = request.skillBrief?.trim() ?? "";
-  const auftrag = request.auftrag.trim();
+  const task = request.task.trim();
   const verifyMode = request.verifyMode === "agent" ? "agent" : "command";
   const verifyCommand = (request.verifyCommand ?? "").trim();
   const skillPath = request.skillPath.trim();
@@ -58,7 +58,7 @@ export function normalizeRequest(request: TrainRequest, locale: Locale = "de"): 
   if (workflow !== "train" && !skillBrief) throw new Error(t("trainer.describeSkill"));
   if (!workspacePath) throw new Error(t("trainer.chooseProject"));
   if (trainAfterDraft) {
-    if (!auftrag) throw new Error(t("trainer.missingTask"));
+    if (!task) throw new Error(t("trainer.missingTask"));
     if (verifyMode === "command" && !verifyCommand) {
       throw new Error(t("trainer.missingCheck"));
     }
@@ -89,7 +89,7 @@ export function normalizeRequest(request: TrainRequest, locale: Locale = "de"): 
   return {
     provider: restoreProvider(request.provider),
     workflow, skillName, skillBrief, trainAfterDraft, budget, runBudget,
-    skillPath, workspacePath, auftrag, extraTasks: extras, verifyMode,
+    skillPath, workspacePath, task, extraTasks: extras, verifyMode,
     verifyCommand: verifyMode === "agent" ? "" : verifyCommand,
     targetModel, optimizerModel, steps, trainBatch, selectionRepeats, concurrency, learningRate,
     slowUpdate: Boolean(request.slowUpdate),

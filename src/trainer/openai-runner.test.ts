@@ -106,8 +106,8 @@ describe("compatible endpoints", () => {
     expect(activity).toHaveBeenCalledWith(expect.objectContaining({ op: "tool", status: "completed" }));
   });
   it("uses the selected provider for skill-field analysis without tools", async () => {
-    fetchMock.mockResolvedValue(reply('{"ziel":"Goal","auftrag":"Task"}'));
-    expect(await deriveSkillFields({ provider, model: "local", skill: "skill", files: [], signal: input().signal })).toEqual({ ziel: "Goal", auftrag: "Task" });
+    fetchMock.mockResolvedValue(reply('{"goal":"Goal","task":"Task"}'));
+    expect(await deriveSkillFields({ provider, model: "local", skill: "skill", files: [], signal: input().signal })).toEqual({ goal: "Goal", task: "Task" });
     expect(sent()).not.toHaveProperty("tools");
   });
   it("drafts through the configured provider after reading the repository", async () => {
@@ -119,7 +119,7 @@ describe("compatible endpoints", () => {
       provider, model: "local-optimizer", cwd: root, workspacePath: root,
       skill: "# Skill", files: [{ path: "SKILL.md", text: "# Skill" }],
       kind: "pretrain", learningRate: 1, train: [], rejected: [], emptyGate: false,
-      skillScope: "general", auftrag: "Improve the skill", signal: input().signal,
+      skillScope: "general", task: "Improve the skill", signal: input().signal,
     });
     expect(result.reasoning).toBe(proposal.reasoning);
     expect(sent().model).toBe("local-optimizer");

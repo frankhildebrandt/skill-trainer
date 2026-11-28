@@ -43,7 +43,7 @@ export interface ProposeCall {
   files: SkillFile[];
   emptyGate: boolean;
   skillScope: "general" | "specific";
-  auftrag: string;
+  task: string;
   /** Project the create and pretrain drafter must read before it designs the skill. */
   workspacePath?: string;
   signal: AbortSignal;
@@ -59,7 +59,7 @@ export interface TrainerDeps {
 export interface TrainLoopConfig {
   budget?: OptimizerBudget;
   skill: string;
-  auftrag: string;
+  task: string;
   extraTasks: string[];
   targetModel: string;
   steps: number;
@@ -91,7 +91,7 @@ export async function trainSkill(config: TrainLoopConfig, deps: TrainerDeps): Pr
   let error: string | undefined;
   const rejected: Rejection[] = [];
   const steps: StepRecord[] = [];
-  const tasks = buildTasks(config.auftrag, config.extraTasks, config.trainBatch, config.selectionRepeats);
+  const tasks = buildTasks(config.task, config.extraTasks, config.trainBatch, config.selectionRepeats);
   let currentScore: AggregateScore = aggregate([]);
   let baseline = currentScore;
   let best = currentScore;
@@ -148,7 +148,7 @@ export async function trainSkill(config: TrainLoopConfig, deps: TrainerDeps): Pr
       emptyGate: config.gateOnEmptyRepo,
       skillScope: config.skillScope ?? "general",
       skillBrief: config.skillBrief,
-      auftrag: config.auftrag,
+      task: config.task,
       signal: config.signal,
     });
 

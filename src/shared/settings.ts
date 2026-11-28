@@ -13,7 +13,7 @@ export const DEFAULT_SETTINGS: TrainRequest = {
   runBudget: DEFAULT_RUN_BUDGET,
   skillPath: "",
   workspacePath: "",
-  auftrag: "",
+  task: "",
   extraTasks: "",
   verifyMode: "command",
   verifyCommand: "",
@@ -31,7 +31,10 @@ export const DEFAULT_SETTINGS: TrainRequest = {
   verifyTimeoutSec: 180,
 };
 
-/** Turns a saved form or an older session `request.json` back into the settings panel. */
+/**
+ * Turns a saved form or an older session `request.json` back into the settings panel.
+ * Fields renamed since then (`auftrag` → `task`, millisecond timeouts) are migrated.
+ */
 export function restoreSettings(raw: unknown): TrainRequest | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const record = raw as Record<string, unknown>;
@@ -53,7 +56,7 @@ export function restoreSettings(raw: unknown): TrainRequest | null {
     runBudget: record.runBudget === null ? null : numberOr(record.runBudget, DEFAULT_RUN_BUDGET),
     skillPath: text(record.skillPath, ""),
     workspacePath: text(record.workspacePath, ""),
-    auftrag: text(record.auftrag, ""),
+    task: text(record.task, text(record.auftrag, "")),
     extraTasks,
     verifyMode: record.verifyMode === "agent" ? "agent" : "command",
     verifyCommand: text(record.verifyCommand, ""),
@@ -73,7 +76,7 @@ export function restoreSettings(raw: unknown): TrainRequest | null {
 }
 
 export function settingsHaveWork(settings: TrainRequest): boolean {
-  return Boolean(settings.skillPath.trim() || settings.workspacePath.trim() || settings.auftrag.trim());
+  return Boolean(settings.skillPath.trim() || settings.workspacePath.trim() || settings.task.trim());
 }
 
 function minutes(record: Record<string, unknown>): number {

@@ -100,7 +100,7 @@ afterEach(async () => {
 
 function request(overrides: Partial<TrainRequest> = {}): TrainRequest {
   return { workflow: "create", trainAfterDraft: false, skillName: "parser-helper", skillBrief: "Prepare parser procedures.",
-    skillPath: path.join(root, "new-skill"), workspacePath: path.join(root, "project"), auftrag: "", extraTasks: "", verifyMode: "command", verifyCommand: "",
+    skillPath: path.join(root, "new-skill"), workspacePath: path.join(root, "project"), task: "", extraTasks: "", verifyMode: "command", verifyCommand: "",
     targetModel: "composer-2.5", optimizerModel: "composer-2.5", steps: 1, trainBatch: 1, selectionRepeats: 1, concurrency: 1,
     learningRate: 3, slowUpdate: false, gateOnEmptyRepo: false, attemptTimeoutMin: 12, verifyTimeoutSec: 180, ...overrides };
 }
@@ -155,7 +155,7 @@ describe("skill workflow IPC", () => {
     const workspacePath = path.join(root, "project");
     mocks.propose.mockResolvedValue(proposal());
     mocks.verify.mockResolvedValue({ exitCode: 0, output: "already green" });
-    await start(request({ trainAfterDraft: true, workspacePath, auftrag: "Implement the parser.", verifyCommand: "npm test" }));
+    await start(request({ trainAfterDraft: true, workspacePath, task: "Implement the parser.", verifyCommand: "npm test" }));
     expect(lastSummary()).toMatchObject({ fineTuned: false, draft: { kind: "create" } });
     expect(lastSummary().error).toContain("frischen Kopie schon erfolgreich");
     expect(mocks.attempt).not.toHaveBeenCalled();
@@ -165,7 +165,7 @@ describe("skill workflow IPC", () => {
     const workspacePath = path.join(root, "project");
     mocks.propose.mockResolvedValue(proposal());
     mocks.verify.mockResolvedValue({ exitCode: 0, output: "already green" });
-    await start(request({ trainAfterDraft: true, gateOnEmptyRepo: true, workspacePath, auftrag: "Implement the parser.", verifyCommand: "npm test" }));
+    await start(request({ trainAfterDraft: true, gateOnEmptyRepo: true, workspacePath, task: "Implement the parser.", verifyCommand: "npm test" }));
     expect(lastSummary()).toMatchObject({ fineTuned: false, draft: { kind: "create" } });
     expect(lastSummary().error).toContain("leeren Repository schon erfolgreich");
     expect(mocks.attempt).not.toHaveBeenCalled();
@@ -181,7 +181,7 @@ describe("skill workflow IPC", () => {
       score: { hard: 1, soft: input.skill.includes("npm test") ? 1 : 0.5,
         gate: input.skill.includes("npm test") ? 1 : 0.925, verifyExitCode: 0, verifyOutput: "ok",
         toolCalls: input.skill.includes("npm test") ? 1 : 8, durationMs: 1, status: "finished" } }));
-    const input = request({ trainAfterDraft: true, workspacePath, auftrag: "Implement the parser.", verifyCommand: "npm test" });
+    const input = request({ trainAfterDraft: true, workspacePath, task: "Implement the parser.", verifyCommand: "npm test" });
     await start(input);
     expect(mocks.attempt.mock.calls[0][0].skill).toBe(document);
     expect(lastSummary()).toMatchObject({ fineTuned: true, originalSkill: "", draft: { skill: document },
@@ -225,9 +225,9 @@ describe("skill workflow IPC", () => {
     const skill = path.join(root, "skills", "parser");
     await fs.mkdir(skill, { recursive: true });
     await fs.writeFile(path.join(skill, "SKILL.md"), "---\nname: parser\ndescription: Parse logs.\n---\n\n# Parser\nRead the log format first.\n");
-    mocks.derive.mockResolvedValue({ ziel: "Logs zuverlässig lesen.", auftrag: "Parse logs/app.log zu einer Tabelle." });
+    mocks.derive.mockResolvedValue({ goal: "Logs zuverlässig lesen.", task: "Parse logs/app.log zu einer Tabelle." });
     const result = await mocks.handlers.get("skill:derive")!(null, skill, "composer-2.5");
-    expect(result).toEqual({ ziel: "Logs zuverlässig lesen.", auftrag: "Parse logs/app.log zu einer Tabelle." });
+    expect(result).toEqual({ goal: "Logs zuverlässig lesen.", task: "Parse logs/app.log zu einer Tabelle." });
     expect(mocks.derive).toHaveBeenCalledWith(expect.objectContaining({
       model: "composer-2.5",
       skill: expect.stringContaining("Read the log format first."),
@@ -301,7 +301,7 @@ describe("localized skill analysis IPC", () => {
     await fs.mkdir(skill);
     await fs.writeFile(path.join(skill, "SKILL.md"), document);
     await mocks.handlers.get("locale:save")!(null, "nl");
-    const fields = { ziel: "Logbestanden lezen.", auftrag: "Zet logs/app.log om naar een tabel." };
+    const fields = { goal: "Logbestanden lezen.", task: "Zet logs/app.log om naar een tabel." };
     mocks.derive.mockResolvedValue(fields);
     expect(await mocks.handlers.get("skill:derive")!(null, skill, "composer-2.5")).toEqual(fields);
     expect(mocks.derive).toHaveBeenCalledWith(expect.objectContaining({ locale: "nl", translate: expect.any(Function) }));
@@ -341,7 +341,7 @@ describe("Codex inference provider IPC", () => {
     const skillPath = path.join(root, "existing");
     await fs.mkdir(skillPath);
     await fs.writeFile(path.join(skillPath, "SKILL.md"), document);
-    const fields = { ziel: "Parse logs.", auftrag: "Create a parser." };
+    const fields = { goal: "Parse logs.", task: "Create a parser." };
     mocks.codexDerive.mockResolvedValue(fields);
     await expect(mocks.handlers.get("skill:derive")!(null, skillPath, "codex-model", "codex")).resolves.toEqual(fields);
     expect(mocks.codexDerive).toHaveBeenCalledWith(expect.objectContaining({ model: "codex-model", skill: document }));
@@ -367,7 +367,7 @@ describe("Codex inference provider IPC", () => {
     mocks.attempt.mockImplementation(async (input) => ({ runId: input.runId, phase: input.phase, ground: input.ground,
       taskPrompt: input.taskPrompt, summary: "done", diffStat: "", keptWorkspace: null,
       score: { hard: 1, soft: 1, gate: 1, verifyExitCode: 0, verifyOutput: "ok", toolCalls: 1, durationMs: 1, status: "finished" } }));
-    await start(request({ provider: { kind: "codex" }, trainAfterDraft: true, verifyMode: "agent", auftrag: "Implement the parser.", targetModel: "codex-model", optimizerModel: "codex-optimizer" }));
+    await start(request({ provider: { kind: "codex" }, trainAfterDraft: true, verifyMode: "agent", task: "Implement the parser.", targetModel: "codex-model", optimizerModel: "codex-optimizer" }));
     expect(lastSummary().error).toBeUndefined();
     expect(mocks.codexExecute).toHaveBeenCalledWith(expect.objectContaining({ model: "codex-model", settingSources: [] }));
     expect(mocks.attempt).toHaveBeenCalled();
@@ -407,7 +407,7 @@ describe("compatible providers alongside Codex", () => {
     const skillPath = path.join(root, "existing");
     await fs.mkdir(skillPath);
     await fs.writeFile(path.join(skillPath, "SKILL.md"), document);
-    mocks.derive.mockResolvedValue({ ziel: "Parse logs.", auftrag: "Create a parser." });
+    mocks.derive.mockResolvedValue({ goal: "Parse logs.", task: "Create a parser." });
     await mocks.handlers.get("skill:derive")!(null, skillPath, "local-model", provider);
     expect(mocks.derive).toHaveBeenCalledWith(expect.objectContaining({ provider, model: "local-model" }));
     mocks.propose.mockResolvedValue(proposal());
@@ -433,7 +433,7 @@ describe("compatible providers alongside Codex", () => {
       return { runId: input.runId, phase: input.phase, ground: input.ground, taskPrompt: input.taskPrompt, summary: "done", diffStat: "", keptWorkspace: null,
         score: { hard: 1, soft: 1, gate: 1, verifyExitCode: 0, verifyOutput: "ok", toolCalls: 1, durationMs: 1, status: "finished" } };
     });
-    await start(request({ provider, trainAfterDraft: true, verifyMode: "agent", auftrag: "Implement the parser.", targetModel: "local-model", optimizerModel: "local-optimizer" }));
+    await start(request({ provider, trainAfterDraft: true, verifyMode: "agent", task: "Implement the parser.", targetModel: "local-model", optimizerModel: "local-optimizer" }));
     expect(lastSummary().error).toBeUndefined();
     expect(mocks.execute.mock.calls.length).toBeGreaterThan(1);
     for (const [input] of mocks.execute.mock.calls) expect(input).toMatchObject({ provider, model: "local-model" });

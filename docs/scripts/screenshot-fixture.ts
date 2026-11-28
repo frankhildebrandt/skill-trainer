@@ -21,7 +21,7 @@ const settings: TrainRequest = {
   runBudget: 48,
   skillPath: create ? "/beispiel/skills/api-review" : "/beispiel/projekt/.cursor/skills/react-testing",
   workspacePath: "/beispiel/projekt",
-  auftrag: "Ergänze die Filterfunktion der Aufgabenliste. Prüfe die Auswahl \"Offen\", \"Erledigt\" und \"Alle\" mit Verhaltenstests.",
+  task: "Ergänze die Filterfunktion der Aufgabenliste. Prüfe die Auswahl \"Offen\", \"Erledigt\" und \"Alle\" mit Verhaltenstests.",
   extraTasks: "Prüfe eine leere Aufgabenliste.\nPrüfe den Wechsel zwischen zwei Filtern.",
   verifyMode: "command",
   verifyCommand: "npm test -- task-filter",
@@ -54,7 +54,7 @@ const step: StepRecord = {
 function finished(runId: string, phase: Trajectory["phase"], passed: boolean, toolCalls: number): Trajectory {
   const soft = passed ? 1 / (1 + toolCalls / 8) : 0;
   return {
-    runId, phase, ground: "repo", taskPrompt: settings.auftrag,
+    runId, phase, ground: "repo", taskPrompt: settings.task,
     score: {
       hard: Number(passed), soft, gate: 0.85 * Number(passed) + 0.15 * soft,
       verifyExitCode: passed ? 0 : 1,
@@ -93,14 +93,14 @@ async function runExample(_request: TrainRequest, sessionId: string) {
     ["training-1", "train", true, 18],
     ["training-2", "train", false, 22],
   ] as const) {
-    send({ type: "run_started", run: { runId, phase, ground: "repo", taskPrompt: settings.auftrag } });
+    send({ type: "run_started", run: { runId, phase, ground: "repo", taskPrompt: settings.task } });
     send({ type: "run_activity", runId, settled: true });
     send({ type: "run_finished", run: finished(runId, phase, passed, toolCalls) });
   }
   send({ type: "run_activity", runId: "optimierer-1", title: "Optimierer · Schritt 1", update: { op: "append", kind: "thinking", text: "Die erfolgreichen Läufe lesen zunächst die Testkonventionen. Ich ergänze diese Reihenfolge im Skill und prüfe die neue Fassung anschließend auf frischen Läufen." } });
   send({ type: "run_activity", runId: "optimierer-1", update: { op: "append", kind: "text", text: JSON.stringify({ reasoning: "Ein expliziter Ablauf macht das Testverhalten wiederholbar. Die Änderung bleibt allgemein und enthält keine Lösung für den konkreten Trainingsauftrag.", edits: [{ op: "append", content: "## Vorgehen\n\n1. Prüfe vorhandene Tests und Konventionen.\n2. Schreibe einen fehlschlagenden Verhaltenstest.\n3. Implementiere die kleinste passende Änderung.\n4. Prüfe den gezielten Test und die Testsuite.", why: "Die Baseline verpasst den Filterwechsel. Der Ablauf sichert auch Zustandsänderungen ab." }], files: [{ op: "write", path: "references/test-checkliste.md", content: "# Verhalten prüfen\n\n- Normalfall und leeren Zustand abdecken\n- Zustandswechsel prüfen\n- Vorhandene Testkonventionen beibehalten\n- Abschließend die Testsuite ausführen", why: "Eine kurze Checkliste hält den Hauptskill fokussiert." }] }) }, settled: true });
   for (const runId of ["gate-1", "gate-2"]) {
-    send({ type: "run_started", run: { runId, phase: "gate", ground: "repo", taskPrompt: settings.auftrag } });
+    send({ type: "run_started", run: { runId, phase: "gate", ground: "repo", taskPrompt: settings.task } });
     send({ type: "run_activity", runId, settled: true });
     send({ type: "run_finished", run: finished(runId, "gate", true, 16) });
   }
@@ -120,7 +120,7 @@ window.trainer = {
   loadSettings: async () => settings,
   saveSettings: async () => undefined,
   listProjectSkills: async () => [{ root: settings.skillPath, name: "react-testing", relative: ".cursor/skills/react-testing" }],
-  deriveSkillFields: async () => ({ ziel: settings.skillBrief ?? "", auftrag: settings.auftrag }),
+  deriveSkillFields: async () => ({ goal: settings.skillBrief ?? "", task: settings.task }),
   readSkill: async () => ({ name: "react-testing", chars: originalSkill.length, preview: originalSkill, root: settings.skillPath, fileCount: 2, files: ["SKILL.md", "references/test-checkliste.md"] }),
   pickSkill: async () => null,
   pickSkillDestination: async () => null,

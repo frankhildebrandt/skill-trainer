@@ -394,7 +394,7 @@ async function authorChecks(
       provider: config.provider,
       cwd: iso.dir,
       model: config.targetModel,
-      prompt: buildCheckAuthorPrompt({ auftrag: config.auftrag, emptyGate: config.gateOnEmptyRepo }),
+      prompt: buildCheckAuthorPrompt({ task: config.task, emptyGate: config.gateOnEmptyRepo }),
       signal: controller.signal,
       timeoutMs: config.attemptTimeoutMs,
       settingSources: [],
@@ -455,7 +455,7 @@ async function runPrepared(
   const summary = await trainSkill(
     {
       skill,
-      auftrag: config.auftrag,
+      task: config.task,
       extraTasks: config.extraTasks,
       targetModel: config.targetModel,
       steps: config.steps,

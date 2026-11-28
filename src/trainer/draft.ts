@@ -26,7 +26,7 @@ export async function prepareSkillDraft(
   const proposal = await propose({
     skill, files: bundle.files, kind: config.workflow, learningRate: config.learningRate,
     budget: config.budget, skillBrief: config.skillBrief, train: [], rejected: [],
-    emptyGate: config.gateOnEmptyRepo, skillScope: config.skillScope, auftrag: config.auftrag,
+    emptyGate: config.gateOnEmptyRepo, skillScope: config.skillScope, task: config.task,
     workspacePath: config.workspacePath, signal,
   });
   throwIfAborted(signal);
