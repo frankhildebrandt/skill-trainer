@@ -2,7 +2,9 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { InvalidGrepPatternError } from "@cursor/sdk";
 import { rootedFs } from "./rooted-fs";
+import { MAX_LINE_CHARS, MAX_PATTERN_CHARS } from "./grep-matcher";
 
 let parent: string;
 let dir: string;
@@ -86,5 +88,16 @@ describe("rootedFs", () => {
     expect(await fs.readFile(path.join(dir, ".git", "config"), "utf8")).toBe("[core]\n");
     expect((await collect(tree.list("/"))).map((entry) => entry.path)).toEqual(["/README.md"]);
     expect((await collect(tree.grep({ pattern: "core" }))).map((hit) => hit.path)).toEqual(["/README.md"]);
+  });
+
+  it("greps with caps on pattern and line length and a time budget", async () => {
+    await fs.writeFile(path.join(dir, "a.txt"), `alpha\n${"x".repeat(MAX_LINE_CHARS * 2)}\n${"a".repeat(40)}b\n`);
+    const tree = rootedFs(dir);
+    expect(await collect(tree.grep({ pattern: "alp" }))).toEqual([{ path: "/a.txt", lineNumber: 1, line: "alpha" }]);
+    const [long] = await collect(tree.grep({ pattern: "^x+$" }));
+    expect(long?.line.length).toBe(MAX_LINE_CHARS);
+    await expect(collect(tree.grep({ pattern: "(" }))).rejects.toThrow(InvalidGrepPatternError);
+    await expect(collect(tree.grep({ pattern: "a".repeat(MAX_PATTERN_CHARS + 1) }))).rejects.toThrow(InvalidGrepPatternError);
+    await expect(collect(tree.grep({ pattern: "^(a+)+$" }))).rejects.toThrow(/time budget/);
   });
 });

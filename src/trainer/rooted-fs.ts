@@ -1,6 +1,7 @@
 import { FileNotFoundError, InvalidGrepPatternError, type FileSystem } from "@cursor/sdk";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { lineMatcher, MAX_LINE_CHARS, MAX_PATTERN_CHARS } from "./grep-matcher";
 import { isReservedName, resolveWorkspacePath, UnsafePathError, type WorkspacePath } from "./workspace-path";
 
 type DirEntry = { path: string; size?: number; kind?: "file" | "directory" };
@@ -88,12 +89,7 @@ export function rootedFs(rootDir: string): FileSystem {
       return bytes.includes(0) ? bytes : bytes.toString("utf8");
     },
     async *grep(query: { pattern: string; path?: string; glob?: string; maxResults?: number }) {
-      let expression: RegExp;
-      try {
-        expression = new RegExp(query.pattern, "g");
-      } catch {
-        throw new InvalidGrepPatternError(query.pattern, query.path ?? "/");
-      }
+      assertGrepPattern(query.pattern, query.path);
       const located = await locate(query.path);
       if (!located) return;
       const stat = await fs.lstat(located.host).catch(() => null);
@@ -101,20 +97,23 @@ export function rootedFs(rootDir: string): FileSystem {
       const files = stat.isFile()
         ? [{ path: located.posix, size: stat.size }]
         : await filesUnder(located.host, located.posix);
+      const matcher = lineMatcher(query.pattern);
       let hits = 0;
       const cap = query.maxResults ?? Number.POSITIVE_INFINITY;
-      for (const file of files) {
-        if (query.glob && !grepGlob(file.path, located.posix, query.glob)) continue;
-        const bytes = await fs.readFile(await hostOf(file.path)).catch(() => null);
-        if (!bytes || bytes.includes(0)) continue;
-        const lines = bytes.toString("utf8").split(/\r?\n/);
-        for (let index = 0; index < lines.length; index += 1) {
-          expression.lastIndex = 0;
-          if (!expression.test(lines[index] ?? "")) continue;
-          yield { path: file.path, lineNumber: index + 1, line: lines[index] ?? "" };
-          hits += 1;
-          if (hits >= cap) return;
+      try {
+        for (const file of files) {
+          if (query.glob && !grepGlob(file.path, located.posix, query.glob)) continue;
+          const bytes = await fs.readFile(await hostOf(file.path)).catch(() => null);
+          if (!bytes || bytes.includes(0)) continue;
+          const lines = bytes.toString("utf8").split(/\r?\n/).map((line) => line.slice(0, MAX_LINE_CHARS));
+          for (const index of await matcher.match(lines)) {
+            yield { path: file.path, lineNumber: index + 1, line: lines[index] ?? "" };
+            hits += 1;
+            if (hits >= cap) return;
+          }
         }
+      } finally {
+        await matcher.close();
       }
     },
     async write(posixPath: string, contents: string | Uint8Array): Promise<void> {
@@ -130,6 +129,16 @@ export function rootedFs(rootDir: string): FileSystem {
       await fs.unlink(located.host);
     },
   };
+}
+
+/** Rejects invalid and oversized patterns with the error type the SDK expects. */
+function assertGrepPattern(pattern: string, scope: string | undefined): void {
+  try {
+    if (pattern.length > MAX_PATTERN_CHARS) throw new RangeError("pattern too long");
+    new RegExp(pattern);
+  } catch {
+    throw new InvalidGrepPatternError(pattern, scope ?? "/");
+  }
 }
 
 function collapse(
