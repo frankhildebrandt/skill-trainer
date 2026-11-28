@@ -1,4 +1,5 @@
 import type { ProviderConfig } from "../shared/provider";
+import { addUsage, type TokenUsage } from "../shared/usage";
 import { loadSkillBundle } from "../trainer/skill-bundle";
 import type { SkillFields } from "../trainer/skill-fields";
 import { providerFor } from "../trainer/providers";
@@ -27,18 +28,24 @@ export async function readSkillPreview(skillPath: string): Promise<SkillPreview>
   };
 }
 
+/** Goal and task for the form, with the optimizer tokens the analysis used when the provider reported them. */
+export type DerivedFields = SkillFields & { usage?: TokenUsage };
+
 /** Lets the chosen model suggest goal and task for a skill, in the app language. */
-export async function deriveFields(skillPath: unknown, modelId: unknown, config: ProviderConfig): Promise<SkillFields> {
+export async function deriveFields(skillPath: unknown, modelId: unknown, config: ProviderConfig): Promise<DerivedFields> {
   const model = String(modelId ?? "").trim();
   if (!model) throw new Error(t("runner.noModel"));
   const bundle = await loadSkillBundle(String(skillPath ?? ""));
   const controller = new AbortController();
-  return providerFor(config).deriveFields({
+  let usage: TokenUsage | undefined;
+  const fields = await providerFor(config).deriveFields({
     locale: currentLocale(),
     translate: t,
     model,
     skill: bundle.document,
     files: bundle.files,
     signal: controller.signal,
+    onUsage: (next) => { usage = addUsage(usage, next); },
   });
+  return usage ? { ...fields, usage } : fields;
 }

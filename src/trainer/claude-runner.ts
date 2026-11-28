@@ -9,6 +9,7 @@ import { apiKeyGuard } from "./claude-auth";
 import { claudeEnv } from "./claude-env";
 import { claudeOptions } from "./claude-options";
 import { settleResult } from "./claude-result";
+import { claudeUsage } from "./claude-usage";
 import { requireApiKey } from "./key-auth";
 import { readProjectInstructions } from "./project-instructions";
 
@@ -23,7 +24,8 @@ export interface ClaudeRun extends ExecuteRequest {
 /**
  * Runs Claude through the Agent SDK in `cwd` with the API key as the only credential. A user
  * cancellation or timeout gives a cancelled trace; a non-API-key login, a rejected key and other
- * session errors throw, while per-run limits throw a RunFailure.
+ * session errors throw, while per-run limits throw a RunFailure. The usage of any result, error
+ * results included, is reported before the result is settled.
  */
 export async function executeClaudeAgent(input: ClaudeRun): Promise<AgentTrace> {
   const started = Date.now();
@@ -41,6 +43,7 @@ export async function executeClaudeAgent(input: ClaudeRun): Promise<AgentTrace> 
     const env = claudeEnv({ apiKey, configDir, clientApp: `skill-trainer/${version}` });
     const session = query({ prompt: await promptFor(input), options: claudeOptions({ ...input, env, abortController }) });
     const result = await follow(session, activity);
+    if (result) input.onUsage?.(claudeUsage(result));
     return trace("finished", settleResult(result, activity.apiError(), input.model) || activity.finalText());
   } catch (error) {
     if (signal.aborted) return trace("cancelled", "");

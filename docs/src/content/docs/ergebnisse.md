@@ -27,6 +27,39 @@ Eine Schrittkarte zeigt die Begründung, angewandte Änderungen und die Werte be
 
 Klicke im Verlauf einen Lauf an. Rechts kannst du die Ausgabe, Werkzeugaufrufe, Prüfresultate und den Diff betrachten. Bei einer erhaltenen fehlgeschlagenen Projektkopie führt **Kopie öffnen** zum betreffenden Ordner.
 
+## Verbrauch und Kosten
+
+Jeder Lauf meldet nach dem Ende, wie viele Tokens er verbraucht hat. Die App zeigt diese Werte an drei Stellen:
+
+- **Im Verlauf** steht der Verbrauch neben jedem Lauf, etwa `12K Tokens · 0,04 $`. Fährst du mit der Maus darüber, siehst du Eingabe, den Anteil aus dem Cache und Ausgabe.
+- **Im Sitzungspanel** zeigt **Verbrauch bisher** unter der Laufschätzung die Summe der Sitzung. Die Zeile wächst während des Trainings mit jedem beendeten Lauf.
+- **Im Bericht** steht der Abschnitt **Verbrauch** mit den Summen für Zielmodell, Optimierer und die ganze Sitzung.
+
+Die Rolle ergibt sich daraus, wofür ein Lauf gestartet wurde:
+
+| Rolle | Läufe |
+| --- | --- |
+| **Zielmodell** | Training, Baseline, Gate, Slow-Update-Gate, Schlussmessung und das Agent-Testskript |
+| **Optimierer** | Reflexion nach jedem Schritt, Entwurf bei Vortraining und Create Skill, Slow-Update |
+
+Ein zweiter Versuch im selben Optimierer-Lauf, etwa nach einer unbrauchbaren Antwort, zählt zu diesem Lauf. **Mit Modell füllen** gehört zu keiner Sitzung. Seinen Verbrauch nennt die Meldung im Verlauf, nachdem Ziel und Auftrag eingetragen sind.
+
+### Woher die Beträge kommen
+
+Die App rechnet keine Preise aus und pflegt keine Preistabelle. Ein Geldbetrag erscheint nur, wenn der Anbieter selbst einen meldet:
+
+| Anbieter | Tokens | Betrag |
+| --- | --- | --- |
+| Anthropic (Claude Agent SDK) | ja | ja, die Schätzung des SDK zu Listenpreisen |
+| OpenRouter | ja | ja, der von OpenRouter gemeldete Betrag |
+| OpenAI API und andere OpenAI-kompatible Endpunkte | ja, wenn der Endpunkt `usage` liefert | nein |
+| Codex (ChatGPT-Abo) | ja | nein, Abo |
+| Cursor | ja | nein, Abo |
+
+Fehlt bei einem Lauf der Betrag, zeigt auch die Summe, in die er eingeht, nur Tokens. So erscheint nie ein Teilbetrag als Gesamtpreis. Ein Lauf, der vor einer Antwort des Anbieters abbricht, hat keinen Verbrauch. Lokale Server wie Ollama, LM Studio oder MLX liefern je nach Version keine Werte, dann bleibt die Anzeige leer.
+
+Die Werte sind Angaben der Anbieter und keine Rechnung. Maßgeblich ist die Abrechnung in deinem Konto beim Anbieter.
+
 ## Änderungen prüfen
 
 Der Bericht zeigt Änderungen an `SKILL.md` und an Begleitdateien. Kontrolliere insbesondere neue oder geänderte Skripte, konkrete Pfade und Aussagen, die nur für das Trainingsprojekt gelten.

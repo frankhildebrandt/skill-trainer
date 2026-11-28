@@ -5,6 +5,7 @@ import fs from "node:fs/promises";
 import { efficiencySoft, gateScore } from "../shared/score";
 import type { ActivityUpdate } from "../shared/run-log";
 import type { RunScore, SkillFile, Trajectory } from "../shared/types";
+import type { TokenUsage } from "../shared/usage";
 import type { CheckFile } from "./checks";
 import { plantChecks } from "./checks";
 import { createEmptyRepo, isolateWorkspace, pinChecks, type Isolation } from "./isolate";
@@ -39,6 +40,8 @@ export interface ExecuteRequest {
   /** When set, file tools see only this tree and shell is unavailable. */
   fs?: ReturnType<typeof rootedFs>;
   onActivity?: (update: ActivityUpdate) => void;
+  /** Called with the tokens of each finished model call or agent run; may be called several times. */
+  onUsage?: (usage: TokenUsage) => void;
 }
 
 export interface AttemptRequest {
@@ -60,6 +63,7 @@ export interface AttemptRequest {
   attemptTimeoutMs: number;
   signal: AbortSignal;
   onActivity?: (update: ActivityUpdate) => void;
+  onUsage?: (usage: TokenUsage) => void;
   execute: (input: ExecuteRequest) => Promise<AgentTrace>;
 }
 
@@ -99,6 +103,7 @@ export async function performAttempt(input: AttemptRequest): Promise<Trajectory>
       signal: timed.signal,
       timeoutMs: input.attemptTimeoutMs,
       onActivity: input.onActivity,
+      onUsage: input.onUsage,
       settingSources: input.ground === "empty" ? [] : ["project"],
       fs: input.ground === "empty" ? rootedFs(iso.dir) : undefined,
     }, input.signal, t);

@@ -4,6 +4,7 @@ import path from "node:path";
 import type { Translate, TranslationKey } from "../shared/i18n";
 import { LocalizedError, localizedMessage } from "../shared/localized-error";
 import type { ActivityUpdate } from "../shared/run-log";
+import type { TokenUsage } from "../shared/usage";
 import { isDraftWorkflow } from "../shared/workflow";
 import { isAbortError } from "./abort";
 import { proposalProblem } from "./json";
@@ -25,6 +26,8 @@ export interface CompletionRequest {
   prompt: string;
   signal: AbortSignal;
   onActivity?: (update: ActivityUpdate) => void;
+  /** Called with the tokens of each model call, retries included. */
+  onUsage?: (usage: TokenUsage) => void;
   t: Translate;
   check: ReplyCheck;
   /** Project the model must read with read-only file tools before it answers. */

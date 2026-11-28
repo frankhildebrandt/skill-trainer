@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SessionSummary, StepRecord, TrainerEvent, Trajectory } from "@shared/types";
-import { INITIAL_SESSION_VIEW, sessionView, type SessionView, type SessionViewAction } from "./session-view";
+import { INITIAL_SESSION_VIEW, sessionView, viewUsage, type SessionView, type SessionViewAction } from "./session-view";
 
 const score = { gate: 0, hard: 0, soft: 0, runs: 0, passes: 0, toolCalls: 0 };
 
@@ -22,6 +22,30 @@ function trajectory(runId: string, hard = 1): Trajectory {
 function step(index: number, kind: StepRecord["kind"] = "step"): StepRecord {
   return { index, kind, reasoning: "", applied: [], skipped: [], selectionBefore: score, selectionAfter: null, accepted: false, skill: "" };
 }
+
+describe("session usage", () => {
+  const tokens = (inputTokens: number, costUsd?: number) => ({ inputTokens, cachedInputTokens: 0, outputTokens: 1, ...(costUsd === undefined ? {} : { costUsd }) });
+
+  it("adds every report to its agent and remembers the role", () => {
+    const view = apply([
+      event({ type: "run_started", run: { runId: "train-1", phase: "train", ground: "repo", taskPrompt: "Task" } }),
+      event({ type: "run_opened", runId: "optimizer-2", title: "Optimizer" }),
+      event({ type: "run_usage", runId: "optimizer-2", role: "optimizer", usage: tokens(10, 0.1) }),
+      event({ type: "run_usage", runId: "optimizer-2", role: "optimizer", usage: tokens(5, 0.2) }),
+      event({ type: "run_usage", runId: "train-1", role: "target", usage: tokens(7) }),
+    ]);
+    expect(view.runs.find((run) => run.runId === "optimizer-2")).toMatchObject({ role: "optimizer", usage: { inputTokens: 15, outputTokens: 2, costUsd: expect.closeTo(0.3) } });
+    expect(viewUsage(view.runs)).toEqual([
+      { runId: "train-1", role: "target", usage: tokens(7) },
+      { runId: "optimizer-2", role: "optimizer", usage: expect.objectContaining({ inputTokens: 15 }) },
+    ]);
+  });
+
+  it("ignores usage of an unknown agent", () => {
+    const view = apply([event({ type: "run_usage", runId: "ghost", role: "target", usage: tokens(1) })]);
+    expect(view.runs).toEqual([]);
+  });
+});
 
 describe("session view reducer", () => {
   it("starts ready and empty", () => {

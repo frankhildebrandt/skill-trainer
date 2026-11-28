@@ -7,8 +7,9 @@ import { stepTitle } from "./labels";
 import { MarkdownView } from "./MarkdownView";
 import { measuredImprovement, reportBody, resultTitle } from "./report";
 import { ScoreBar } from "./ScoreBar";
+import { UsageTable } from "./UsageTable";
 
-/** The final session report: verdict, scores, skill diffs, accepted optimizations and apply action. */
+/** The final session report: verdict, scores, skill diffs, accepted optimizations, usage and apply action. */
 export function ReportCard({
   summary,
   improved,
@@ -58,6 +59,8 @@ export function ReportCard({
           {step.reasoning ? <MarkdownView text={step.reasoning} /> : null}
         </div>
       ))}
+      <h3>{t("usage.title")}</h3>
+      <UsageTable runs={summary.usage ?? []} />
       <div className="actions">
         <button type="button" className="primary" disabled={!improved} onClick={onApply}>
           <CheckIcon />

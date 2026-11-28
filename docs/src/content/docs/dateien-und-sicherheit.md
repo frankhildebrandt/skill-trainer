@@ -51,7 +51,7 @@ Die App legt Sitzungen im Electron-User-Data-Verzeichnis unter `sessions/` ab. *
 | `original.md`, `original-skill/` | Ursprünglicher Skill und sein Bundle. |
 | `best.md`, `best-skill/` | Beste Fassung der Sitzung. |
 | `draft.md`, `draft-skill/` | Vorbereiteter Entwurf bei Vortraining/Create Skill. |
-| `summary.json` | Zusammenfassung mit Scores und Anzahl angenommener/verworfener Vorschläge. |
+| `summary.json` | Zusammenfassung mit Scores, Anzahl angenommener/verworfener Vorschläge und dem [Verbrauch](/docs/ergebnisse/#verbrauch-und-kosten): Summen für Zielmodell, Optimierer und Sitzung sowie die Werte jedes Laufs. |
 | `checks/` | Vom Agenten vorbereitete Prüfung, falls gewählt. |
 | `runs/` | Laufunterlagen und gegebenenfalls erhaltene fehlgeschlagene Kopien. |
 | `optimizer/` | Unterlagen der Optimierer-Läufe. |
