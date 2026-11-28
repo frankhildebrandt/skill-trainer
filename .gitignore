@@ -5,3 +5,7 @@ dist
 .tmp-tests
 *.tsbuildinfo
 .astro
+.env*
+!.env.example
+*.log
+coverage/
