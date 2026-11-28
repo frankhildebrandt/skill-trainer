@@ -1,0 +1,28 @@
+/* ---------- Status marks ---------- */
+
+.spin {
+  width: 0.9rem;
+  height: 0.9rem;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent 0 20%, var(--blue-soft) 85%, #fff);
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px));
+  animation: spin 0.85s linear infinite;
+}
+
+button.primary.busy .spin { background: conic-gradient(from 0deg, transparent 0 20%, #fff); }
+
+.dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--good);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 16%, transparent), 0 0 10px color-mix(in srgb, var(--good) 50%, transparent);
+  animation: pop-in 0.4s var(--ease-spring) both;
+}
+
+.dot.bad { background: var(--bad); box-shadow: 0 0 0 3px color-mix(in srgb, var(--bad) 16%, transparent); }
+.dot.idle { background: var(--faint); box-shadow: none; }
+
+.fallback { padding: 2rem; color: var(--muted); }

@@ -2,7 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { RunPicker } from "./RunPicker";
-import "./styles.css";
+import "./styles/index.css";
 import { I18nProvider } from "./i18n";
 
 if (navigator.userAgent.includes("Macintosh")) document.documentElement.dataset.platform = "mac";

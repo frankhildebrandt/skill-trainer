@@ -1,0 +1,89 @@
+/* ---------- Layout ---------- */
+
+.layout {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  overflow: hidden;
+}
+
+.panel, .feed, .logs { min-height: 0; min-width: 0; }
+
+.feed, .logs {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.feed { background: var(--pane-soft); }
+.logs { background: var(--pane); }
+
+.resizer {
+  position: relative;
+  z-index: 5;
+  width: 1px;
+  background: var(--line);
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.resizer::before {
+  content: "";
+  position: absolute;
+  inset: 0 -5px;
+}
+
+.resizer::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  translate: -50% 0;
+  scale: 0 1;
+  opacity: 0;
+  background: linear-gradient(to bottom, transparent, var(--blue-soft) 18%, var(--blue-soft) 82%, transparent);
+  box-shadow: 0 0 14px rgb(138 164 255 / 0.7);
+  transition: opacity 0.2s ease, scale 0.25s var(--ease-out);
+}
+
+.resizer:hover::after {
+  transition-delay: 0.12s;
+}
+
+.resizer:hover::after, .resizer.dragging::after, .resizer:focus-visible::after {
+  opacity: 1;
+  scale: 1 1;
+}
+
+.resizer:focus-visible { outline: none; }
+
+.grip {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  width: 7px;
+  height: 30px;
+  translate: -50% -50%;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  background:
+    radial-gradient(circle, var(--muted) 0.8px, transparent 1.3px) center / 3px 5px repeat-y,
+    var(--card-solid);
+  opacity: 0.55;
+  transition: opacity 0.2s ease, border-color 0.2s ease, height 0.3s var(--ease-spring), box-shadow 0.2s ease;
+}
+
+.resizer:hover .grip, .resizer.dragging .grip, .resizer:focus-visible .grip {
+  opacity: 1;
+  height: 42px;
+  border-color: rgb(138 164 255 / 0.6);
+  box-shadow: 0 0 16px rgb(138 164 255 / 0.4);
+}
+
+body.is-resizing, body.is-resizing * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
