@@ -76,7 +76,7 @@ Die Oberfläche unterstützt Deutsch, Englisch, Französisch, Italienisch, Spani
 
 ## Start
 
-Node 22.13 oder neuer.
+Node.js 22.23.4 oder neuer (siehe `.nvmrc`).
 
 ```bash
 npm install
