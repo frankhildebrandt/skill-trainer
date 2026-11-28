@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Hardened-runtime entitlements for the app and its helpers, kept to the one Electron needs.
+  allow-jit: V8 maps JIT code with MAP_JIT, which the hardened runtime blocks otherwise.
+  Not granted: unsigned executable memory, library validation opt-out, DYLD variables,
+  and the App Sandbox. The app spawns git, codex and check commands as ordinary processes,
+  and all bundled native code (Electron, the Cursor SDK's rg, sandbox helper and tree-sitter)
+  is signed with the app's own identity.
+-->
+<plist version="1.0">
+  <dict>
+    <key>com.apple.security.cs.allow-jit</key>
+    <true/>
+  </dict>
+</plist>

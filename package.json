@@ -4,6 +4,8 @@
   "private": true,
   "description": "Train a Cursor agent skill against a folder and a task. Edits stick only when a fresh held-out run scores higher.",
   "license": "MIT",
+  "author": "Frank Hildebrandt",
+  "homepage": "https://frankhildebrandt.github.io/skill-trainer/",
   "main": "./out/main/index.js",
   "engines": {
     "node": ">=22.23.4"
@@ -11,6 +13,11 @@
   "scripts": {
     "dev": "electron-vite dev --watch",
     "build": "electron-vite build",
+    "pack": "npm run build && electron-builder --dir -c.mac.identity=null",
+    "dist": "npm run build && electron-builder --publish never",
+    "dist:mac": "npm run build && electron-builder --mac --publish never",
+    "dist:linux": "npm run build && electron-builder --linux --publish never",
+    "dist:win": "npm run build && electron-builder --win --publish never",
     "docs:dev": "npm --prefix docs run dev",
     "docs:check": "npm --prefix docs run check",
     "docs:build": "npm --prefix docs run build",
@@ -31,6 +38,7 @@
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.3.0",
     "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
     "eslint": "^10.16.0",
     "eslint-plugin-react-hooks": "^7.1.1",
@@ -42,6 +50,7 @@
     "vitest": "^5.1.2"
   },
   "allowScripts": {
-    "fsevents": false
+    "fsevents": false,
+    "electron-winstaller": false
   }
 }
