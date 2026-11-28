@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { dedupeRuns, filterCursorRuns, matchSnippet, searchTerms, type CursorRunCatalog, type CursorRunOption, type CursorRuntime } from "@shared/cursor-runs";
+import { Backdrop } from "./Backdrop";
 import { BrandMark } from "./icons";
 import { useI18n } from "./i18n";
 import type { Locale } from "@shared/i18n";
 
 type RuntimeFilter = "all" | CursorRuntime;
+
+const NO_RUNS: CursorRunOption[] = [];
 
 export function RunPicker() {
   const api = window.trainer;
@@ -40,7 +43,7 @@ export function RunPicker() {
     return () => { cancelled = true; };
   }, [api, locale]);
 
-  const runs = catalog?.runs ?? [];
+  const runs = catalog?.runs ?? NO_RUNS;
   const visible = useMemo(() => filterCursorRuns(runs, query, runtime), [runs, query, runtime]);
   const selectedRun = visible.find((run) => run.id === selected) ?? null;
   const counts = {
@@ -79,13 +82,7 @@ export function RunPicker() {
 
   return (
     <div className="app picker">
-      <div className="backdrop" aria-hidden="true">
-        <div className="aurora a1" />
-        <div className="aurora a2" />
-        <div className="aurora a3" />
-        <div className="grid-lines" />
-        <div className="grain" />
-      </div>
+      <Backdrop />
       <header className="titlebar">
         <div className="brand">
           <BrandMark />

@@ -2,7 +2,7 @@ import { isKnownProvider, restoreProvider, type ProviderConfig } from "../shared
 import { DEFAULT_LOCALE, translate, type Locale, type Translate } from "../shared/i18n";
 import { DEFAULT_BUDGET, DEFAULT_RUN_BUDGET } from "../shared/budget";
 import { isSkillWorkflow } from "../shared/workflow";
-import { estimateRuns } from "../shared/estimate";
+import { estimateSession } from "../shared/estimate";
 import type { OptimizerBudget, SkillScope, SkillWorkflow, TrainRequest, VerifyMode } from "../shared/types";
 import { extraLines } from "./tasks";
 
@@ -76,11 +76,7 @@ export function normalizeRequest(request: TrainRequest, locale: Locale = DEFAULT
   const budget = normalizeBudget(request.budget, t);
   const runBudget = request.runBudget === null ? null : positiveInt(request.runBudget ?? DEFAULT_RUN_BUDGET, t("trainer.runBudget"), t);
   const extras = extraLines(request.extraTasks ?? "");
-  const estimate = trainAfterDraft
-    ? estimateRuns({ steps, trainBatch, selectionRepeats, slowUpdate: Boolean(request.slowUpdate) })
-    : { attempts: 0, optimizer: 0 };
-  const calls = estimate.attempts + estimate.optimizer
-    + (trainAfterDraft && verifyMode === "agent" ? 1 : 0) + (workflow !== "train" ? 1 : 0);
+  const calls = estimateSession({ workflow, trainAfterDraft, verifyMode, steps, trainBatch, selectionRepeats, slowUpdate: Boolean(request.slowUpdate) }).total;
   if (!Number.isSafeInteger(calls)) throw new Error(t("trainer.tooManyRuns"));
   if (runBudget !== null && calls > runBudget) {
     throw new Error(t("trainer.budgetExceeded", { calls, budget: runBudget }));

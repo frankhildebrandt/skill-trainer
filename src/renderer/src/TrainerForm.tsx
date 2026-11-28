@@ -1,10 +1,11 @@
 import { PROVIDER_KINDS, describeProvider, restoreProvider, type ProviderKind } from "@shared/provider";
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useRef } from "react";
 import { matchesSkill } from "@shared/project-skill";
 import type { ModelOption, ProjectSkill, FormState } from "@shared/types";
 import { BudgetFields } from "./BudgetFields";
 import { NumberField } from "./NumberField";
 import { useI18n } from "./i18n";
+import { useEndpointModels } from "./useEndpointModels";
 import type { Translate } from "@shared/i18n";
 
 export function TrainerForm({
@@ -44,26 +45,9 @@ export function TrainerForm({
   const provider = restoreProvider(form.provider);
   const descriptor = describeProvider(provider.kind);
   const apiKeyAuth = descriptor.auth === "apiKeyEnv";
-  const [remoteModels, setRemoteModels] = useState<ModelOption[]>([]);
-  const [remoteModelError, setRemoteModelError] = useState("");
-  const models = apiKeyAuth ? remoteModels : builtinModels;
-  const modelError = apiKeyAuth ? remoteModelError : builtinModelError;
-  useEffect(() => {
-    setRemoteModels([]);
-    setRemoteModelError("");
-    if (!apiKeyAuth) return;
-    let cancelled = false;
-    const timer = setTimeout(() => {
-      void window.trainer.listModels(provider).then((result) => {
-        if (cancelled) return;
-        setRemoteModels(result.models);
-        setRemoteModelError(result.error ?? "");
-      }).catch((error: unknown) => {
-        if (!cancelled) setRemoteModelError(error instanceof Error ? error.message : String(error));
-      });
-    }, 400);
-    return () => { cancelled = true; clearTimeout(timer); };
-  }, [provider.kind, provider.baseUrl, provider.apiKeyEnv]);
+  const endpoint = useEndpointModels(provider.kind, provider.baseUrl, provider.apiKeyEnv);
+  const models = apiKeyAuth ? endpoint.models : builtinModels;
+  const modelError = apiKeyAuth ? endpoint.error : builtinModelError;
   const paths = useRef({ create: "", existing: "" });
   const workflow = form.workflow;
   const draft = workflow !== "train";
