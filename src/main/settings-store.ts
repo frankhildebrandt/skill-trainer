@@ -24,7 +24,7 @@ export async function writeSavedSettings(request: TrainRequest): Promise<void> {
 
 async function readNewestSession(): Promise<TrainRequest | null> {
   const sessions = path.join(app.getPath("userData"), "sessions");
-  let names: string[] = [];
+  let names: string[];
   try {
     names = (await fs.readdir(sessions)).sort();
   } catch {
