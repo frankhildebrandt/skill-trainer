@@ -51,7 +51,36 @@ Skill Trainer is an Electron desktop app. The trainable state is the whole skill
 5. **Paired gate.** The current version and the candidate both run fresh on the main task. The candidate is kept only if it is strictly better: first by the number of passing runs, and only on a tie by at least 10 % fewer tool calls.
 6. **Final measurement.** If a candidate was adopted, the original and the best version run once more, paired, for an honest report.
 
-Nothing is written to your skill folder until you click **Apply changes**. An existing skill is backed up first. Details: [Training](https://frankhildebrandt.github.io/skill-trainer/docs/training/) and [Checks](https://frankhildebrandt.github.io/skill-trainer/docs/pruefung/).
+Nothing is written to your skill folder until you click **Apply changes**. An existing skill is backed up first. The project itself only ever receives the app's own files under `.skill-trainer/`, and only when you use a [project manifest](#project-manifest). Details: [Training](https://frankhildebrandt.github.io/skill-trainer/docs/training/) and [Checks](https://frankhildebrandt.github.io/skill-trainer/docs/pruefung/).
+
+## Project manifest
+
+A manifest in the repository declares where a project's skills live, which `skill://` URI an MCP server serves them at ([Skills extension](https://modelcontextprotocol.io/extensions/skills/overview), SEP-2640) and how each skill is trained. The **Project** tab lists every skill with its scenarios and training status. **Train** and **Retrain** open a training with the form filled in; nothing starts until you click **Start**.
+
+```yaml
+# .skill-trainer/project.yaml
+version: 1
+sources:
+  - path: skills
+    mcp: { uriPrefix: skill://acme }   # skills/billing/refunds → skill://acme/billing/refunds/SKILL.md
+defaults:
+  target: { provider: anthropic, model: claude-opus-5-5 }
+skills:
+  skills/billing/refunds:
+    scenarios:
+      - id: partial-refund
+        task: Implement partial refunds in the billing module.
+        verify: { command: npm test -- refunds }
+```
+
+| Part | Meaning |
+| --- | --- |
+| `sources` | Folders whose subfolders with a `SKILL.md` are skills. Without sources the whole project is searched. |
+| `defaults`, per-skill settings | Target, optimizer, loop sizes, timeouts and budgets. A skill overrides single values; open values come from the active training tab. |
+| `scenarios` | A task with its check. **Save to project** in the form writes the current one and keeps comments; **Create manifest** builds the file from the skills it finds. |
+| `.skill-trainer/state.json` | Written by the app: the last result per scenario, with digests of skill and scenario. The Project tab derives `untrained`, `current` or `stale` from it and names what changed. |
+
+The app trains the files in the repository and does not connect to the MCP server. It warns when a skill's frontmatter `name` differs from the last segment of its skill path, which the standard requires. The format is published as a [JSON Schema](https://frankhildebrandt.github.io/skill-trainer/schema/project.schema.json). Reference: [Project manifest](https://frankhildebrandt.github.io/skill-trainer/docs/projekt-metadatei/).
 
 ## Providers
 
@@ -97,6 +126,7 @@ npm run dev
 | Command | Purpose |
 | --- | --- |
 | `npm run lint && npm run typecheck && npm test && npm run build` | Everything CI checks before a pull request |
+| `npm run schema` | Regenerate the manifest's JSON Schema after a format change |
 | `npm run pack` | Unsigned, unpacked app under `release/` |
 | `npm run dist` | Installer for the current system (`dist:mac`, `dist:linux`, `dist:win`) |
 | `npm ci --prefix docs && npm run docs:dev` | Website and docs at `http://127.0.0.1:4321/skill-trainer/` |

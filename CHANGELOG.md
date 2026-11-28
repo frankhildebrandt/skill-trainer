@@ -6,6 +6,9 @@ Alle nennenswerten Änderungen an Skill Trainer stehen in dieser Datei. Das Form
 
 ### Hinzugefügt
 
+- **Projekt-Metadatei** `.skill-trainer/project.yaml`: legt Skill-Quellen, die `skill://`-URIs eines MCP-Servers (SEP-2640), Projekt-Defaults, Einstellungen je Skill und Szenarien mit Auftrag und Prüfung fest. Das Format steht als JSON-Schema für Editoren bereit.
+- **Projektansicht** im neuen Tab **Projekt**: alle Skills eines Projekts mit Szenarien und Trainingsstand; **Trainieren** und **Nachtrainieren** öffnen ein Training mit ausgefülltem Formular. **Metadatei anlegen** und **Im Projekt speichern** schreiben die Metadatei aus der App.
+- **Trainingsstand** `.skill-trainer/state.json`: letztes Ergebnis je Szenario. Die Übersicht erkennt daran untrainierte, aktuelle und veraltete Szenarien und nennt, ob Skill, Auftrag, Prüfung oder Ziel geändert wurden.
 - Anbieter **Anthropic Claude** über das Claude Agent SDK, nur mit API-Schlüssel (`ANTHROPIC_API_KEY`, Variablenname anpassbar). Eine Anmeldung mit Claude-Abo gibt es nicht, weil Anthropic sie Drittanbieter-Apps nicht erlaubt; die App erzwingt die Anmeldung per Schlüssel und bricht andernfalls ab. Im leeren Gate erhält Claude nur die eingeschränkten Dateiwerkzeuge der App.
 - Die installierte App übernimmt unter macOS und Linux beim Start die Umgebung der Login-Shell (`PATH` und fehlende Variablen wie API-Schlüssel), auch wenn sie aus Finder, Dock oder einem Desktop-Menü gestartet wird.
 - Installer für macOS (dmg und zip, Apple Silicon und Intel), Linux (AppImage) und Windows (NSIS) über electron-builder, dazu `npm run pack` und `npm run dist`.

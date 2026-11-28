@@ -1,4 +1,6 @@
 import { DEFAULT_BUDGET } from "../../src/shared/budget";
+import type { ProjectOverview } from "../../src/shared/manifest/overview";
+import type { ResolvedScenario } from "../../src/shared/manifest/resolve";
 import type { AggregateScore, FormState, SessionEvent, SessionSummary, StepRecord, TrainerApi, Trajectory } from "../../src/shared/types";
 
 declare global {
@@ -22,8 +24,9 @@ const settings: FormState = {
   trainAfterDraft: !create,
   budget: DEFAULT_BUDGET,
   runBudget: 48,
-  skillPath: create ? "/beispiel/skills/api-review" : "/beispiel/projekt/.cursor/skills/react-testing",
+  skillPath: create ? "/beispiel/skills/api-review" : "/beispiel/projekt/skills/react-testing",
   workspacePath: "/beispiel/projekt",
+  scenarioId: create ? "" : "aufgabenfilter",
   task: "Ergänze die Filterfunktion der Aufgabenliste. Prüfe die Auswahl \"Offen\", \"Erledigt\" und \"Alle\" mit Verhaltenstests.",
   extraTasks: "Prüfe eine leere Aufgabenliste.\nPrüfe den Wechsel zwischen zwei Filtern.",
   verifyMode: "command",
@@ -40,6 +43,39 @@ const settings: FormState = {
   skillScope: "general",
   attemptTimeoutMin: 12,
   verifyTimeoutSec: 180,
+};
+
+const digest = `sha256:${"0".repeat(64)}`;
+const scenarioSettings = { target: { provider: "cursor" as const, model: "composer-2.5" } };
+const filterScenario: ResolvedScenario = {
+  id: "aufgabenfilter", task: settings.task, extraTasks: settings.extraTasks.split("\n"),
+  verify: { command: settings.verifyCommand }, brief: settings.skillBrief, settings: scenarioSettings,
+};
+const emptyScenario: ResolvedScenario = {
+  id: "leere-liste", task: "Zeige für eine leere Aufgabenliste einen Hinweis an und prüfe ihn mit einem Verhaltenstest.",
+  verify: { command: "npm test -- empty-state" }, brief: settings.skillBrief, settings: scenarioSettings,
+};
+const reviewScenario: ResolvedScenario = {
+  id: "fehlerantworten", task: "Vereinheitliche die Fehlerantworten der Aufgaben-API und prüfe sie mit Tests.",
+  verify: { mode: "agent" }, gateOnEmptyRepo: true, brief: "", settings: scenarioSettings,
+};
+const project: ProjectOverview = {
+  workspace: settings.workspacePath,
+  manifestPath: `${settings.workspacePath}/.skill-trainer/project.yaml`,
+  problems: [],
+  skills: [
+    { key: "skills/api-review", root: `${settings.workspacePath}/skills/api-review`, name: "api-review", uri: "skill://beispiel/api-review/SKILL.md", warnings: [],
+      scenarios: [{ scenario: reviewScenario, status: "untrained", reasons: [], record: null }] },
+    { key: "skills/react-testing", root: `${settings.workspacePath}/skills/react-testing`, name: "react-testing", uri: "skill://beispiel/react-testing/SKILL.md", warnings: [],
+      scenarios: [
+        { scenario: filterScenario, status: "current", reasons: [], record: { trainedAt: "2026-11-27T09:30:00.000Z", skillDigest: digest, scenarioDigest: digest,
+          target: { provider: "cursor", model: "composer-2.5" }, baseline: { passes: 1, runs: 2, toolCalls: 20 }, best: { passes: 2, runs: 2, toolCalls: 16 }, improved: true } },
+        { scenario: emptyScenario, status: "stale", reasons: ["skill"], record: { trainedAt: "2026-11-12T16:05:00.000Z", skillDigest: digest, scenarioDigest: digest,
+          target: { provider: "cursor", model: "composer-2.5" }, baseline: { passes: 0, runs: 2, toolCalls: 0 }, best: { passes: 2, runs: 2, toolCalls: 19 }, improved: true } },
+      ] },
+    { key: "skills/release-notes", root: `${settings.workspacePath}/skills/release-notes`, name: "changelog", uri: "skill://beispiel/release-notes/SKILL.md",
+      warnings: [{ kind: "nameMismatch", expected: "release-notes", actual: "changelog" }], scenarios: [] },
+  ],
 };
 
 const step: StepRecord = {
@@ -126,7 +162,7 @@ window.trainer = {
   listModels: async () => ({ models: [{ id: "composer-2.5", label: "Composer 2.5" }] }),
   loadSettings: async () => settings,
   saveSettings: async () => undefined,
-  listProjectSkills: async () => [{ root: settings.skillPath, name: "react-testing", relative: ".cursor/skills/react-testing" }],
+  listProjectSkills: async () => [{ root: settings.skillPath, name: "react-testing", relative: "skills/react-testing" }],
   deriveSkillFields: async () => ({ goal: settings.skillBrief, task: settings.task }),
   readSkill: async () => ({ name: "react-testing", chars: originalSkill.length, preview: originalSkill, root: settings.skillPath, fileCount: 2, files: ["SKILL.md", "references/test-checkliste.md"] }),
   pickSkill: async () => null,
@@ -134,7 +170,10 @@ window.trainer = {
   pickFolder: async () => null,
   start: runExample,
   cancel: async () => undefined,
-  writeBack: async () => ({ backupPath: null, skillPath: settings.skillPath }),
+  writeBack: async () => ({ backupPath: null, skillPath: settings.skillPath, stateNote: null }),
+  loadProject: async () => project,
+  createProjectManifest: async () => project,
+  saveScenario: async () => ({ manifestPath: project.manifestPath ?? "", scenarioId: settings.scenarioId }),
   openPath: async () => undefined,
   pickCursorRun: async () => null,
   listCursorRuns: async () => ({ workspacePath: settings.workspacePath, runs: [], warnings: [] }),

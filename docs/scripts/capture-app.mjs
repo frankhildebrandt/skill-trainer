@@ -99,6 +99,15 @@ async function capture(temporary) {
         await execute("document.querySelector('.panel-scroll').scrollTop = document.querySelector('.panel-scroll').scrollHeight");
         await settle();
         await save("settings.png");
+        await execute("document.querySelector('.project-tab').click()");
+        await execute(`new Promise((resolve, reject) => {
+          const deadline = Date.now() + 10000;
+          const ready = () => document.querySelector('.project-skill')
+            ? resolve() : Date.now() > deadline ? reject(new Error('Project view did not load')) : setTimeout(ready, 20);
+          ready();
+        })`);
+        await settle();
+        await save("project.png");
       }
     }
     console.log(`App screenshots written to ${destination}`);

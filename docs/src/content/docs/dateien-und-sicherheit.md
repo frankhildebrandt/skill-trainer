@@ -9,7 +9,7 @@ Skill Trainer arbeitet mit Projektkopien und speichert den verbesserten Skill er
 
 ## Projektkopien
 
-Jeder normale Trainings-, Baseline- und Gate-Lauf erhält eine eigene Kopie des Arbeitsbaums mit einem neu angelegten Git-Repository. Die Kopie ist kein Worktree des ursprünglichen Repositorys. Die App erstellt im ursprünglichen Projekt weder Trainings-Commits noch Projektänderungen.
+Jeder normale Trainings-, Baseline- und Gate-Lauf erhält eine eigene Kopie des Arbeitsbaums mit einem neu angelegten Git-Repository. Die Kopie ist kein Worktree des ursprünglichen Repositorys. Die App erstellt im ursprünglichen Projekt weder Trainings-Commits noch Änderungen am Code. Einzige Ausnahme sind ihre eigenen Dateien unter `.skill-trainer/`, siehe [Dateien der App im Projekt](#dateien-der-app-im-projekt).
 
 Bei einem Git-Projekt wird der aktuelle Commit exportiert und um uncommittete Änderungen einschließlich ungetrackter, von Git erfasster Dateien ergänzt. Es handelt sich nicht nur um einen Clone des letzten Commits. Git-ignorierte Dateien werden dadurch nicht generell übernommen.
 
@@ -39,6 +39,15 @@ mein-skill.bak-<Zeitstempel>/
 Der Speichervorgang bereitet den neuen Ordner zunächst vor und ersetzt dann das Ziel. Verwaltete Dateien, die im Ergebnis gelöscht wurden, werden entfernt. Ausführungsrechte gehören zum gespeicherten Ergebnis. Andere im Ziel vorhandene Dateien werden nicht pauschal entfernt; eine neu erzeugte Skill-Datei darf keine fremde vorhandene Datei überschreiben.
 
 Create Skill akzeptiert nur einen noch nicht vorhandenen Zielordner und erstellt diesen beim Übernehmen. Dafür gibt es keinen alten Ordner als Backup.
+
+## Dateien der App im Projekt
+
+Mit einer [Projekt-Metadatei](/docs/projekt-metadatei/) schreibt die App zwei eigene Dateien in den Projektordner, beide unter `.skill-trainer/`:
+
+- `project.yaml` nur, wenn du **Metadatei anlegen** oder **Im Projekt speichern** klickst.
+- `state.json` nach einem abgeschlossenen Fine-Tuning eines Szenarios aus der Metadatei: beim Klick auf **Änderungen übernehmen**, oder direkt nach der Sitzung, wenn der Skill unverändert blieb.
+
+Ein Projekt ohne Metadatei bleibt unberührt. Ist `.skill-trainer` oder eine der Dateien ein symbolischer Link, schreibt die App nicht.
 
 ## Lokale Sitzungsdaten
 
