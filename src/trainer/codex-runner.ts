@@ -5,13 +5,14 @@ import { translate } from "../shared/i18n";
 import { LocalizedError } from "../shared/localized-error";
 import type { SkillFile } from "../shared/types";
 import type { AgentTrace, ExecuteRequest } from "./attempt";
-import { extractJson, parseProposal, type Proposal } from "./json";
+import { extractProposal, proposalProblem, type Proposal } from "./json";
 import type { ProposeCall } from "./loop";
 import { buildOptimizerPrompt } from "./prompts";
 import { rootedFs } from "./rooted-fs";
-import { isAbortError } from "./pool";
+import { abortError, isAbortError } from "./abort";
 import { buildSkillFieldsPrompt, readSkillFields, type SkillFields } from "./skill-fields";
 import { runCodexTurn } from "./codex-turn";
+import { retryOnce } from "./retry-once";
 
 /** Executes a target model against its isolated attempt directory. */
 export async function executeWithCodex(input: ExecuteRequest): Promise<AgentTrace> {
@@ -34,23 +35,26 @@ export async function proposeWithCodex(
   if (drafting && !input.workspacePath?.trim()) throw new LocalizedError("trainer.chooseProject");
   const cwd = drafting ? input.workspacePath! : input.cwd;
   const prompt = buildOptimizerPrompt(input);
-  for (let attempt = 0; attempt < 2; attempt += 1) {
+  const unread = t("runner.unreadCodebase");
+  const text = await retryOnce(async (previous) => {
     const trace = await runCodexTurn({
       cwd, model: input.model, signal: input.signal, timeoutMs: 12 * 60_000,
-      prompt: attempt === 0 ? prompt : `${prompt}\n\nRead at least one repository file before returning your JSON proposal.`,
+      prompt: previous ? `${prompt}\n\n${previous.problem === unread ? READ_AGAIN : JSON_AGAIN}` : prompt,
       onActivity: input.onActivity, settingSources: [], readOnly: true,
       ...(drafting ? { fs: rootedFs(cwd) } : {}), outputSchema: proposalSchema,
     });
     assertFinished(trace);
     if (drafting && !trace.sawRead) {
-      if (attempt === 1) throw new LocalizedError("runner.unreadCodebase");
-      input.onActivity?.({ op: "note", text: t("runner.retryProposal", { reason: t("runner.unreadCodebase") }) });
-      continue;
+      if (previous) throw new LocalizedError("runner.unreadCodebase");
+      return { text: trace.finalText, problem: unread };
     }
-    return parseProposal(extractJson(trace.finalText));
-  }
-  throw new LocalizedError("runner.failed");
+    return { text: trace.finalText, problem: proposalProblem(trace.finalText, t) };
+  }, (reason) => input.onActivity?.({ op: "note", text: t("runner.retryProposal", { reason }) }));
+  return extractProposal(text);
 }
+
+const READ_AGAIN = "Read at least one repository file before returning your JSON proposal.";
+const JSON_AGAIN = "Your previous reply was not a valid JSON proposal. Reply with that JSON object only.";
 
 /** Derives localized form fields without any project or filesystem tools. */
 export async function deriveFieldsWithCodex(input: {
@@ -71,11 +75,7 @@ export async function deriveFieldsWithCodex(input: {
 }
 
 function assertFinished(trace: AgentTrace): void {
-  if (trace.status === "cancelled") {
-    const error = new LocalizedError("runner.cancelled");
-    error.name = "AbortError";
-    throw error;
-  }
+  if (trace.status === "cancelled") throw abortError("runner.cancelled");
   if (trace.status !== "finished") {
     if (trace.error) throw new Error(trace.error);
     throw new LocalizedError("runner.failed");
@@ -95,7 +95,7 @@ const proposalSchema = object({
   files: { type: "array", items: object({
     op: { type: "string", enum: ["write", "replace", "delete"] },
     path: { type: "string" }, content: { type: "string" }, target: { type: "string" },
-    why: { type: "string" }, executable: { type: "boolean" },
+    why: { type: "string" }, executable: { type: ["boolean", "null"] },
   }) },
   slow: { type: "string" },
 });

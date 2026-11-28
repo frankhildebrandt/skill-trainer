@@ -1,6 +1,6 @@
 ---
 title: So arbeitet das Training
-description: Vorprüfung, Baseline, Optimierung und Gate nachvollziehen.
+description: Vorprüfung, Baseline, Optimierung, gepaartes Gate und Schlussmessung nachvollziehen.
 section: Anwendung
 order: 50
 ---
@@ -13,9 +13,11 @@ Die App führt den Prüfbefehl auf einer frischen Ausgangskopie aus, bevor das Z
 
 Wenn du **Agent schreibt das Testskript** gewählt hast, erstellt das Zielmodell die Prüfung vor dieser Vorprüfung. Bei Vortraining/Create Skill wird zuerst der Entwurf vorbereitet.
 
+Vor jeder Bewertung eines Laufs stellt die App Testdateien des Projekts wieder her, die der Agent geändert oder gelöscht hat. Erkannt werden `*.test.*`, `*.spec.*`, `*_test.*` sowie Dateien unter `test/`, `tests/`, `__tests__/` und `spec/`. Der Lauf vermerkt die wiederhergestellten Dateien, und der Optimierer sieht sie in der Zusammenfassung. Neu angelegte Tests bleiben erhalten.
+
 ## 2. Baseline
 
-Der aktuelle Skill bearbeitet den Hauptauftrag in mehreren frischen Läufen. **Gate** legt die Anzahl dieser Wiederholungen fest. Ihr gemittelter Score wird zur Baseline.
+Der aktuelle Skill bearbeitet den Hauptauftrag in mehreren frischen Läufen. **Gate** legt die Anzahl dieser Wiederholungen fest. Die Baseline zeigt den Ausgangsstand im Verlauf; Gate-Entscheidungen vergleichen nicht mit ihr, sondern messen die bisherige Fassung jedes Mal neu.
 
 ## 3. Trainingsläufe
 
@@ -33,28 +35,45 @@ Die **Lernrate** begrenzt Text-Edits und sinkt über die Schritte bis auf 1. Dat
 
 ## 5. Gate
 
-Die Kandidatenfassung bearbeitet den Hauptauftrag in neuen Läufen. Ihr mittlerer Score muss **strikt höher** sein als der Score der bisherigen besten Fassung. Bei Gleichstand oder Verschlechterung bleibt die bisherige Fassung erhalten.
+Das Gate ist **gepaart**: Bisherige Fassung und Kandidat bearbeiten beide den Hauptauftrag in neuen Läufen, jede so oft wie unter **Gate** eingestellt. Die Läufe beider Seiten wechseln sich innerhalb von **Parallel** ab, damit sie unter denselben Bedingungen laufen. Die bisherige Fassung wird also nicht mit einem alten, womöglich zufällig guten Wert verglichen.
 
-Die frischen Gate-Läufe sind eigene Ausführungen; sie verwenden denselben Hauptauftrag wie die Baseline. Zusätzliche Trainingsaufträge werden dort nicht bewertet.
+Der Kandidat wird nur übernommen, wenn er **strikt besser** ist (siehe [Wie verglichen wird](#wie-verglichen-wird)). Bei Gleichstand oder Verschlechterung bleibt die bisherige Fassung erhalten.
+
+Zusätzliche Trainingsaufträge werden im Gate nicht bewertet. Brichst du die Sitzung während eines Gates ab, gilt der Kandidat nicht als verworfen; das unterbrochene Gate wird gar nicht gewertet.
 
 ## 6. Slow-Update
 
-Mit eingeschaltetem **Slow-Update** folgt nach den regulären Schritten ein weiterer Optimierer-Vorschlag. Er kann eine dauerhafte Lernnotiz im Skill ergänzen sowie weitere Änderungen vorschlagen. Auch dieser Kandidat muss das Gate verbessern. Eine Notiz wird nicht allein deshalb behalten, weil sie plausibel klingt.
+Mit eingeschaltetem **Slow-Update** folgt nach den regulären Schritten ein weiterer Optimierer-Vorschlag. Er kann eine dauerhafte Lernnotiz im Skill ergänzen sowie weitere Änderungen vorschlagen. Auch dieser Kandidat muss ein gepaartes Gate gewinnen. Eine Notiz wird nicht allein deshalb behalten, weil sie plausibel klingt.
 
-## Wie der Score entsteht
+## 7. Schlussmessung
 
-Ein Lauf erhält 85 % Gewicht für **Prüfbefehl mit Exit 0** und 15 % für Effizienz anhand der Werkzeugaufrufe. Fehlgeschlagene Läufe erhalten 0 Punkte. Bei erfolgreichen Läufen gilt:
+Wurde in der Sitzung ein Kandidat übernommen, laufen Ausgangsskill und beste Fassung am Ende noch einmal gepaart. Baseline und Bestwert im Bericht stammen aus dieser Messung. So zeigt der Bericht keinen Glückswert aus genau dem Gate-Lauf, mit dem der Gewinner ausgewählt wurde. Die Schlussmessung kann deshalb auch ergeben, dass sich die beste Fassung nicht messbar abhebt.
+
+## Wie verglichen wird
+
+Das Gate vergleicht beide Seiten **lexikografisch**:
+
+1. **Treffer:** Mehr Läufe mit **Prüfbefehl Exit 0** gewinnen immer, egal wie viele Werkzeugaufrufe sie brauchen. Ein Fehlschlag schlägt nie einen Treffer.
+2. **Aufwand:** Nur bei gleich vielen Treffern zählen die Werkzeugaufrufe. Der Kandidat muss über seine erfolgreichen Läufe im Mittel mindestens **10 % weniger** Werkzeugaufrufe brauchen.
+
+Alles andere ist Gleichstand und wird verworfen, auch wenn beide Seiten alle Läufe bestehen oder keinen. Log und Schrittkarte nennen für beide Seiten Treffer und mittlere Werkzeugaufrufe.
+
+Ein Lauf, der das Lauf-Zeitlimit oder ein Modelllimit erreicht, etwa 100 Modellrunden, eine abgeschnittene Antwort oder ein volles Kontextfenster, zählt als fehlgeschlagener Lauf. Die Sitzung läuft weiter.
+
+## Wie der angezeigte Score entsteht
+
+Für Balken und Prozentwerte verdichtet die App jeden Lauf zu einem Gate-Score: 85 % Gewicht für **Prüfbefehl mit Exit 0** und 15 % für Effizienz anhand der Werkzeugaufrufe. Fehlgeschlagene Läufe erhalten 0 Punkte. Bei erfolgreichen Läufen gilt:
 
 ```text
 Effizienz = 1 / (1 + Werkzeugaufrufe / 8)
 Gate-Score = 0,85 × Erfolg + 0,15 × Effizienz
 ```
 
-Der angezeigte Gate-Score ist der Mittelwert der Wiederholungen. Er ist keine reine Erfolgsquote: Auch bei lauter erfolgreichen Läufen kann er unter 100 % liegen. Der Bericht nennt deshalb zusätzlich die Zahl grüner Läufe.
+Der angezeigte Gate-Score ist der Mittelwert der Wiederholungen. Er dient nur der Anzeige; über Übernahme oder Ablehnung entscheidet der lexikografische Vergleich. Er ist keine reine Erfolgsquote: Auch bei lauter erfolgreichen Läufen kann er unter 100 % liegen. Der Bericht nennt deshalb zusätzlich die Zahl grüner Läufe.
 
 ## Gate auf leerem Repository
 
-Mit diesem Schalter laufen **Vorprüfung, Baseline und Gates** in neuen leeren Git-Repositories. Enthalten sind dort der Skill und gegebenenfalls das erzeugte Prüfskript. **Die Trainingsläufe laufen weiterhin in Projektkopien.**
+Mit diesem Schalter laufen **Vorprüfung, Baseline, beide Seiten jedes Gates und die Schlussmessung** in neuen leeren Git-Repositories. Enthalten sind dort der Skill und gegebenenfalls das erzeugte Prüfskript. **Die Trainingsläufe laufen weiterhin in Projektkopien.**
 
 Das hilft etwa bei einem Skill, der ein Modul oder Add-on ohne vorhandenen Projektcode erzeugen soll. Der Test muss im leeren Repo fehlschlagen und dort ausführbar sein. Projektdateien, Projekt-Settings und Abhängigkeiten aus dem Trainingsprojekt stehen dem Gate nicht zur Verfügung.
 

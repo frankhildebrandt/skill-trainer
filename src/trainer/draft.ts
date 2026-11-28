@@ -3,7 +3,7 @@ import type { SkillDraft, TrainerEvent } from "../shared/types";
 import { applyProposal } from "./candidate";
 import type { NormalizedTrain } from "./config";
 import type { TrainerDeps } from "./loop";
-import { throwIfAborted } from "./pool";
+import { throwIfAborted } from "./abort";
 import { sameBundle, type SkillBundle } from "./skill-bundle";
 import { frontmatterName } from "./skill-file";
 
@@ -30,7 +30,7 @@ export async function prepareSkillDraft(
     workspacePath: config.workspacePath, signal,
   });
   throwIfAborted(signal);
-  const candidate = applyProposal({ skill, files: bundle.files, proposal, learningRate: config.learningRate, budget: config.budget, translate: t });
+  const candidate = applyProposal({ skill, files: bundle.files, proposal, learningRate: config.learningRate, budget: config.budget, draft: true, translate: t });
   if (sameBundle(skill, candidate.skill, bundle.files.length ? bundle.files : [{ path: "SKILL.md", text: skill }], candidate.files)) {
     throw new Error(t("trainer.unchangedDraft"));
   }

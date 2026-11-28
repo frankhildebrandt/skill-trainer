@@ -11,7 +11,7 @@ Der **Workflow** entscheidet, ob du einen Skill anhand gemessener Läufe verbess
 
 Wähle Fine-Tuning, wenn ein Skill vorhanden ist und du seine Leistung an einer überprüfbaren Aufgabe messen möchtest.
 
-Du gibst Projekt, Skill, Trainingsauftrag, Prüfung und Modelle an. Die App misst eine Baseline, sammelt Trainingsläufe und lässt den Optimierer einen Kandidaten vorschlagen. Nur ein Kandidat mit strikt höherem Gate-Score ersetzt innerhalb der Sitzung die bisherige beste Fassung. Gleichstand wird verworfen.
+Du gibst Projekt, Skill, Trainingsauftrag, Prüfung und Modelle an. Die App misst eine Baseline, sammelt Trainingsläufe und lässt den Optimierer einen Kandidaten vorschlagen. Nur ein Kandidat, der im gepaarten Gate gegen die frisch gemessene bisherige Fassung strikt besser abschneidet, ersetzt innerhalb der Sitzung die bisherige beste Fassung. Gleichstand wird verworfen.
 
 Unter **Ziel → In eigenen Worten** kannst du zusätzlich beschreiben, worauf der Skill ausgerichtet sein soll. Die [Trainingsschleife](/docs/training/) erklärt den Ablauf im Detail.
 

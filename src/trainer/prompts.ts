@@ -89,7 +89,7 @@ export function buildOptimizerPrompt(input: {
         .map((run) => clip(formatRun(run), 1200))
         .join("\n");
       return [
-        `Rejection ${index + 1}: gate ${(item.before.gate * 100).toFixed(1)} -> ${(item.after.gate * 100).toFixed(1)}`,
+        `Rejection ${index + 1}: ${formatPair(item)}`,
         item.reasoning,
         edits,
         evidence ? `Held-out runs:\n${evidence}` : "",
@@ -155,7 +155,7 @@ Operations:
 If a target string is not unique, the harness skips the edit. Prefer short targets that occur once.
 
 File operations travel with SKILL.md. Add a reference document or a script when the next agent would otherwise have to rediscover it. SKILL.md can be rewritten through "files", including during fine-tuning. Do not also text-edit a section that a later file write replaces.
-- write: "path" is relative to the skill folder, "content" is the full new text file. Use this to create or fully rewrite SKILL.md, a document, or a script. Set "executable": true for runnable scripts.
+- write: "path" is relative to the skill folder, "content" is the full new text file. Use this to create or fully rewrite SKILL.md, a document, or a script. Set "executable": true for runnable scripts; omit it or use null to keep the file's current mode.
 - replace: "path" plus an exact unique "target" snippet inside an existing file.
 - delete: "path" identifies an obsolete companion file; "content" is "". SKILL.md must remain present and nonempty.
 - All paths must stay inside the skill folder. No absolute paths, parent/dot segments, or .git paths.
@@ -193,6 +193,12 @@ ${formatSkillFiles(input.files ?? [])}
 Rejected edits, do not repeat them:
 ${rejected || "(none)"}
 `;
+}
+
+/** Paired gate result as the optimizer sees it: passes first, tool calls as tie-break. */
+function formatPair(item: Rejection): string {
+  const arm = (score: Rejection["before"]) => `${score.passes}/${score.runs} passes, mean ${score.toolCalls.toFixed(1)} tool calls`;
+  return `incumbent ${arm(item.before)} vs. candidate ${arm(item.after)}`;
 }
 
 function formatRun(run: Trajectory): string {

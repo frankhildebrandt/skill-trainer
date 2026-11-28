@@ -64,7 +64,7 @@ Bringe notwendige Referenzen oder Vorlagen im Skill unter. Der Zielagent hat im 
 
 ## Keine Verbesserung oder „kein Gate“
 
-Ein Kandidat muss den bisherigen Gate-Score strikt übertreffen. Gleichstand wird verworfen. Prüfe, ob Test und Auftrag zusammenpassen und ob der Verlauf konkrete Ursachen zeigt.
+Ein Kandidat muss die im selben Gate frisch gemessene bisherige Fassung strikt übertreffen: mehr Treffer oder bei gleich vielen Treffern mindestens 10 % weniger Werkzeugaufrufe. Gleichstand wird verworfen. Prüfe, ob Test und Auftrag zusammenpassen und ob der Verlauf konkrete Ursachen zeigt.
 
 **Kein Gate** bedeutet, dass kein anwendbarer Kandidat entstand. Mögliche Gründe sind überschrittene Edit-Budgets, nicht gefundene oder mehrdeutige Zieltexte und ungültige Dateipfade. Erhöhe Budgets nur, wenn der Vorschlag dadurch sinnvoll anwendbar wird.
 

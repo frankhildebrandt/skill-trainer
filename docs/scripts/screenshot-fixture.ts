@@ -9,8 +9,8 @@ const create = new URLSearchParams(window.location.search).get("example") === "c
 const subscribers = new Set<(event: SessionEvent) => void>();
 const originalSkill = "---\nname: react-testing\ndescription: React-Komponenten zuverlässig testen.\n---\n\n# React Testing\n\nSchreibe Tests für das Verhalten der Komponente.\n";
 const bestSkill = originalSkill + "\n## Vorgehen\n\n1. Prüfe zuerst die vorhandenen Tests und Konventionen.\n2. Schreibe einen fehlschlagenden Test für das gewünschte Verhalten.\n3. Implementiere die kleinste passende Änderung.\n4. Führe den gezielten Test und anschließend die Testsuite aus.\n";
-const baseline: AggregateScore = { gate: 0.446428571, hard: 0.5, soft: 0.142857143, runs: 2, passes: 1 };
-const best: AggregateScore = { gate: 0.9, hard: 1, soft: 1 / 3, runs: 2, passes: 2 };
+const baseline: AggregateScore = { gate: 0.446428571, hard: 0.5, soft: 0.142857143, runs: 2, passes: 1, toolCalls: 20 };
+const best: AggregateScore = { gate: 0.9, hard: 1, soft: 1 / 3, runs: 2, passes: 2, toolCalls: 16 };
 const settings: TrainRequest = {
   workflow: create ? "create" : "train",
   skillName: create ? "api-review" : "",

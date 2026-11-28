@@ -37,7 +37,7 @@ Die [Prüfungsdokumentation](/docs/pruefung/) erklärt beide Varianten und die V
 
 ## 4. Einstellungen prüfen und starten
 
-Für einen ersten Versuch kannst du die Standardwerte verwenden: **2 Schritte**, **2 Training**, **2 Gate**, **2 Parallel**. **Slow-Update** ist an. Daraus ergeben sich mit eigenem Testbefehl bis zu **15 Agent-Läufe**. Ein vom Agenten geschriebenes Testskript kommt als zusätzlicher Lauf dazu.
+Für einen ersten Versuch kannst du die Standardwerte verwenden: **2 Schritte**, **2 Training**, **3 Gate**, **2 Parallel**. **Slow-Update** ist an. Daraus ergeben sich mit eigenem Testbefehl bis zu **34 Agent-Läufe**. Ein vom Agenten geschriebenes Testskript kommt als zusätzlicher Lauf dazu.
 
 Prüfe die Schätzung unter dem Formular und klicke **Start**. Die Vorprüfung führt den Test zunächst auf einer frischen Ausgangskopie aus. Ein Fehlschlag ist hier die gewünschte Ausgangslage.
 
@@ -45,6 +45,6 @@ Prüfe die Schätzung unter dem Formular und klicke **Start**. Die Vorprüfung f
 
 Im Verlauf erscheinen Baseline, Trainingsläufe, Optimierer und Gate. Klicke einen Agent-Lauf an, um rechts seine Details zu lesen. Eine Schrittkarte zeigt, ob der Kandidat innerhalb der Sitzung **übernommen** oder **verworfen** wurde.
 
-Der Bericht vergleicht die Baseline mit der besten Fassung und zeigt Änderungen an `SKILL.md` und Begleitdateien. Prüfe diese, bevor du **Änderungen übernehmen** klickst. Erst dieser Button schreibt den Skill zurück und sichert einen vorhandenen Skill-Ordner als Backup.
+Der Bericht vergleicht die Baseline mit der besten Fassung aus einer abschließenden gepaarten Messung und zeigt Änderungen an `SKILL.md` und Begleitdateien. Prüfe diese, bevor du **Änderungen übernehmen** klickst. Erst dieser Button schreibt den Skill zurück und sichert einen vorhandenen Skill-Ordner als Backup.
 
 Die App übernimmt dabei den verbesserten Skill, nicht die vom Zielmodell erzeugten Projektänderungen. Unter [Ergebnisse](/docs/ergebnisse/) findest du die Bedeutung der Anzeigen und die verfügbaren Folgeaktionen.

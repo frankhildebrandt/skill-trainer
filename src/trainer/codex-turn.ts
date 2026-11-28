@@ -3,7 +3,8 @@ import path from "node:path";
 import type { ActivityUpdate } from "../shared/run-log";
 import { createActivitySink } from "./activity";
 import type { AgentTrace, ExecuteRequest } from "./attempt";
-import { abortError, CodexAppServer, type CodexNotification } from "./codex-client";
+import { abortError } from "./abort";
+import { CodexAppServer, type CodexNotification } from "./codex-client";
 import { inferenceConfig, isolatedThreadConfig, requireCodexVersion } from "./codex-config";
 import { codexFileTools } from "./codex-tools";
 
@@ -14,11 +15,11 @@ interface TurnInput extends ExecuteRequest {
 
 /** Runs a fresh ephemeral Codex conversation and maps its events to trainer activity. */
 export async function runCodexTurn(input: TurnInput): Promise<AgentTrace & { sawRead: boolean }> {
-  if (input.signal.aborted) throw abortError(input.signal.reason);
+  if (input.signal.aborted) throw abortError();
   await requireCodexVersion();
   const started = Date.now();
   const timed = AbortSignal.any([input.signal, AbortSignal.timeout(input.timeoutMs)]);
-  if (timed.aborted) throw abortError(timed.reason);
+  if (timed.aborted) throw abortError();
   const nativeEnvironment = !input.fs && !input.readOnly;
   const client = await CodexAppServer.connect({ cwd: input.cwd, signal: timed, config: inferenceConfig(nativeEnvironment) });
   const files = input.fs ? codexFileTools(input.fs, Boolean(input.readOnly), input.cwd) : undefined;

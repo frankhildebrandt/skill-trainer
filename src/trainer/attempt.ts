@@ -8,13 +8,17 @@ import type { ActivityUpdate } from "../shared/run-log";
 import type { RunScore, SkillFile, Trajectory } from "../shared/types";
 import type { CheckFile } from "./checks";
 import { plantChecks } from "./checks";
-import { createEmptyRepo, isolateWorkspace, pinChecks } from "./isolate";
+import { createEmptyRepo, isolateWorkspace, pinChecks, type Isolation } from "./isolate";
 import { buildTargetPrompt } from "./prompts";
 import { rootedFs } from "./rooted-fs";
-import { isAbortError } from "./pool";
+import { abortError, throwIfAborted } from "./abort";
 import { writeSkillTree } from "./skill-bundle";
 import { skillSlug } from "./skill-file";
+import { superviseRun } from "./supervise";
+import { restoreTestFiles } from "./test-guard";
 import { runVerify } from "./verify";
+
+const SKILL_MIRROR = ".cursor/skills";
 
 export interface AgentTrace {
   status: RunScore["status"];
@@ -60,8 +64,16 @@ export interface AttemptRequest {
   execute: (input: ExecuteRequest) => Promise<AgentTrace>;
 }
 
+/**
+ * Runs one agent attempt in a fresh copy (or empty repo) and grades it. Project test
+ * files the agent modified or deleted are restored before grading and reported in the
+ * summary. A user cancellation throws an AbortError and discards the copy; a timeout
+ * or a per-run model failure counts as a failed run. Failed runs keep their copy and
+ * any runner state such as the agent store; other runs leave no folder behind.
+ */
 export async function performAttempt(input: AttemptRequest): Promise<Trajectory> {
   const t: Translate = input.translate ?? ((key, values) => translate("de", key, values));
+  throwIfAborted(input.signal);
   const snapshot = path.join(input.runDir, "workspace");
   const iso =
     input.ground === "empty" ? await createEmptyRepo(snapshot) : await isolateWorkspace(input.workspacePath, snapshot);
@@ -73,7 +85,7 @@ export async function performAttempt(input: AttemptRequest): Promise<Trajectory>
       await plantChecks(iso.dir, input.checks);
       await pinChecks(iso);
     }
-    const trace = await input.execute({
+    const run = await superviseRun(input.execute, {
       cwd: iso.dir,
       model: input.model,
       prompt: buildTargetPrompt({
@@ -90,38 +102,44 @@ export async function performAttempt(input: AttemptRequest): Promise<Trajectory>
       onActivity: input.onActivity,
       settingSources: input.ground === "empty" ? [] : ["project"],
       fs: input.ground === "empty" ? rootedFs(iso.dir) : undefined,
-    });
+    }, input.signal, t);
+    throwIfAborted(input.signal);
+    const trace = run.trace;
     const diff = await iso.diff();
+    const restored = await restoreTestFiles(iso, [placed.dir.split(path.sep).join("/"), SKILL_MIRROR]);
+    if (restored.length > 0) input.onActivity?.({ op: "note", text: t("diagnostics.testsRestored", { files: restored.join(", ") }) });
     if (input.checks?.length) await plantChecks(iso.dir, input.checks);
-    const verify =
-      trace.status === "cancelled"
-        ? { exitCode: null, output: t("diagnostics.runCancelledCheck") }
-        : await runVerify(input.verifyCommand, iso.dir, input.verifyTimeoutMs, input.signal, t);
+    const verify = run.skipGrading
+      ? { exitCode: null, output: run.skipGrading }
+      : await runVerify(input.verifyCommand, iso.dir, input.verifyTimeoutMs, input.signal, t);
+    throwIfAborted(input.signal);
     const score = scoreRun(trace, verify.exitCode, verify.output);
-    keep = score.hard < 1 && trace.status !== "cancelled";
+    keep = score.hard < 1;
     return {
       runId: input.runId,
       phase: input.phase,
       ground: input.ground,
       taskPrompt: input.taskPrompt,
       score,
-      summary: buildSummary(trace, verify.output, diff.stat, diff.patch),
+      summary: buildSummary(trace, verify.output, diff.stat, diff.patch, restored),
       diffStat: diff.stat,
       keptWorkspace: keep ? iso.dir : null,
       error: trace.error,
     };
   } catch (err) {
-    if (isAbortError(err) || input.signal.aborted) {
-      const error = new LocalizedError("diagnostics.cancelled");
-      error.name = "AbortError";
-      throw error;
-    }
+    if (input.signal.aborted) throw abortError();
     keep = true;
     throw err;
   } finally {
     timed.clear();
-    if (!keep) await iso.cleanup().catch(() => undefined);
+    if (!keep) await discardRun(iso, input.runDir);
   }
+}
+
+/** Removes the copy and everything else the run wrote into its folder. */
+async function discardRun(iso: Isolation, runDir: string): Promise<void> {
+  await iso.cleanup().catch(() => undefined);
+  await fs.rm(runDir, { recursive: true, force: true }).catch(() => undefined);
 }
 
 export async function placeSkill(
@@ -183,8 +201,9 @@ function scoreRun(
   };
 }
 
-function buildSummary(trace: AgentTrace, verifyOutput: string, stat: string, patch: string): string {
+function buildSummary(trace: AgentTrace, verifyOutput: string, stat: string, patch: string, restoredTests: string[]): string {
   return [
+    restoredTests.length ? `Restored test files the agent changed or deleted before grading: ${restoredTests.join(", ")}` : "",
     "Verify output:",
     clip(verifyOutput, 2500),
     "Agent:",
@@ -208,11 +227,7 @@ function clip(text: string, max: number): string {
 
 function linkTimeout(parent: AbortSignal, timeoutMs: number): { signal: AbortSignal; clear: () => void } {
   const child = new AbortController();
-  const timer = setTimeout(() => {
-    const error = new LocalizedError("diagnostics.timeout");
-    error.name = "AbortError";
-    child.abort(error);
-  }, timeoutMs);
+  const timer = setTimeout(() => child.abort(abortError("diagnostics.timeout")), timeoutMs);
   const onParent = () => child.abort(parent.reason);
   if (parent.aborted) child.abort(parent.reason);
   else parent.addEventListener("abort", onParent, { once: true });

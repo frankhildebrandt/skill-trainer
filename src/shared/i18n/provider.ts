@@ -13,6 +13,7 @@ export const providerMessages = {
     "provider.invalidResponse": "Der Endpunkt hat keine gültige Modellantwort geliefert.",
     "provider.incomplete": "Die Modellantwort ist leer oder unvollständig.",
     "provider.toolLimit": "Der Agent hat das Limit von 100 Modellrunden erreicht.",
+    "provider.contextOverflow": "Der Verlauf dieses Laufs passt nicht mehr in das Kontextfenster des Modells.",
     "provider.listError": "Modellliste nicht verfügbar: {reason}. Modell-ID kann direkt eingegeben werden."
   },
   "en": {
@@ -29,6 +30,7 @@ export const providerMessages = {
     "provider.invalidResponse": "The endpoint returned an invalid model response.",
     "provider.incomplete": "The model response is empty or incomplete.",
     "provider.toolLimit": "The agent reached the limit of 100 model turns.",
+    "provider.contextOverflow": "This run's conversation no longer fits the model's context window.",
     "provider.listError": "Model list unavailable: {reason}. You can enter a model ID directly."
   },
   "fr": {
@@ -45,6 +47,7 @@ export const providerMessages = {
     "provider.invalidResponse": "Réponse du modèle invalide.",
     "provider.incomplete": "Réponse du modèle vide ou incomplète.",
     "provider.toolLimit": "L’agent a atteint la limite de 100 tours.",
+    "provider.contextOverflow": "La conversation de cette exécution ne tient plus dans la fenêtre de contexte du modèle.",
     "provider.listError": "Liste des modèles indisponible : {reason}. Vous pouvez saisir un identifiant directement."
   },
   "it": {
@@ -61,6 +64,7 @@ export const providerMessages = {
     "provider.invalidResponse": "Risposta del modello non valida.",
     "provider.incomplete": "Risposta del modello vuota o incompleta.",
     "provider.toolLimit": "L’agente ha raggiunto il limite di 100 turni.",
+    "provider.contextOverflow": "La conversazione di questa esecuzione non rientra più nella finestra di contesto del modello.",
     "provider.listError": "Elenco modelli non disponibile: {reason}. Puoi inserire direttamente un ID."
   },
   "es": {
@@ -77,6 +81,7 @@ export const providerMessages = {
     "provider.invalidResponse": "Respuesta del modelo no válida.",
     "provider.incomplete": "La respuesta del modelo está vacía o incompleta.",
     "provider.toolLimit": "El agente alcanzó el límite de 100 turnos.",
+    "provider.contextOverflow": "La conversación de esta ejecución ya no cabe en la ventana de contexto del modelo.",
     "provider.listError": "Lista de modelos no disponible: {reason}. Puedes introducir un ID directamente."
   },
   "nl": {
@@ -93,6 +98,7 @@ export const providerMessages = {
     "provider.invalidResponse": "Het eindpunt gaf een ongeldig modelantwoord.",
     "provider.incomplete": "Het modelantwoord is leeg of onvolledig.",
     "provider.toolLimit": "De agent heeft de limiet van 100 beurten bereikt.",
+    "provider.contextOverflow": "Het gesprek van deze uitvoering past niet meer in het contextvenster van het model.",
     "provider.listError": "Modellijst niet beschikbaar: {reason}. Je kunt direct een model-ID invoeren."
   }
 };

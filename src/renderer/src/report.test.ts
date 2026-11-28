@@ -3,7 +3,7 @@ import type { SessionSummary } from "../../shared/types";
 import { bundleChanged, measuredImprovement, reportBody, resultTitle } from "./report";
 
 function summary(patch: Partial<SessionSummary> = {}): SessionSummary {
-  const score = { gate: 0, hard: 0, soft: 0, runs: 0, passes: 0 };
+  const score = { gate: 0, hard: 0, soft: 0, runs: 0, passes: 0, toolCalls: 0 };
   return {
     originalSkill: "",
     bestSkill: "# New skill",
@@ -37,11 +37,17 @@ describe("workflow report", () => {
   });
 
   it("distinguishes a tested draft from a gated improvement", () => {
-    const baseline = { gate: 0.9, hard: 1, soft: 0.33, runs: 2, passes: 2 };
+    const baseline = { gate: 0.9, hard: 1, soft: 0.33, runs: 2, passes: 2, toolCalls: 16 };
     const draft = summary({ baseline, best: baseline, fineTuned: true });
     expect(resultTitle(draft)).toBe("Entwurf trainiert");
     expect(reportBody(draft)).toContain("keine zusätzliche Verbesserung");
-    expect(resultTitle({ ...draft, best: { ...baseline, gate: 0.95 } })).toBe("Bessere Fassung gemessen");
+    expect(resultTitle({ ...draft, best: { ...baseline, gate: 0.95, toolCalls: 4 } })).toBe("Bessere Fassung gemessen");
+  });
+
+  it("claims an improvement only when the lexicographic comparison says so", () => {
+    const baseline = { gate: 0.9, hard: 1, soft: 0.33, runs: 2, passes: 2, toolCalls: 16 };
+    expect(measuredImprovement(summary({ baseline, best: { ...baseline, gate: 0.91, toolCalls: 15.5 } }))).toBe(false);
+    expect(measuredImprovement(summary({ baseline: { ...baseline, passes: 1, gate: 0.95, toolCalls: 1 }, best: baseline }))).toBe(true);
   });
 
   it("detects companion-file changes even when SKILL.md stays unchanged", () => {
@@ -84,8 +90,8 @@ describe("localized workflow report", () => {
 
   it("formats measured scores for the selected locale while retaining generated content", () => {
     const draft = summary({
-      baseline: { gate: 0.85, hard: 1, soft: 0, runs: 2, passes: 2 },
-      best: { gate: 0.955, hard: 1, soft: 0.7, runs: 2, passes: 2 },
+      baseline: { gate: 0.85, hard: 1, soft: 0, runs: 2, passes: 2, toolCalls: 0 },
+      best: { gate: 0.955, hard: 1, soft: 0.7, runs: 2, passes: 2, toolCalls: 3 },
       error: "User-supplied diagnostic",
     });
     const english = reportBody(draft, "en");

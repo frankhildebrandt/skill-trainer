@@ -8,7 +8,7 @@ import { performAttempt } from "./attempt";
 import { assertChecks } from "./checks";
 import { assertSafeWorkspace } from "./isolate";
 import { extractJson } from "./json";
-import { isAbortError, throwIfAborted } from "./pool";
+import { isAbortError, throwIfAborted } from "./abort";
 import { saveSkillOutput } from "./skill-output";
 import { runVerify } from "./verify";
 
@@ -86,6 +86,6 @@ describe("runtime diagnostics", () => {
     expect(run.score.verifyOutput).toBe("Exécution annulée, la commande de vérification n’a pas été lancée.");
     expect(run.taskPrompt).toBe("Original user task");
     expect(run.summary).toContain(response);
-    expect(run.keptWorkspace).toBeNull();
+    expect(run.keptWorkspace).toBe(path.join(root, "workspace"));
   });
 });

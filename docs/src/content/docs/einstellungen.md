@@ -78,7 +78,7 @@ Der Anbieter gilt auch für **Mit Modell füllen** und die Erstellung von Prüfs
 | --- | --- | --- |
 | **Schritte** | 2 | Anzahl der regulären Zyklen aus Training, Optimierer und Gate. |
 | **Training** | 2 | Trainingsläufe pro Schritt. |
-| **Gate** | 2 | Frische Wiederholungen für Baseline und jedes Kandidaten-Gate einschließlich Slow-Update. |
+| **Gate** | 3 | Frische Wiederholungen für die Baseline und für jede Seite eines gepaarten Gates (bisherige Fassung und Kandidat) einschließlich Slow-Update und Schlussmessung. Ein Gate kostet damit doppelt so viele Läufe. |
 | **Parallel** | 2 | Höchstzahl gleichzeitig ausgeführter Läufe in einem Trainings- oder Bewertungs-Batch. |
 | **Lernrate (Text-Edits)** | 3 | Maximale Text-Edits eines Vorschlags. Sinkt über die Fine-Tuning-Schritte bis auf 1; bei einem einzigen Schritt bleibt sie am Startwert. Dateioperationen haben ein eigenes Budget. |
 
@@ -94,9 +94,9 @@ Projektdateien und Projektabhängigkeiten stehen im leeren Gate nicht zur Verfü
 
 ### Slow-Update
 
-**Standard: an.** Nach den regulären Schritten folgt ein weiterer Optimierer-Vorschlag für eine dauerhafte Lernnotiz und gegebenenfalls weitere Änderungen. Er wird nur bei besserem Gate-Score behalten.
+**Standard: an.** Nach den regulären Schritten folgt ein weiterer Optimierer-Vorschlag für eine dauerhafte Lernnotiz und gegebenenfalls weitere Änderungen. Er wird nur behalten, wenn er sein gepaartes Gate gewinnt.
 
-**Aus:** Dieser abschließende Vorschlag und sein Gate entfallen. Slow-Update vergrößert die maximale Laufzahl um einen Optimierer-Lauf und die eingestellten Gate-Wiederholungen.
+**Aus:** Dieser abschließende Vorschlag und sein Gate entfallen. Slow-Update vergrößert die maximale Laufzahl um einen Optimierer-Lauf und zweimal die eingestellten Gate-Wiederholungen.
 
 ## Zeitlimits
 
@@ -132,13 +132,13 @@ Beim Slow-Update wird die Lernnotiz auf den kleineren Wert aus „Zeichen pro Te
 
 ### Ohne Laufbudget
 
-**Standard: aus.** Unter **Maximale Agent-Läufe** ist **48** voreingestellt. Die App berechnet vor dem Start eine Obergrenze aus Baseline, Training, Gates, Optimierer, optionalem Entwurf und optionaler Testskripterstellung. Überschreitet diese das Budget, wird der Start abgewiesen.
+**Standard: aus.** Unter **Maximale Agent-Läufe** ist **48** voreingestellt. Die App berechnet vor dem Start eine Obergrenze aus Baseline, Training, Gates, Schlussmessung, Optimierer, optionalem Entwurf und optionaler Testskripterstellung. Überschreitet diese das Budget, wird der Start abgewiesen.
 
 **An:** Die Grenze für diese geplante Anzahl entfällt. Die Sitzung endet weiterhin nach ihren eingestellten Schritten; Zeitlimits bleiben bestehen. Schaltest du den Schalter wieder aus, setzt die App das Laufbudget auf 48.
 
-Die Schätzung unter dem Formular ist kein Kostenbetrag. Mit den Standardwerten im Fine-Tuning und eigenem Testbefehl sind es bis zu **15 Agent-Läufe**: 12 Training/Baseline/Gate und 3 Optimierer. Der Wert 48 ist die erlaubte Obergrenze, nicht die standardmäßig ausgeführte Laufzahl.
+Die Schätzung unter dem Formular ist kein Kostenbetrag. Mit den Standardwerten im Fine-Tuning und eigenem Testbefehl sind es bis zu **34 Agent-Läufe**: 3 Baseline, 4 Training, 18 für zwei Gates und das Slow-Update-Gate, 6 Schlussmessung und 3 Optimierer. Der Wert 48 ist die erlaubte Obergrenze, nicht die standardmäßig ausgeführte Laufzahl.
 
-Ein Entwurf ergänzt einen Optimierer-Lauf; ein Agent-Testskript einen weiteren Lauf. Gates ohne anwendbare Änderung entfallen, deshalb kann die tatsächliche Zahl geringer sein.
+Ein Entwurf ergänzt einen Optimierer-Lauf; ein Agent-Testskript einen weiteren Lauf. Gates ohne anwendbare Änderung entfallen, und die Schlussmessung läuft nur, wenn ein Kandidat übernommen wurde. Die tatsächliche Zahl kann deshalb geringer sein.
 
 ## Aktionsbuttons
 

@@ -10,10 +10,11 @@ import type { AgentTrace, ExecuteRequest } from "./attempt";
 import type { ActivityUpdate } from "../shared/run-log";
 import type { SkillFile } from "../shared/types";
 import { createActivitySink, describeSdkEvent, type ActivityEvent } from "./activity";
-import { extractJson, parseProposal, type Proposal } from "./json";
+import { extractProposal, proposalProblem, type Proposal } from "./json";
 import type { ProposeCall } from "./loop";
 import { buildOptimizerPrompt } from "./prompts";
-import { isAbortError } from "./pool";
+import { retryOnce } from "./retry-once";
+import { abortError, isAbortError } from "./abort";
 import { buildSkillFieldsPrompt, hasSkillFields, readSkillFields, type SkillFields } from "./skill-fields";
 
 export function isStartupError(err: unknown): boolean {
@@ -89,7 +90,7 @@ export async function proposeWithCursor(
     provider: input.provider,
     inspectDir: drafting ? input.workspacePath : undefined,
   });
-  return parseProposal(extractJson(text));
+  return extractProposal(text);
 }
 
 /** Reads the selected skill with the chosen model and returns localized form fields. */
@@ -165,29 +166,23 @@ async function completeTextOnce(
   options: CompleteOptions = {},
 ): Promise<string> {
   const accept = options.accept ?? isProposal;
-  const problem = options.problem ?? ((text: string) => proposalProblem(text, t));
+  const problem = options.problem ?? ((text: string) => proposalProblem(text, t) ?? t("runner.noUsableProposal"));
   const inspectDir = options.inspectDir?.trim();
   if (options.provider && options.provider.kind !== "cursor") {
-    let text = "";
-    for (let attempt = 0; attempt < 2; attempt += 1) {
+    const provider = options.provider;
+    return retryOnce(async (previous) => {
       const result = await executeCompatibleAgent({
-        provider: options.provider, model, cwd: inspectDir || dir,
-        prompt: `${prompt}\n\n${inspectDir ? "Read the repository with file tools before answering. " : ""}Reply with the JSON object only.${attempt ? " Ensure the JSON is complete and matches the requested schema." : ""}`,
+        provider, model, cwd: inspectDir || dir,
+        prompt: `${prompt}\n\n${inspectDir ? "Read the repository with file tools before answering. " : ""}Reply with the JSON object only.${previous ? " Ensure the JSON is complete and matches the requested schema." : ""}`,
         signal, timeoutMs: 12 * 60_000, onActivity, readOnly: true, noTools: !inspectDir,
       });
-      if (result.status === "cancelled") {
-        const error = new LocalizedError(options.abortKey ?? "runner.cancelled");
-        error.name = "AbortError";
-        throw error;
-      }
-      text = result.finalText;
+      if (result.status === "cancelled") throw abortError(options.abortKey ?? "runner.cancelled");
       if (inspectDir && result.toolCalls === 0) {
-        if (attempt === 1) throw new LocalizedError("runner.unreadCodebase");
-        continue;
+        if (previous) throw new LocalizedError("runner.unreadCodebase");
+        return { text: result.finalText, problem: t("runner.unreadCodebase") };
       }
-      if (accept(text)) return text;
-    }
-    return text;
+      return { text: result.finalText, problem: accept(result.finalText) ? null : problem(result.finalText) };
+    }, (reason) => onActivity?.({ op: "note", text: t("runner.retryProposal", { reason }) }));
   }
   const agent = await Agent.create({
     model: { id: model },
@@ -268,11 +263,7 @@ async function sendOnce(
   const result = await run.wait();
   signal.removeEventListener("abort", cancel);
   if (proposal) return { text: proposal, sawTool };
-  if (result.status === "cancelled") {
-    const error = new LocalizedError(options.abortKey ?? "runner.cancelled");
-    error.name = "AbortError";
-    throw error;
-  }
+  if (result.status === "cancelled") throw abortError(options.abortKey ?? "runner.cancelled");
   if (result.status === "error") {
     throw result.error?.message ? new Error(result.error.message) : new LocalizedError(options.failureKey ?? "runner.failed");
   }
@@ -288,22 +279,8 @@ function skillFieldsProblem(text: string, t: Translate): string {
   }
 }
 
-function proposalProblem(text: string, t: Translate): string {
-  try {
-    parseProposal(extractJson(text));
-    return t("runner.noUsableProposal");
-  } catch (err) {
-    return err instanceof Error ? localizedMessage(err, t) : t("runner.notProposal");
-  }
-}
-
 function isProposal(text: string): boolean {
-  try {
-    parseProposal(extractJson(text));
-    return true;
-  } catch {
-    return false;
-  }
+  return proposalProblem(text, (key) => key) === null;
 }
 
 async function followStream(

@@ -4,6 +4,7 @@ import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { translate } from "../shared/i18n";
 import { LocalizedError, localizedMessage } from "../shared/localized-error";
+import { DEFAULT_BUDGET } from "../shared/budget";
 import { applyProposal } from "./candidate";
 import { applyFileEdits, loadSkillBundle, resolveSkillRoot, sameBundle, sanitizeRelative, withDocument, writeSkillTree } from "./skill-bundle";
 
@@ -50,13 +51,47 @@ describe("skill folder", () => {
     expect(result.skipped[1]?.edit.content).toBe("Original file text");
   });
 
-  it("exposes an empty skill diagnostic without weakening the document check", () => {
-    expect(() => applyProposal({
+  it("skips a text edit that would empty SKILL.md instead of ending the session", () => {
+    const result = applyProposal({
       skill: "# Skill",
       files: [],
       learningRate: 1,
       proposal: { reasoning: "", slow: null, edits: [{ op: "delete", target: "# Skill", content: "" }] },
-    })).toThrow(expect.objectContaining({ key: "files.emptySkill", message: "Der Skill darf keine leere SKILL.md enthalten." }));
+    });
+    expect(result.skill).toBe("# Skill\n");
+    expect(result.applied).toEqual([]);
+    expect(result.skipped.map((item) => item.reason)).toEqual(["SKILL.md darf nicht leer sein"]);
+  });
+
+  it("counts a SKILL.md rewrite against the learning rate", () => {
+    const result = applyProposal({
+      skill: "# Skill\nOld.\n",
+      files: [],
+      learningRate: 1,
+      proposal: { reasoning: "", slow: null,
+        edits: [{ op: "append", target: "", content: "Run tests." }],
+        files: [{ op: "write", path: "SKILL.md", content: "# Skill\nRewritten.\n" }] },
+    });
+    expect(result.skill).toContain("Run tests.");
+    expect(result.appliedFiles).toEqual([]);
+    expect(result.skipped.map((item) => item.reason)).toEqual(["Lernrate erreicht"]);
+  });
+
+  it("counts SKILL.md growth from file operations against the added-character budget", () => {
+    const budget = { ...DEFAULT_BUDGET, maxAddedChars: 50 };
+    const grow = (content: string) => applyProposal({
+      skill: "# Skill\nOld.\n", files: [], learningRate: 3, budget,
+      proposal: { reasoning: "", slow: null, edits: [], files: [{ op: "write", path: "SKILL.md", content }] },
+    });
+    expect(grow(`# Skill\n${"x".repeat(80)}\n`).skipped.map((item) => item.reason)).toEqual(["Zeichenbudget erreicht"]);
+    expect(grow("# Skill\nNew text.\n").skill).toBe("# Skill\nNew text.\n");
+  });
+
+  it("leaves SKILL.md rewrites unbounded for drafts and the unlimited optimizer", () => {
+    const content = `# Skill\n${"procedure ".repeat(1000)}\n`;
+    const proposal = { reasoning: "", slow: null, edits: [], files: [{ op: "write" as const, path: "SKILL.md", content }] };
+    expect(applyProposal({ skill: "# Skill", files: [], learningRate: 1, proposal, draft: true }).skill).toBe(content);
+    expect(applyProposal({ skill: "# Skill", files: [], learningRate: 1, proposal, budget: { ...DEFAULT_BUDGET, unlimited: true } }).skill).toBe(content);
   });
 
   it("localizes file budget and document protections", () => {

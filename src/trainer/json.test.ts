@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extractJson, parseProposal } from "./json";
+import { extractJson, parseProposal, proposalProblem } from "./json";
 
 describe("parseProposal", () => {
   it("reads fenced JSON and drops unknown operations", () => {
@@ -48,4 +48,23 @@ describe("parseProposal", () => {
     expect(result.files?.[1]).toMatchObject({ executable: true });
     expect(result.files?.[2]).toMatchObject({ op: "delete", path: "references/old.md", content: "" });
   });
+
+  it("rejects JSON objects that are not proposals", () => {
+    expect(() => parseProposal({})).toThrow(/keinen Vorschlag/);
+    expect(() => parseProposal({ type: "module" })).toThrow(/keinen Vorschlag/);
+    expect(() => parseProposal({ reasoning: 3, edits: "none" })).toThrow(/keinen Vorschlag/);
+  });
+
+  it("accepts any proposal that carries reasoning, edits or files", () => {
+    expect(parseProposal({ reasoning: "Nothing to change." }).edits).toEqual([]);
+    expect(parseProposal({ edits: [] }).reasoning).toBe("");
+    expect(parseProposal({ files: [] }).files).toEqual([]);
+  });
+
+  it("finds the proposal after a quoted package.json fragment", () => {
+    const text = 'package.json says {"type":"module"}.\n{"reasoning":"Use ESM.","edits":[]}';
+    expect(proposalProblem(text, (key) => key)).toBeNull();
+    expect(proposalProblem('Only {"type":"module"} here.', (key) => key)).toBe("diagnostics.notProposal");
+  });
 });
+

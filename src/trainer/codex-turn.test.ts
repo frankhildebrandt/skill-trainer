@@ -8,7 +8,6 @@ import { rootedFs } from "./rooted-fs";
 const mocks = vi.hoisted(() => ({ connect: vi.fn(), version: vi.fn(), config: vi.fn() }));
 vi.mock("./codex-client", () => ({
   CodexAppServer: { connect: mocks.connect },
-  abortError: () => Object.assign(new Error("Cancelled"), { name: "AbortError" }),
 }));
 vi.mock("./codex-config", async (original) => ({
   ...await original<typeof import("./codex-config")>(),

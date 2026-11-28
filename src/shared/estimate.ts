@@ -3,15 +3,20 @@ export interface RunEstimate {
   optimizer: number;
 }
 
+/**
+ * Upper bound of agent runs: one baseline of `selectionRepeats`, the training batches,
+ * and per paired comparison (each step gate, the slow-update gate and the final
+ * measurement) `selectionRepeats` runs for each of its two arms.
+ */
 export function estimateRuns(input: {
   steps: number;
   trainBatch: number;
   selectionRepeats: number;
   slowUpdate: boolean;
 }): RunEstimate {
-  const gates = 1 + input.steps + (input.slowUpdate ? 1 : 0);
+  const pairedComparisons = input.steps + (input.slowUpdate ? 1 : 0) + 1;
   return {
-    attempts: gates * input.selectionRepeats + input.steps * input.trainBatch,
+    attempts: input.selectionRepeats * (1 + 2 * pairedComparisons) + input.steps * input.trainBatch,
     optimizer: input.steps + (input.slowUpdate ? 1 : 0),
   };
 }

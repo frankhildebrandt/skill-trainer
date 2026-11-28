@@ -10,6 +10,8 @@ export interface AggregateScore {
   soft: number;
   runs: number;
   passes: number;
+  /** Mean tool calls of the passing runs; 0 when none passed. */
+  toolCalls: number;
 }
 
 export interface RunScore {
@@ -60,7 +62,8 @@ export type AttemptGround = "repo" | "empty";
 
 export interface Trajectory {
   runId: string;
-  phase: "baseline" | "train" | "gate" | "slow";
+  /** `final` re-measures original and best skill side by side for the report. */
+  phase: "baseline" | "train" | "gate" | "slow" | "final";
   /** Training uses the project. The gate can use a fresh empty repository. */
   ground: AttemptGround;
   taskPrompt: string;
