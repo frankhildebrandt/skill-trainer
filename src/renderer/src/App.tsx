@@ -104,7 +104,7 @@ const EMPTY: TrainRequest = {
   optimizerModel: "composer-2.5",
   steps: 2,
   trainBatch: 2,
-  selectionRepeats: 2,
+  selectionRepeats: 3,
   concurrency: 2,
   learningRate: 3,
   slowUpdate: true,
@@ -949,7 +949,7 @@ function FindingCard({ step }: { step: StepRecord }) {
         <div className="score">
           <ScoreBar before={step.selectionBefore.gate} after={step.selectionAfter.gate} />
           <p className="mono">
-            {`${pct(step.selectionBefore.gate, locale)} → ${pct(step.selectionAfter.gate, locale)} · ${t("app.passed", { passes: step.selectionAfter.passes, runs: step.selectionAfter.runs })}`}
+            {`${pct(step.selectionBefore.gate, locale)} → ${pct(step.selectionAfter.gate, locale)} · ${t("app.paired", { candidate: step.selectionAfter.passes, incumbent: step.selectionBefore.passes, runs: step.selectionAfter.runs })}`}
           </p>
         </div>
       ) : (
@@ -1076,6 +1076,7 @@ function phaseName(phase: Trajectory["phase"], t: Translate): string {
   if (phase === "baseline") return t("app.baseline");
   if (phase === "train") return t("app.training");
   if (phase === "gate") return t("app.gate");
+  if (phase === "final") return t("app.final");
   return t("app.slow");
 }
 
@@ -1254,6 +1255,7 @@ function phaseLabel(phase: string, t: Translate): string {
   if (phase === "preflight") return t("app.preflight");
   if (phase === "baseline") return t("app.baseline");
   if (phase === "slow") return t("app.slow");
+  if (phase === "final") return t("app.final");
   const [kind, n] = phase.split(":");
   if (kind === "train") return t("app.trainingNumber", { n: n ?? "" });
   if (kind === "optimize") return t("app.optimizerNumber", { n: n ?? "" });

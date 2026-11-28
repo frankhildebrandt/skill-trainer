@@ -8,7 +8,7 @@ import { DEFAULT_BUDGET } from "../shared/budget";
 const MAGIC = "Run `npm test` before editing parsers.";
 
 describe("trainSkill", () => {
-  it("keeps an edit only when fresh runs score higher", async () => {
+  it("keeps an edit only when its paired gate arm scores higher", async () => {
     const proposals: Proposal[] = [
       {
         reasoning: "The failures searched the repo instead of running the test command.",
@@ -37,7 +37,108 @@ describe("trainSkill", () => {
     expect(summary.baseline.passes).toBe(0);
     expect(summary.steps.filter((step) => step.accepted)).toHaveLength(1);
     expect(summary.rejected).toHaveLength(1);
-    expect(seen.filter((phase) => phase === "gate")).toHaveLength(4);
+    expect(seen.filter((phase) => phase === "gate")).toHaveLength(8);
+    expect(seen.filter((phase) => phase === "final")).toHaveLength(4);
+  });
+
+  it("re-runs the incumbent in every gate instead of reusing its old score", async () => {
+    const gateSkills: string[] = [];
+    let baselineRuns = 0;
+    const summary = await trainSkill(baseConfig({ slowUpdate: false, steps: 1 }), {
+      emit: () => undefined,
+      propose: async () => ({ reasoning: "Reword.", slow: null, edits: [{ op: "append", target: "", content: "Be careful." }] }),
+      runAttempt: async (input) => {
+        if (input.phase === "baseline") {
+          baselineRuns += 1;
+          return trajectory(input, false);
+        }
+        if (input.phase === "gate") gateSkills.push(input.skill.includes("Be careful.") ? "candidate" : "incumbent");
+        return trajectory(input, true);
+      },
+    });
+
+    expect(baselineRuns).toBe(2);
+    expect(gateSkills.sort()).toEqual(["candidate", "candidate", "incumbent", "incumbent"]);
+    expect(summary.steps[1]).toMatchObject({ accepted: false, selectionBefore: { passes: 2 }, selectionAfter: { passes: 2 } });
+    expect(summary.rejected).toHaveLength(1);
+    expect(summary.bestSkill).not.toContain("Be careful.");
+  });
+
+  it("rejects a tie even when both arms pass every run", async () => {
+    const summary = await trainSkill(baseConfig({ slowUpdate: false, steps: 1 }), {
+      emit: () => undefined,
+      propose: async () => ({ reasoning: "Reword.", slow: null, edits: [{ op: "append", target: "", content: "Be careful." }] }),
+      runAttempt: async (input) => trajectory(input, true),
+    });
+    expect(summary.steps[1].accepted).toBe(false);
+    expect(summary.rejected[0]).toMatchObject({ before: { passes: 2 }, after: { passes: 2 } });
+  });
+
+  it("reports baseline and best from a fresh paired final measurement", async () => {
+    const summary = await trainSkill(baseConfig({ slowUpdate: false, steps: 1 }), {
+      emit: () => undefined,
+      propose: async () => ({ reasoning: "Add the command.", slow: null, edits: [{ op: "append", target: "", content: MAGIC }] }),
+      runAttempt: async (input) => {
+        const candidate = input.skill.includes(MAGIC);
+        if (input.phase === "baseline") return trajectory(input, true);
+        return trajectory(input, candidate, input.phase === "final");
+      },
+    });
+    expect(summary.steps[0].selectionBefore.passes).toBe(2);
+    expect(summary.steps[1].accepted).toBe(true);
+    expect(summary.baseline).toMatchObject({ runs: 2, passes: 0 });
+    expect(summary.best).toMatchObject({ runs: 2, passes: 2, toolCalls: 1 });
+  });
+
+  it("does not record a gate interrupted by cancellation as a rejection", async () => {
+    const controller = new AbortController();
+    const summary = await trainSkill({ ...baseConfig({ slowUpdate: false, steps: 1 }), signal: controller.signal }, {
+      emit: () => undefined,
+      propose: async () => ({ reasoning: "Add the command.", slow: null, edits: [{ op: "append", target: "", content: MAGIC }] }),
+      runAttempt: async (input) => {
+        if (input.phase !== "gate") return trajectory(input, false);
+        controller.abort();
+        return { ...trajectory(input, false), score: { ...trajectory(input, false).score, status: "cancelled" } };
+      },
+    });
+    expect(summary.cancelled).toBe(true);
+    expect(summary.rejected).toHaveLength(0);
+    expect(summary.steps.filter((step) => step.kind === "step")).toHaveLength(0);
+  });
+
+  it("lets queued runs stay unstarted once the session is cancelled", async () => {
+    const controller = new AbortController();
+    let started = 0;
+    const summary = await trainSkill({ ...baseConfig({ slowUpdate: false, steps: 1 }), concurrency: 1, signal: controller.signal }, {
+      emit: () => undefined,
+      propose: async () => ({ reasoning: "", slow: null, edits: [] }),
+      runAttempt: async (input) => {
+        started += 1;
+        controller.abort();
+        return trajectory(input, false);
+      },
+    });
+    expect(summary.cancelled).toBe(true);
+    expect(started).toBe(1);
+  });
+
+  it("waits for sibling runs to settle before it reports a failed batch", async () => {
+    let settled = false;
+    const events: string[] = [];
+    await trainSkill(baseConfig({ slowUpdate: false, steps: 1 }), {
+      emit: (event) => { events.push(event.type === "done" ? `done:${settled}` : event.type); },
+      propose: async () => ({ reasoning: "", slow: null, edits: [] }),
+      runAttempt: async (input) => {
+        if (input.taskPrompt && !events.includes("first")) {
+          events.push("first");
+          throw new Error("auth failed");
+        }
+        await new Promise<void>((resolve) => input.signal.addEventListener("abort", () => resolve(), { once: true }));
+        settled = true;
+        throw Object.assign(new Error("cancelled"), { name: "AbortError" });
+      },
+    });
+    expect(events).toContain("done:true");
   });
 
   it("localizes training and gate messages while preserving generated content", async () => {
@@ -50,8 +151,8 @@ describe("trainSkill", () => {
       runAttempt: async (input) => trajectory(input, input.skill.includes(MAGIC)),
     });
     expect(logs[0]).toBe("Référence : 2 nouvelles exécutions de la tâche principale.");
-    expect(logs.some((message) => message.includes("Étape 1 : validation avec 2 nouvelles exécutions."))).toBe(true);
-    expect(logs.some((message) => message.startsWith("Étape 1 acceptée"))).toBe(true);
+    expect(logs.some((message) => message.includes("Étape 1 : validation appariée"))).toBe(true);
+    expect(logs.some((message) => message.startsWith("Étape 1 acceptée : candidat 2/2"))).toBe(true);
     expect(summary.bestSkill).toContain(MAGIC);
     expect(summary.steps[1].reasoning).toBe(reasoning);
   });
@@ -74,7 +175,8 @@ describe("trainSkill", () => {
 
     expect(summary.bestSkill).toContain("documented");
     expect(summary.steps.some((step) => step.kind === "slow" && step.accepted)).toBe(true);
-    expect(summary.best.gate).toBeGreaterThan(summary.baseline.gate);
+    const slow = summary.steps.find((step) => step.kind === "slow");
+    expect(slow?.selectionAfter?.toolCalls).toBeLessThan(slow?.selectionBefore.toolCalls ?? 0);
   });
 
   it("trains in the project and scores baseline and gate on an empty repository", async () => {
@@ -98,7 +200,11 @@ describe("trainSkill", () => {
     });
 
     expect(sawEmptyGate).toBe(true);
-    expect(grounds).toEqual(["baseline:empty", "baseline:empty", "train:repo", "gate:empty", "gate:empty"]);
+    expect(grounds).toEqual([
+      "baseline:empty", "baseline:empty", "train:repo",
+      "gate:empty", "gate:empty", "gate:empty", "gate:empty",
+      "final:empty", "final:empty", "final:empty", "final:empty",
+    ]);
     expect(summary.bestSkill).toContain(MAGIC);
     expect(summary.baseline.passes).toBe(0);
     expect(summary.best.passes).toBe(2);

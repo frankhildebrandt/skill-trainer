@@ -89,7 +89,7 @@ export function buildOptimizerPrompt(input: {
         .map((run) => clip(formatRun(run), 1200))
         .join("\n");
       return [
-        `Rejection ${index + 1}: gate ${(item.before.gate * 100).toFixed(1)} -> ${(item.after.gate * 100).toFixed(1)}`,
+        `Rejection ${index + 1}: ${formatPair(item)}`,
         item.reasoning,
         edits,
         evidence ? `Held-out runs:\n${evidence}` : "",
@@ -193,6 +193,12 @@ ${formatSkillFiles(input.files ?? [])}
 Rejected edits, do not repeat them:
 ${rejected || "(none)"}
 `;
+}
+
+/** Paired gate result as the optimizer sees it: passes first, tool calls as tie-break. */
+function formatPair(item: Rejection): string {
+  const arm = (score: Rejection["before"]) => `${score.passes}/${score.runs} passes, mean ${score.toolCalls.toFixed(1)} tool calls`;
+  return `incumbent ${arm(item.before)} vs. candidate ${arm(item.after)}`;
 }
 
 function formatRun(run: Trajectory): string {

@@ -14,7 +14,7 @@ const DEFAULTS: TrainRequest = {
   optimizerModel: "composer-2.5",
   steps: 2,
   trainBatch: 2,
-  selectionRepeats: 2,
+  selectionRepeats: 3,
   concurrency: 2,
   learningRate: 3,
   slowUpdate: true,

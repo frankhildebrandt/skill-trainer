@@ -1,5 +1,6 @@
 import type { SessionSummary } from "@shared/types";
 import { translate, type Locale } from "../../shared/i18n";
+import { isImprovement } from "../../shared/score";
 
 export function bundleChanged(summary: SessionSummary): boolean {
   if (summary.bestSkill.trim() !== summary.originalSkill.trim()) return true;
@@ -12,8 +13,9 @@ export function bundleChanged(summary: SessionSummary): boolean {
   });
 }
 
+/** True when the measured best skill beats the baseline lexicographically. */
 export function measuredImprovement(summary: SessionSummary): boolean {
-  return summary.best.runs > 0 && summary.best.gate > summary.baseline.gate + 1e-9;
+  return summary.best.runs > 0 && isImprovement(summary.best, summary.baseline);
 }
 
 export function resultTitle(summary: SessionSummary, locale: Locale = "de"): string {

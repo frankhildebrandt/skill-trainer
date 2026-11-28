@@ -1,7 +1,7 @@
 import { localizedMessage } from "../shared/localized-error";
 import { translate, type Translate } from "../shared/i18n";
 import { learningRateAt } from "../shared/estimate";
-import { aggregate, isImprovement } from "../shared/score";
+import { aggregate } from "../shared/score";
 import type {
   AggregateScore,
   OptimizerBudget,
@@ -16,8 +16,9 @@ import { applyProposal } from "./candidate";
 import { withDocument } from "./skill-bundle";
 import type { Proposal } from "./json";
 import { isAbortError, throwIfAborted } from "./abort";
-import { mapPool } from "./pool";
-import { buildTasks, type TaskSpec } from "./tasks";
+import { jobsFor, runBatch, type Variant } from "./batch";
+import { describeComparison, pairedGate, type GateOutcome } from "./gate";
+import { buildTasks } from "./tasks";
 
 export interface AttemptCall {
   phase: Trajectory["phase"];
@@ -75,31 +76,34 @@ export interface TrainLoopConfig {
   sessionDir: string;
 }
 
+/**
+ * Runs the SkillOpt loop: baseline, then per step training runs, one optimizer
+ * proposal and a paired gate against the incumbent; optionally a gated slow update.
+ * When any candidate was accepted, a final paired measurement of original and best
+ * skill supplies the reported baseline and best scores.
+ */
 export async function trainSkill(config: TrainLoopConfig, deps: TrainerDeps): Promise<SessionSummary> {
   const t: Translate = deps.translate ?? ((key, values) => translate("de", key, values));
-  const original = config.skill;
+  const original: Variant = { skill: config.skill, files: withDocument(config.files ?? [], config.skill) };
   let current = original;
-  let currentFiles = withDocument(config.files ?? [], original);
-  let bestFiles = currentFiles;
   let cancelled = false;
   let error: string | undefined;
   const rejected: Rejection[] = [];
   const steps: StepRecord[] = [];
   const tasks = buildTasks(config.auftrag, config.extraTasks, config.trainBatch, config.selectionRepeats);
   let currentScore: AggregateScore = aggregate([]);
-  let bestSkill = current;
-  let bestScore = currentScore;
   let baseline = currentScore;
+  let best = currentScore;
   let lastTrain: Trajectory[] = [];
 
   const finish = (): SessionSummary => {
     const summary: SessionSummary = {
-      originalSkill: original,
-      bestSkill,
-      originalFiles: withDocument(config.files ?? [], original),
-      bestFiles,
+      originalSkill: original.skill,
+      bestSkill: current.skill,
+      originalFiles: original.files,
+      bestFiles: current.files,
       baseline,
-      best: bestScore,
+      best,
       steps,
       rejected,
       cancelled,
@@ -110,6 +114,43 @@ export async function trainSkill(config: TrainLoopConfig, deps: TrainerDeps): Pr
     return summary;
   };
 
+  const record = (step: StepRecord) => {
+    steps.push(step);
+    deps.emit({ type: "step", step });
+  };
+
+  const gate = async (
+    phase: Trajectory["phase"],
+    candidate: Variant,
+    attempt: Pick<Rejection, "edits" | "fileEdits" | "reasoning">,
+  ): Promise<GateOutcome> => {
+    const outcome = await pairedGate(config, deps, tasks.selection, phase, current, candidate);
+    if (outcome.accepted) {
+      current = candidate;
+      best = outcome.after;
+    } else {
+      rejected.push({ ...attempt, before: outcome.before, after: outcome.after, gateRuns: outcome.candidateRuns });
+    }
+    currentScore = outcome.accepted ? outcome.after : outcome.before;
+    return outcome;
+  };
+
+  const propose = (kind: "step" | "slow", learningRate: number, train: Trajectory[]) =>
+    deps.propose({
+      skill: current.skill,
+      kind,
+      learningRate,
+      budget: config.budget,
+      train,
+      rejected,
+      files: current.files,
+      emptyGate: config.gateOnEmptyRepo,
+      skillScope: config.skillScope ?? "general",
+      skillBrief: config.skillBrief,
+      auftrag: config.auftrag,
+      signal: config.signal,
+    });
+
   try {
     deps.emit({ type: "phase", phase: "baseline" });
     deps.emit({
@@ -118,11 +159,11 @@ export async function trainSkill(config: TrainLoopConfig, deps: TrainerDeps): Pr
         ? t("trainer.baselineEmpty", { count: tasks.selection.length })
         : t("trainer.baseline", { count: tasks.selection.length }),
     });
-    const baselineRuns = await batch(config, deps, tasks.selection, "baseline", current, currentFiles);
+    const baselineRuns = await runBatch(config, deps, jobsFor(tasks.selection, current), "baseline");
     baseline = aggregate(baselineRuns.map((run) => run.score));
     currentScore = baseline;
-    bestScore = baseline;
-    const baselineStep: StepRecord = {
+    best = baseline;
+    record({
       index: 0,
       kind: "baseline",
       reasoning: t("trainer.originalSkill"),
@@ -131,10 +172,8 @@ export async function trainSkill(config: TrainLoopConfig, deps: TrainerDeps): Pr
       selectionBefore: baseline,
       selectionAfter: baseline,
       accepted: false,
-      skill: current,
-    };
-    steps.push(baselineStep);
-    deps.emit({ type: "step", step: baselineStep });
+      skill: current.skill,
+    });
 
     for (let step = 0; step < config.steps; step += 1) {
       throwIfAborted(config.signal);
@@ -147,27 +186,14 @@ export async function trainSkill(config: TrainLoopConfig, deps: TrainerDeps): Pr
           ? t("trainer.trainingEmpty", { step: label, count: tasks.train.length })
           : t("trainer.training", { step: label, count: tasks.train.length }),
       });
-      const trainRuns = await batch(config, deps, tasks.train, "train", current, currentFiles);
+      const trainRuns = await runBatch(config, deps, jobsFor(tasks.train, current), "train");
       lastTrain = trainRuns;
 
       deps.emit({ type: "phase", phase: `optimize:${label}` });
-      const proposal = await deps.propose({
-        skill: current,
-        kind: "step",
-        learningRate: rate,
-        budget: config.budget,
-        train: trainRuns,
-        rejected,
-        files: currentFiles,
-        emptyGate: config.gateOnEmptyRepo,
-        skillScope: config.skillScope ?? "general",
-        skillBrief: config.skillBrief,
-        auftrag: config.auftrag,
-        signal: config.signal,
-      });
-      const report = applyProposal({ skill: current, files: currentFiles, proposal, learningRate: rate, budget: config.budget, translate: t });
+      const proposal = await propose("step", rate, trainRuns);
+      const report = applyProposal({ skill: current.skill, files: current.files, proposal, learningRate: rate, budget: config.budget, translate: t });
       if (report.applied.length === 0 && report.appliedFiles.length === 0) {
-        const skipped: StepRecord = {
+        record({
           index: step + 1,
           kind: "step",
           reasoning: proposal.reasoning || t("trainer.noApplicableEdit"),
@@ -177,10 +203,8 @@ export async function trainSkill(config: TrainLoopConfig, deps: TrainerDeps): Pr
           selectionBefore: currentScore,
           selectionAfter: null,
           accepted: false,
-          skill: current,
-        };
-        steps.push(skipped);
-        deps.emit({ type: "step", step: skipped });
+          skill: current.skill,
+        });
         deps.emit({ type: "log", message: t("trainer.skipGate", { step: label }) });
         continue;
       }
@@ -192,72 +216,32 @@ export async function trainSkill(config: TrainLoopConfig, deps: TrainerDeps): Pr
           ? t("trainer.gateEmpty", { step: label, count: tasks.selection.length })
           : t("trainer.gate", { step: label, count: tasks.selection.length }),
       });
-      const before = currentScore;
-      const selectionRuns = await batch(config, deps, tasks.selection, "gate", report.skill, report.files);
-      const after = aggregate(selectionRuns.map((run) => run.score));
-      const accepted = isImprovement(after.gate, before.gate);
-      if (accepted) {
-        current = report.skill;
-        currentFiles = report.files;
-        currentScore = after;
-        bestSkill = current;
-        bestFiles = currentFiles;
-        bestScore = after;
-        deps.emit({
-          type: "log",
-          message: t("trainer.accepted", { step: label, before: (before.gate * 100).toFixed(1), after: (after.gate * 100).toFixed(1) }),
-        });
-      } else {
-        rejected.push({
-          edits: report.applied,
-          fileEdits: report.appliedFiles,
-          before,
-          after,
-          reasoning: proposal.reasoning,
-          gateRuns: selectionRuns,
-        });
-        deps.emit({
-          type: "log",
-          message: t("trainer.rejected", { step: label, before: (before.gate * 100).toFixed(1), after: (after.gate * 100).toFixed(1) }),
-        });
-      }
-      const record: StepRecord = {
+      const outcome = await gate("gate", { skill: report.skill, files: report.files }, { edits: report.applied, fileEdits: report.appliedFiles, reasoning: proposal.reasoning });
+      deps.emit({
+        type: "log",
+        message: t(outcome.accepted ? "trainer.accepted" : "trainer.rejected", { step: label, comparison: describeComparison(outcome, t) }),
+      });
+      record({
         index: step + 1,
         kind: "step",
         reasoning: proposal.reasoning,
         applied: report.applied,
         appliedFiles: report.appliedFiles,
         skipped: report.skipped,
-        selectionBefore: before,
-        selectionAfter: after,
-        accepted,
-        skill: current,
-      };
-      steps.push(record);
-      deps.emit({ type: "step", step: record });
+        selectionBefore: outcome.before,
+        selectionAfter: outcome.after,
+        accepted: outcome.accepted,
+        skill: current.skill,
+      });
     }
 
     if (config.slowUpdate && lastTrain.length > 0) {
       throwIfAborted(config.signal);
       deps.emit({ type: "phase", phase: "slow" });
-      const proposal = await deps.propose({
-        skill: current,
-        kind: "slow",
-        learningRate: 1,
-        budget: config.budget,
-        train: lastTrain,
-        rejected,
-        files: currentFiles,
-        emptyGate: config.gateOnEmptyRepo,
-        skillScope: config.skillScope ?? "general",
-        skillBrief: config.skillBrief,
-        auftrag: config.auftrag,
-        signal: config.signal,
-      });
-      const report = applyProposal({ skill: current, files: currentFiles, proposal, learningRate: 1, budget: config.budget, slow: true, translate: t });
-      const candidate = report.skill;
-      if (candidate === current && report.appliedFiles.length === 0) {
-        const skipped: StepRecord = {
+      const proposal = await propose("slow", 1, lastTrain);
+      const report = applyProposal({ skill: current.skill, files: current.files, proposal, learningRate: 1, budget: config.budget, slow: true, translate: t });
+      if (report.skill === current.skill && report.appliedFiles.length === 0) {
+        record({
           index: config.steps + 1,
           kind: "slow",
           reasoning: proposal.reasoning || t("trainer.emptySlow"),
@@ -266,54 +250,39 @@ export async function trainSkill(config: TrainLoopConfig, deps: TrainerDeps): Pr
           selectionBefore: currentScore,
           selectionAfter: null,
           accepted: false,
-          skill: current,
-        };
-        steps.push(skipped);
-        deps.emit({ type: "step", step: skipped });
+          skill: current.skill,
+        });
       } else {
-        const before = currentScore;
-        const selectionRuns = await batch(config, deps, tasks.selection, "slow", candidate, report.files);
-        const after = aggregate(selectionRuns.map((run) => run.score));
-        const accepted = isImprovement(after.gate, before.gate);
         const tried = proposal.slow
           ? [...report.applied, { op: "append" as const, target: "", content: proposal.slow, why: "slow region" }]
           : report.applied;
-        if (accepted) {
-          current = candidate;
-          currentFiles = report.files;
-          currentScore = after;
-          bestSkill = current;
-          bestFiles = currentFiles;
-          bestScore = after;
-        } else {
-          rejected.push({
-            edits: tried,
-            fileEdits: report.appliedFiles,
-            before,
-            after,
-            reasoning: proposal.reasoning,
-            gateRuns: selectionRuns,
-          });
-        }
-        const record: StepRecord = {
+        const outcome = await gate("slow", { skill: report.skill, files: report.files }, { edits: tried, fileEdits: report.appliedFiles, reasoning: proposal.reasoning });
+        record({
           index: config.steps + 1,
           kind: "slow",
           reasoning: proposal.reasoning,
           applied: tried,
           appliedFiles: report.appliedFiles,
           skipped: report.skipped,
-          selectionBefore: before,
-          selectionAfter: after,
-          accepted,
-          skill: current,
-        };
-        steps.push(record);
-        deps.emit({ type: "step", step: record });
+          selectionBefore: outcome.before,
+          selectionAfter: outcome.after,
+          accepted: outcome.accepted,
+          skill: current.skill,
+        });
         deps.emit({
           type: "log",
-          message: accepted ? t("trainer.slowAccepted") : t("trainer.slowRejected"),
+          message: t(outcome.accepted ? "trainer.slowAccepted" : "trainer.slowRejected", { comparison: describeComparison(outcome, t) }),
         });
       }
+    }
+
+    if (current !== original) {
+      deps.emit({ type: "phase", phase: "final" });
+      deps.emit({ type: "log", message: t("trainer.finalStart", { count: tasks.selection.length }) });
+      const final = await pairedGate(config, deps, tasks.selection, "final", original, current);
+      baseline = final.before;
+      best = final.after;
+      deps.emit({ type: "log", message: t("trainer.final", { comparison: describeComparison(final, t) }) });
     }
   } catch (err) {
     if (isAbortError(err) || config.signal.aborted) {
@@ -326,38 +295,4 @@ export async function trainSkill(config: TrainLoopConfig, deps: TrainerDeps): Pr
   }
 
   return finish();
-}
-
-async function batch(
-  config: TrainLoopConfig,
-  deps: TrainerDeps,
-  tasks: TaskSpec[],
-  phase: Trajectory["phase"],
-  skill: string,
-  files: SkillFile[],
-): Promise<Trajectory[]> {
-  throwIfAborted(config.signal);
-  const controller = new AbortController();
-  const onParent = () => controller.abort(config.signal.reason);
-  if (config.signal.aborted) controller.abort(config.signal.reason);
-  else config.signal.addEventListener("abort", onParent, { once: true });
-  try {
-    return await mapPool(tasks, config.concurrency, (task) =>
-      deps.runAttempt({
-        phase,
-        ground: phase === "train" || !config.gateOnEmptyRepo ? "repo" : "empty",
-        skill,
-        files: withDocument(files, skill),
-        skillRoot: config.skillRoot ?? "",
-        taskPrompt: task.prompt,
-        model: config.targetModel,
-        signal: controller.signal,
-      }),
-    );
-  } catch (err) {
-    controller.abort();
-    throw err;
-  } finally {
-    config.signal.removeEventListener("abort", onParent);
-  }
 }

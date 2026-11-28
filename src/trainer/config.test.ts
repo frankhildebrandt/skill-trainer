@@ -52,12 +52,12 @@ describe("normalizeRequest", () => {
 it("accepts larger training schedules when the run budget is raised or removed", () => {
   const larger = request({ steps: 10, trainBatch: 8, selectionRepeats: 5, learningRate: 12 });
   expect(() => normalizeRequest(larger)).toThrow(/Laufbudget/);
-  expect(normalizeRequest({ ...larger, runBudget: 200 }).steps).toBe(10);
+  expect(normalizeRequest({ ...larger, runBudget: 205 }).steps).toBe(10);
   expect(normalizeRequest({ ...larger, runBudget: null }).runBudget).toBeNull();
 });
 
-it("counts optimizer and check-author calls in the scheduled run budget", () => {
-  expect(() => normalizeRequest(request({ runBudget: 3, verifyMode: "agent" }))).toThrow(/5 Agent-Läufe/);
+it("counts optimizer and check-author calls and both arms of paired gates in the run budget", () => {
+  expect(() => normalizeRequest(request({ runBudget: 3, verifyMode: "agent" }))).toThrow(/8 Agent-Läufe/);
 });
 
 it("requires a project for standalone create and pretraining, but not a test command", () => {
@@ -83,5 +83,5 @@ it("preserves explicit edit budgets and rejects invalid numeric limits", () => {
 it("localizes validation messages and numeric field labels", () => {
   expect(() => normalizeRequest(request({ steps: 0 }), "fr")).toThrow("Étapes : la valeur doit être un entier positif.");
   expect(() => normalizeRequest(request({ workspacePath: "" }), "nl")).toThrow("Kies de projectmap.");
-  expect(() => normalizeRequest(request({ runBudget: 3, verifyMode: "agent" }), "en")).toThrow("up to 5 agent runs");
+  expect(() => normalizeRequest(request({ runBudget: 3, verifyMode: "agent" }), "en")).toThrow("up to 8 agent runs");
 });
