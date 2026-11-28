@@ -5,7 +5,7 @@ section: Start
 order: 10
 ---
 
-Skill Trainer erstellt und verbessert Agent-Skills mit Cursor, Codex App Server oder OpenAI-kompatiblen APIs als Inference-Anbieter. Ein Skill besteht aus einer `SKILL.md` und optionalen Referenzen, Skripten oder weiteren Dateien. Die App kann diesen ganzen Ordner überarbeiten. Das Modell selbst bleibt unverändert.
+Skill Trainer erstellt und verbessert Agent-Skills mit Cursor, OpenAI (ChatGPT-Abo über den Codex App Server oder API-Schlüssel), Anthropic Claude oder OpenAI-kompatiblen APIs als Inference-Anbieter. Ein Skill besteht aus einer `SKILL.md` und optionalen Referenzen, Skripten oder weiteren Dateien. Die App kann diesen ganzen Ordner überarbeiten. Das Modell selbst bleibt unverändert.
 
 Beim Fine-Tuning bearbeitet ein Zielmodell deinen Auftrag in frischen Projektkopien. Ein zweites, als Optimierer eingesetztes Modell wertet die Ergebnisse aus und schlägt Änderungen am Skill vor. Neue Läufe der bisherigen Fassung und der Kandidatenfassung prüfen anschließend gepaart, ob der Kandidat besser abschneidet. Nur ein strikt besserer Kandidat wird innerhalb der Sitzung übernommen.
 

@@ -1,11 +1,11 @@
 ---
 title: Installation und Anmeldung
-description: Skill Trainer aus GitHub Releases installieren oder aus dem Repository starten und Cursor, Codex oder OpenAI-kompatible Endpunkte verbinden.
+description: Skill Trainer aus GitHub Releases installieren oder aus dem Repository starten und Cursor, OpenAI (ChatGPT-Abo oder API-Schlüssel), Anthropic Claude oder OpenAI-kompatible Endpunkte verbinden.
 section: Start
 order: 20
 ---
 
-Skill Trainer läuft als Electron-Desktop-App. Du installierst sie entweder aus einem [GitHub Release](https://github.com/frankhildebrandt/skill-trainer/releases) oder startest sie aus dem Repository. Als Inference-Anbieter wählst du Cursor, Codex App Server oder einen OpenAI-kompatiblen API-Endpunkt. Anmeldung beziehungsweise API-Schlüssel und verfügbare Modelle richten sich nach dem gewählten Anbieter.
+Skill Trainer läuft als Electron-Desktop-App. Du installierst sie entweder aus einem [GitHub Release](https://github.com/frankhildebrandt/skill-trainer/releases) oder startest sie aus dem Repository. Als Inference-Anbieter wählst du Cursor, OpenAI mit ChatGPT-Abo (Codex App Server) oder API-Schlüssel, Anthropic Claude mit API-Schlüssel oder einen OpenAI-kompatiblen API-Endpunkt. Anmeldung beziehungsweise API-Schlüssel und verfügbare Modelle richten sich nach dem gewählten Anbieter.
 
 Für Projektkopien braucht die App in jedem Fall **Git** und `tar` im `PATH`. Vorhandene `node_modules`-, `.venv`- und `venv`-Ordner kopiert sie unter macOS als APFS-Clone (`cp -cR`), unter Linux mit Reflink, wo das Dateisystem es kann (`cp -a --reflink=auto`). Klappt das nicht oder gibt es diesen Weg nicht, kopiert sie die Dateien normal. Die Kopie ist immer eigenständig und nie ein Link auf dein Original.
 
@@ -22,6 +22,8 @@ Unter Windows gelten derzeit diese Einschränkungen:
 - Ein vom Agenten geschriebenes Testskript `.skill-trainer/checks/run.sh` läuft mit `sh`. Dafür muss eine POSIX-Shell wie die aus Git for Windows im `PATH` liegen.
 - Prüfbefehle laufen in der Windows-Standardshell. Zeitlimit und Abbruch beenden den gestarteten Befehl, aber nicht sicher alle seine Hintergrundprozesse.
 - Die App sucht Codex als `codex.exe`. Bei einer npm-Installation setzt du `CODEX_APP_SERVER_BIN` auf den vollständigen Pfad zur ausführbaren Datei.
+- Bash-Befehle von Anthropic Claude laufen ohne Sandbox, weil das Claude Agent SDK unter Windows keine hat.
+- Die Umgebung der Login-Shell wird nicht geladen; siehe [Umgebung der installierten App](#umgebung-der-installierten-app).
 
 ## Installation aus GitHub Releases
 
@@ -54,7 +56,9 @@ Starte `skill-trainer-<Version>-win-x64-setup.exe`. Microsoft Defender SmartScre
 
 ### Umgebung der installierten App
 
-Aus Finder, Dock, Startmenü oder Desktop-Starter gestartet, erbt die App nicht die Umgebung deines Terminals. Das betrifft vor allem den `PATH` und API-Schlüssel wie `OPENAI_API_KEY`. Prüfbefehle wie `npm test` finden dann womöglich `npm` nicht, und OpenAI-kompatible Anbieter sehen ihren Schlüssel nicht. Starte die App in diesem Fall aus einem Terminal, in dem `PATH` und Schlüssel gesetzt sind, unter macOS zum Beispiel so:
+Aus Finder, Dock, Startmenü oder Desktop-Starter gestartet, erbt die App nicht die Umgebung deines Terminals. Das betrifft vor allem den `PATH` und API-Schlüssel wie `OPENAI_API_KEY` oder `ANTHROPIC_API_KEY`. Unter macOS und Linux startet die App deshalb beim Start einmal deine Login-Shell (`$SHELL -ilc`) und übernimmt deren Umgebung: Die `PATH`-Einträge der Shell kommen vor die bisherigen, fehlende Variablen werden ergänzt, bereits gesetzte Variablen überschreibt sie nicht. So finden Prüfbefehle wie `npm test` das in `~/.zshrc` oder `~/.profile` eingerichtete `npm`, und Anbieter sehen dort exportierte Schlüssel. Antwortet die Shell nicht innerhalb von 5 Sekunden oder schlägt sie fehl, startet die App mit ihrer bisherigen Umgebung und schreibt eine Zeile ins Log.
+
+Unter Windows oder wenn Variablen nur in einer bestimmten Terminalsitzung gesetzt sind, starte die App aus einem Terminal, in dem `PATH` und Schlüssel gesetzt sind, unter macOS zum Beispiel so:
 
 ```bash
 "/Applications/Skill Trainer.app/Contents/MacOS/Skill Trainer"
@@ -99,7 +103,7 @@ codex login
 codex login status
 ```
 
-`codex` muss für den Prozess verfügbar sein, der Skill Trainer startet. Die App sucht im `PATH` und in üblichen Installationsverzeichnissen; mit `CODEX_APP_SERVER_BIN` kannst du den vollständigen Pfad zur ausführbaren Datei vorgeben. Wähle dann im Trainingsformular **Inference-Anbieter → Codex App Server**. Die App übernimmt die vorhandene Codex-Anmeldung und lädt den Modellkatalog des App Servers. Du kannst dich auch über **Anmelden** in der App verbinden. Die [offizielle OpenAI-Dokumentation zur Authentifizierung](https://learn.chatgpt.com/docs/auth) erklärt die verfügbaren Anmeldearten.
+`codex` muss für den Prozess verfügbar sein, der Skill Trainer startet. Die App sucht im `PATH` und in üblichen Installationsverzeichnissen; mit `CODEX_APP_SERVER_BIN` kannst du den vollständigen Pfad zur ausführbaren Datei vorgeben. Wähle dann im Trainingsformular **Inference-Anbieter → OpenAI** und darunter **Anmeldung bei OpenAI → ChatGPT-Abo (Codex App Server)**. Die App übernimmt die vorhandene Codex-Anmeldung und lädt den Modellkatalog des App Servers. Du kannst dich auch über **Anmelden** in der App verbinden. Die [offizielle OpenAI-Dokumentation zur Authentifizierung](https://learn.chatgpt.com/docs/auth) erklärt die verfügbaren Anmeldearten.
 
 Skill Trainer startet den App Server selbst als lokalen Unterprozess und kommuniziert über `stdio`. Du musst keinen Server und keinen Port einrichten. Die gewählte Codex-Anmeldung bestimmt den Modellzugang und die Abrechnung.
 
@@ -107,9 +111,15 @@ Die Anbieterwahl gilt pro Trainings-Tab für Training, Optimierer, Entwürfe, Sk
 
 Edit- und Laufbudgets sind Grenzen der App; sie sind kein Geld- oder Tokenbudget.
 
+## Mit Anthropic Claude verbinden
+
+Erstelle in der [Claude Console](https://platform.claude.com) einen API-Schlüssel und setze ihn als `ANTHROPIC_API_KEY`, etwa in `~/.zshrc`, damit ihn auch die aus dem Dock gestartete App findet (siehe [Umgebung der installierten App](#umgebung-der-installierten-app)). Wähle dann **Inference-Anbieter → Anthropic Claude**. Den Variablennamen kannst du im Formular ändern, zum Beispiel auf `WORK_ANTHROPIC_KEY`; ein leeres Feld steht für `ANTHROPIC_API_KEY`. Die App bringt das Claude Agent SDK samt Claude-Code-Programm mit; eine eigene Installation von Claude Code ist nicht nötig.
+
+Eine Anmeldung über **Anmelden** gibt es hier nicht. Anthropic erlaubt Drittanbieter-Apps nicht, die claude.ai-Anmeldung oder Kontingente eines Claude-Abos wie Pro oder Max anzubieten. Skill Trainer verwendet deshalb nur den API-Schlüssel, auch wenn du auf demselben Rechner in Claude Code angemeldet bist, und bricht einen Lauf ab, falls die Sitzung eine andere Anmeldung meldet. Die API rechnet pro Token ab; jeder Trainingslauf, jeder Gate-Lauf und jeder Optimiereraufruf verursacht Kosten über deinen Console-Account.
+
 ## OpenAI, OpenRouter oder lokale Server verwenden
 
-Wähle im Trainingsformular den Anbieter. OpenAI und OpenRouter verwenden standardmäßig die Umgebungsvariablen `OPENAI_API_KEY` beziehungsweise `OPENROUTER_API_KEY`. Setze den Schlüssel in der Umgebung, aus der du `npm run dev` oder die [installierte App](#umgebung-der-installierten-app) startest. Im Formular steht nur der Variablenname; Schlüsselwerte werden nicht in Einstellungen oder Sitzungsdateien gespeichert.
+Wähle im Trainingsformular den Anbieter, für die OpenAI-API **Inference-Anbieter → OpenAI** mit **Anmeldung bei OpenAI → API-Schlüssel**. OpenAI und OpenRouter verwenden standardmäßig die Umgebungsvariablen `OPENAI_API_KEY` beziehungsweise `OPENROUTER_API_KEY`. Setze den Schlüssel in der Umgebung, aus der du `npm run dev` oder die [installierte App](#umgebung-der-installierten-app) startest. Im Formular steht nur der Variablenname; Schlüsselwerte werden nicht in Einstellungen oder Sitzungsdateien gespeichert.
 
 Bei Ollama, MLX und LM Studio starte zuerst den jeweiligen lokalen Server und lade ein Modell mit Tool-Calling-Unterstützung. Die App setzt passende lokale API-Basis-URLs ein, die du anpassen kannst. Bei einem Server ohne Anmeldung bleibt das Feld für die Schlüsselvariable leer. Trage in Zielmodell und Optimierer die Modell-ID des Servers ein oder wähle aus dessen Modellliste.
 

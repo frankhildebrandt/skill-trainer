@@ -11,7 +11,7 @@ npm run docs:dev
 
 Die Startseite stellt die App mit Screenshots vor. Unter `/skill-trainer/docs/` folgen Einstieg, Workflows, Prüfung, Ergebnisse und eine vollständige Referenz aller Einstellungen und Schalter. `npm run docs:check` prüft die Astro-Dateien; `npm run docs:build` baut die statische Website und prüft ihre internen Links. GitHub Actions prüft Website-Änderungen in Pull Requests und veröffentlicht sie nach einem Push auf `main` automatisch auf GitHub Pages.
 
-Trainiert eine `SKILL.md` gegen einen Projektordner und einen Auftrag. Als Inference-Anbieter stehen Cursor über das Cursor-SDK, Codex über den lokalen Codex App Server sowie OpenAI, OpenRouter und OpenAI-kompatible Endpunkte zur Auswahl. Die Electron-App verwendet den konfigurierten Modellzugang des gewählten Anbieters.
+Trainiert eine `SKILL.md` gegen einen Projektordner und einen Auftrag. Als Inference-Anbieter stehen Cursor über das Cursor-SDK, OpenAI (ChatGPT-Abo über den lokalen Codex App Server oder API-Schlüssel), Anthropic Claude über das Claude Agent SDK mit API-Schlüssel sowie OpenRouter und OpenAI-kompatible Endpunkte zur Auswahl. Die Electron-App verwendet den konfigurierten Modellzugang des gewählten Anbieters.
 
 Das Fine-Tuning folgt [SkillOpt](https://microsoft.github.io/SkillOpt/) von Microsoft Research: der Skill-Ordner ist der trainierbare Zustand, das Modell bleibt fest. Der Optimierer kann die gesamte `SKILL.md` umschreiben, Frontmatter ändern und Referenzen oder Skripte anlegen, ändern und löschen. Eine Fine-Tuning-Fassung wird nur behalten, wenn sie im gepaarten Gate gegen die frisch neu gemessene bisherige Fassung auf dem Hauptauftrag strikt besser abschneidet. Gleichstand zählt als Ablehnung.
 
@@ -19,8 +19,10 @@ Das Fine-Tuning folgt [SkillOpt](https://microsoft.github.io/SkillOpt/) von Micr
 
 Im Formular gilt der **Inference-Anbieter** pro Trainings-Tab für Zielmodell, Optimierer, Entwürfe, „Mit Modell füllen“ und die Erstellung des Testskripts. Cursor bleibt die Voreinstellung. Die Kopfzeile zeigt den Anbieter des aktiven Tabs; die Browser-Anmeldung gehört zu Cursor beziehungsweise Codex. OpenAI-kompatible Endpunkte verwenden ihre eigene Schlüsselkonfiguration.
 
-- **Codex App Server:** lokaler `codex app-server` mit vorhandener Codex-Anmeldung; Einrichtung unten unter **Start**.
-- **OpenAI:** `https://api.openai.com/v1`, Schlüssel aus `OPENAI_API_KEY`.
+- **OpenAI:** ein Eintrag, darunter die Wahl **Anmeldung bei OpenAI**:
+  - **ChatGPT-Abo (Codex App Server):** lokaler `codex app-server` mit vorhandener Codex-Anmeldung; Einrichtung unten unter **Start**.
+  - **API-Schlüssel:** `https://api.openai.com/v1`, Schlüssel aus `OPENAI_API_KEY`.
+- **Anthropic Claude:** Claude Agent SDK, nur mit API-Schlüssel aus `ANTHROPIC_API_KEY` (Variablenname anpassbar); Details unten.
 - **OpenRouter:** `https://openrouter.ai/api/v1`, Schlüssel aus `OPENROUTER_API_KEY`.
 - **Ollama:** `http://localhost:11434/v1` (Server mit `ollama serve` starten).
 - **MLX:** `http://localhost:8080/v1` (zum Beispiel `mlx_lm.server --model <Modell-ID>`).
@@ -30,6 +32,14 @@ Im Formular gilt der **Inference-Anbieter** pro Trainings-Tab für Zielmodell, O
 Für OpenAI-kompatible Endpunkte sind Basis-URL und Name der Schlüssel-Umgebungsvariable anpassbar. Die URL enthält das API-Präfix wie `/v1`, ohne `/chat/completions`. Setze benötigte Schlüssel vor dem App-Start in der Umgebung des App-Prozesses. Bei lokalen Servern ohne Anmeldung bleibt das Variablenfeld leer. Gespeichert werden nur URL und Variablenname, keine Schlüsselwerte.
 
 Bei Cursor stammt die Modellliste aus dem SDK, bei Codex aus `model/list` des App Servers. OpenAI-kompatible Endpunkte laden sie über `GET /models`; dort kannst du Modell-IDs auch direkt eingeben, falls ein Endpunkt keine Modellliste anbietet. Ein Anbieterwechsel setzt die bisherigen Modell-IDs zurück; wähle Zielmodell und Optimierer aus der neuen Liste oder trage die passende ID ein.
+
+### Anthropic Claude
+
+Anthropic Claude läuft über das [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview) und ausschließlich mit einem API-Schlüssel aus der [Claude Console](https://platform.claude.com). Eine Anmeldung mit einem Claude-Abo wie Pro oder Max gibt es nicht, weil Anthropic Drittanbieter-Apps nicht erlaubt, die claude.ai-Anmeldung oder Abo-Kontingente anzubieten. Die Nutzung wird pro Token über die API abgerechnet: Trainingsläufe, Gate, Optimierer, Testskripte und „Mit Modell füllen“ kosten jeweils Geld. Zur Auswahl stehen Claude Opus 5.5 (Voreinstellung), Sonnet 5.5, Haiku 5.5 und Fable 5.2; andere Modell-IDs lassen sich direkt eintragen.
+
+Die App erzwingt die Anmeldung per Schlüssel: Der Claude-Prozess bekommt eine eigene Umgebung, in der der Schlüssel die einzige Zugangsangabe ist, und einen leeren Konfigurationsordner, sodass keine gespeicherte Anmeldung greifen kann. Meldet die Sitzung eine andere Anmeldequelle als `ANTHROPIC_API_KEY`, bricht der Lauf mit einer Fehlermeldung ab. Einstellungen, Hooks, Skills, Plugins und MCP-Server aus `~/.claude` oder dem Projekt lädt die App nicht und speichert keine Claude-Sitzungen; eine vorhandene `CLAUDE.md` stellt sie bei Projektläufen dem Auftrag voran. Web-Werkzeuge sind abgeschaltet. Trainingsläufe haben Bash und die Werkzeuge zum Lesen, Schreiben, Bearbeiten und Suchen; die Dateiwerkzeuge bleiben in der Laufkopie. Bash läuft, wo das SDK eine Sandbox hat (macOS, Linux mit bubblewrap), in dieser Sandbox und schreibt nur in die Kopie und den Temp-Ordner; die Umgebung von Bash enthält keine Zugangsdaten. Im leeren Gate gibt es weder Shell noch eingebaute Werkzeuge, nur die eingeschränkten Dateiwerkzeuge der App. Entwürfe dürfen das Projekt nur lesen; Optimierung und Formularanalyse laufen ohne Werkzeuge. Erreicht ein Lauf 100 Modellrunden, zählt nur dieser Lauf als fehlgeschlagen; ein abgelehnter Schlüssel, ein unbekanntes Modell oder ein Ausführungsfehler beendet die Sitzung.
+
+### OpenAI-kompatible Endpunkte
 
 Die OpenAI-kompatible Anbindung verwendet [Chat Completions mit Function Calling](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create). Trainingsläufe haben Werkzeuge zum Lesen, Auflisten, Schreiben und Löschen von Dateien und in Projektkopien zum Ausführen von Shell-Befehlen. Im leeren Gate entfällt die Shell. Entwürfe dürfen das Projekt nur lesen; Optimierung und Formularanalyse erhalten ohne Projektanalyse keine Werkzeuge. Das gewählte Modell und der Server müssen Tool Calling unterstützen, damit der Agent die Codebase lesen und bearbeiten kann. Das gilt auch für [Ollama](https://docs.ollama.com/api/openai-compatibility), [MLX-LM](https://github.com/ml-explore/mlx-lm/blob/main/mlx_lm/server.py) und [LM Studio](https://lmstudio.ai/docs/developer/openai-compat). Antworten werden nach jeder abgeschlossenen Modellrunde angezeigt. Ratenlimits (HTTP 429), Serverfehler (5xx) und Netzwerkfehler wiederholt die App bis zu dreimal mit wachsender Wartezeit und beachtet `Retry-After`. Erreicht ein Agent-Lauf ein Modelllimit, also 100 Modellrunden, eine abgeschnittene oder leere Antwort oder ein volles Kontextfenster, zählt nur dieser Lauf als fehlgeschlagen; der Grund steht im Lauf. Anmelde- und Konfigurationsfehler wie HTTP 401, 403 oder 404 sowie Anbieterfehler, die nach den Wiederholungen bestehen bleiben, beenden die Sitzung mit einer Fehlermeldung.
 
@@ -71,9 +81,9 @@ Während der Läufe bekommt der Agent den Skill-Text direkt in den Prompt und de
 
 ## Sicherheit
 
-Prüfbefehle und Shell-Befehle der Agenten laufen als dein Benutzer, ohne Sandbox des Betriebssystems. Sie sehen dieselben Dateien wie du. Trainiere deshalb nur mit Projekten, Skills und Prüfskripten, denen du vertraust.
+Prüfbefehle und Shell-Befehle der Agenten laufen als dein Benutzer, ohne Sandbox des Betriebssystems. Ausnahme sind Bash-Befehle von Anthropic Claude, die, wo verfügbar, in der Sandbox des Claude Agent SDK laufen. Sie sehen dieselben Dateien wie du. Trainiere deshalb nur mit Projekten, Skills und Prüfskripten, denen du vertraust.
 
-- **Keine Schlüssel in Kindprozessen:** Prüfbefehle, das Shell-Werkzeug und die Git-Aufrufe des Trainers bekommen eine Umgebung ohne Zugangsdaten. Entfernt werden bekannte Variablen wie `OPENAI_API_KEY`, `CURSOR_API_KEY` oder `GITHUB_TOKEN`, alles, was auf `_KEY`, `_TOKEN`, `_SECRET`, `_PASSWORD` und Ähnliches endet, sowie die eingestellte Schlüsselvariable des Anbieters.
+- **Keine Schlüssel in Kindprozessen:** Prüfbefehle, das Shell-Werkzeug und die Git-Aufrufe des Trainers bekommen eine Umgebung ohne Zugangsdaten. Entfernt werden bekannte Variablen wie `OPENAI_API_KEY`, `CURSOR_API_KEY` oder `GITHUB_TOKEN`, alles, was auf `_KEY`, `_TOKEN`, `_SECRET`, `_PASSWORD` und Ähnliches endet, sowie die eingestellte Schlüsselvariable des Anbieters. Der Claude-Prozess erhält nur seinen eigenen Schlüssel und entfernt ihn aus der Umgebung seiner Bash-Befehle.
 - **Dateiwerkzeuge bleiben in der Laufkopie:** Pfade mit `..`, symbolische Links und `.git` werden abgewiesen. So kann ein Agent im leeren Gate keine Git-Konfiguration einschleusen, die der Trainer beim Diff ausführen würde. Git läuft zusätzlich ohne fsmonitor, Hooks und externe Diff-Treiber.
 - **Prozesse werden vollständig beendet:** Zeitlimit und Abbruch beenden die ganze Prozessgruppe eines Prüfbefehls, auch Hintergrundprozesse wie Dev-Server.
 - **Endpunkte:** Entfernte OpenAI-kompatible Endpunkte brauchen HTTPS; HTTP ist nur für `localhost`, `127.0.0.1` und `::1` erlaubt.
@@ -94,7 +104,7 @@ Fertige Installer liegen unter [Releases](https://github.com/frankhildebrandt/sk
 - **Linux:** `chmod +x skill-trainer-*.AppImage`, dann starten.
 - **Windows:** SmartScreen warnt; **Weitere Informationen → Trotzdem ausführen**.
 
-Updates gibt es nicht automatisch. Neue Versionen lädst du von der Release-Seite und installierst sie über die alte. Aus Finder, Dock oder Startmenü gestartet, erbt die App nicht den `PATH` und die Umgebungsvariablen deines Terminals. Prüfbefehle wie `npm test` oder Schlüssel wie `OPENAI_API_KEY` brauchen dann einen Start aus dem Terminal. Details und Einschränkungen unter Windows stehen in der [Installationsanleitung](https://frankhildebrandt.github.io/skill-trainer/docs/installation/).
+Updates gibt es nicht automatisch. Neue Versionen lädst du von der Release-Seite und installierst sie über die alte. Aus Finder, Dock oder einem Desktop-Menü gestartet, erbt die App nicht die Umgebung deines Terminals. Unter macOS und Linux liest sie deshalb beim Start einmal die Umgebung deiner Login-Shell (`$SHELL -ilc`, höchstens 5 Sekunden): `PATH`-Einträge wie der Ordner von `npm` kommen vorne hinzu, fehlende Variablen wie `OPENAI_API_KEY` oder `ANTHROPIC_API_KEY` werden ergänzt, bereits gesetzte bleiben unverändert. Schlägt das fehl, startet die App mit ihrer bisherigen Umgebung. Unter Windows entfällt dieser Schritt; dort startest du die App bei Bedarf aus einem Terminal. Details und Einschränkungen unter Windows stehen in der [Installationsanleitung](https://frankhildebrandt.github.io/skill-trainer/docs/installation/).
 
 ### Aus dem Quellcode
 
