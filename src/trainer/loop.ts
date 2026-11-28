@@ -9,6 +9,7 @@ import type {
   SessionSummary,
   SkillFile,
   StepRecord,
+  ProposalKind,
   TrainerEvent,
   Trajectory,
 } from "../shared/types";
@@ -33,7 +34,7 @@ export interface AttemptCall {
 
 export interface ProposeCall {
   skill: string;
-  kind: "step" | "slow" | "create" | "pretrain";
+  kind: ProposalKind;
   budget?: OptimizerBudget;
   skillBrief?: string;
   learningRate: number;

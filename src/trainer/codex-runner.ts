@@ -13,6 +13,9 @@ import { abortError, isAbortError } from "./abort";
 import { buildSkillFieldsPrompt, readSkillFields, type SkillFields } from "./skill-fields";
 import { runCodexTurn } from "./codex-turn";
 import { retryOnce } from "./retry-once";
+import { OPTIMIZER_TIMEOUT_MS } from "./timeouts";
+import { EDIT_OPS, FILE_EDIT_OPS } from "../shared/edit-ops";
+import { isDraftWorkflow } from "../shared/workflow";
 
 /** Executes a target model against its isolated attempt directory. */
 export async function executeWithCodex(input: ExecuteRequest): Promise<AgentTrace> {
@@ -31,14 +34,14 @@ export async function proposeWithCodex(
   input: ProposeCall & { model: string; cwd: string; onActivity?: (update: ActivityUpdate) => void; translate?: Translate },
 ): Promise<Proposal> {
   const t: Translate = input.translate ?? ((key, values) => translate("de", key, values));
-  const drafting = input.kind === "create" || input.kind === "pretrain";
+  const drafting = isDraftWorkflow(input.kind);
   if (drafting && !input.workspacePath?.trim()) throw new LocalizedError("trainer.chooseProject");
   const cwd = drafting ? input.workspacePath! : input.cwd;
   const prompt = buildOptimizerPrompt(input);
   const unread = t("runner.unreadCodebase");
   const text = await retryOnce(async (previous) => {
     const trace = await runCodexTurn({
-      cwd, model: input.model, signal: input.signal, timeoutMs: 12 * 60_000,
+      cwd, model: input.model, signal: input.signal, timeoutMs: OPTIMIZER_TIMEOUT_MS,
       prompt: previous ? `${prompt}\n\n${previous.problem === unread ? READ_AGAIN : JSON_AGAIN}` : prompt,
       onActivity: input.onActivity, settingSources: [], readOnly: true,
       ...(drafting ? { fs: rootedFs(cwd) } : {}), outputSchema: proposalSchema,
@@ -89,11 +92,11 @@ function object(properties: Record<string, unknown>): Record<string, unknown> {
 const proposalSchema = object({
   reasoning: { type: "string" },
   edits: { type: "array", items: object({
-    op: { type: "string", enum: ["append", "insert_after", "replace", "delete"] },
+    op: { type: "string", enum: [...EDIT_OPS] },
     content: { type: "string" }, target: { type: "string" }, why: { type: "string" },
   }) },
   files: { type: "array", items: object({
-    op: { type: "string", enum: ["write", "replace", "delete"] },
+    op: { type: "string", enum: [...FILE_EDIT_OPS] },
     path: { type: "string" }, content: { type: "string" }, target: { type: "string" },
     why: { type: "string" }, executable: { type: ["boolean", "null"] },
   }) },

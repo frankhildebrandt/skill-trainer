@@ -1,17 +1,24 @@
-import { restoreProvider } from "./provider";
+import { CURSOR_DEFAULT_MODEL, restoreProvider } from "./provider";
 import type { TrainRequest } from "./types";
-import { restoreBudget } from "./budget";
+import { DEFAULT_RUN_BUDGET, restoreBudget } from "./budget";
+import { isSkillWorkflow } from "./workflow";
 
-const DEFAULTS: TrainRequest = {
+/** The settings panel of a fresh install; also the fallback for every missing saved field. */
+export const DEFAULT_SETTINGS: TrainRequest = {
   provider: { kind: "cursor" },
+  workflow: "train",
+  skillName: "",
+  skillBrief: "",
+  trainAfterDraft: true,
+  runBudget: DEFAULT_RUN_BUDGET,
   skillPath: "",
   workspacePath: "",
   auftrag: "",
   extraTasks: "",
   verifyMode: "command",
   verifyCommand: "",
-  targetModel: "composer-2.5",
-  optimizerModel: "composer-2.5",
+  targetModel: CURSOR_DEFAULT_MODEL.id,
+  optimizerModel: CURSOR_DEFAULT_MODEL.id,
   steps: 2,
   trainBatch: 2,
   selectionRepeats: 3,
@@ -34,30 +41,30 @@ export function restoreSettings(raw: unknown): TrainRequest | null {
     ? extra.filter((line): line is string => typeof line === "string" && line.trim().length > 0).join("\n")
     : typeof extra === "string"
       ? extra
-      : DEFAULTS.extraTasks;
+      : DEFAULT_SETTINGS.extraTasks;
 
   return {
     provider,
-    workflow: record.workflow === "create" || record.workflow === "pretrain" ? record.workflow : "train",
+    workflow: isSkillWorkflow(record.workflow) ? record.workflow : "train",
     skillName: text(record.skillName, ""),
     skillBrief: text(record.skillBrief, ""),
     trainAfterDraft: record.trainAfterDraft !== false,
     budget: restoreBudget(record.budget),
-    runBudget: record.runBudget === null ? null : numberOr(record.runBudget, 48),
+    runBudget: record.runBudget === null ? null : numberOr(record.runBudget, DEFAULT_RUN_BUDGET),
     skillPath: text(record.skillPath, ""),
     workspacePath: text(record.workspacePath, ""),
     auftrag: text(record.auftrag, ""),
     extraTasks,
     verifyMode: record.verifyMode === "agent" ? "agent" : "command",
     verifyCommand: text(record.verifyCommand, ""),
-    targetModel: text(record.targetModel, provider.kind === "cursor" ? DEFAULTS.targetModel : ""),
-    optimizerModel: text(record.optimizerModel, provider.kind === "cursor" ? DEFAULTS.optimizerModel : ""),
-    steps: numberOr(record.steps, DEFAULTS.steps),
-    trainBatch: numberOr(record.trainBatch, DEFAULTS.trainBatch),
-    selectionRepeats: numberOr(record.selectionRepeats, DEFAULTS.selectionRepeats),
-    concurrency: numberOr(record.concurrency, DEFAULTS.concurrency),
-    learningRate: numberOr(record.learningRate, DEFAULTS.learningRate),
-    slowUpdate: typeof record.slowUpdate === "boolean" ? record.slowUpdate : DEFAULTS.slowUpdate,
+    targetModel: text(record.targetModel, provider.kind === "cursor" ? DEFAULT_SETTINGS.targetModel : ""),
+    optimizerModel: text(record.optimizerModel, provider.kind === "cursor" ? DEFAULT_SETTINGS.optimizerModel : ""),
+    steps: numberOr(record.steps, DEFAULT_SETTINGS.steps),
+    trainBatch: numberOr(record.trainBatch, DEFAULT_SETTINGS.trainBatch),
+    selectionRepeats: numberOr(record.selectionRepeats, DEFAULT_SETTINGS.selectionRepeats),
+    concurrency: numberOr(record.concurrency, DEFAULT_SETTINGS.concurrency),
+    learningRate: numberOr(record.learningRate, DEFAULT_SETTINGS.learningRate),
+    slowUpdate: typeof record.slowUpdate === "boolean" ? record.slowUpdate : DEFAULT_SETTINGS.slowUpdate,
     gateOnEmptyRepo: record.gateOnEmptyRepo === true,
     skillScope: record.skillScope === "specific" ? "specific" : "general",
     attemptTimeoutMin: minutes(record),
@@ -76,7 +83,7 @@ function minutes(record: Record<string, unknown>): number {
   if (typeof record.attemptTimeoutMs === "number" && Number.isFinite(record.attemptTimeoutMs)) {
     return Math.max(1, Math.round(record.attemptTimeoutMs / 60_000));
   }
-  return DEFAULTS.attemptTimeoutMin;
+  return DEFAULT_SETTINGS.attemptTimeoutMin;
 }
 
 function seconds(record: Record<string, unknown>): number {
@@ -86,7 +93,7 @@ function seconds(record: Record<string, unknown>): number {
   if (typeof record.verifyTimeoutMs === "number" && Number.isFinite(record.verifyTimeoutMs)) {
     return Math.max(1, Math.round(record.verifyTimeoutMs / 1000));
   }
-  return DEFAULTS.verifyTimeoutSec;
+  return DEFAULT_SETTINGS.verifyTimeoutSec;
 }
 
 function text(value: unknown, fallback: string): string {

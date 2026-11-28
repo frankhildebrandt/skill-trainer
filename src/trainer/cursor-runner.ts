@@ -14,6 +14,8 @@ import { extractProposal, proposalProblem, type Proposal } from "./json";
 import type { ProposeCall } from "./loop";
 import { buildOptimizerPrompt } from "./prompts";
 import { retryOnce } from "./retry-once";
+import { OPTIMIZER_TIMEOUT_MS } from "./timeouts";
+import { isDraftWorkflow } from "../shared/workflow";
 import { abortError, isAbortError } from "./abort";
 import { buildSkillFieldsPrompt, hasSkillFields, readSkillFields, type SkillFields } from "./skill-fields";
 
@@ -84,7 +86,7 @@ export async function proposeWithCursor(
 ): Promise<Proposal> {
   const t: Translate = input.translate ?? ((key, values) => translate("de", key, values));
   const prompt = buildOptimizerPrompt(input);
-  const drafting = input.kind === "create" || input.kind === "pretrain";
+  const drafting = isDraftWorkflow(input.kind);
   if (drafting && !input.workspacePath?.trim()) throw new LocalizedError("trainer.chooseProject");
   const text = await completeText(input.model, input.cwd, prompt, input.signal, input.onActivity, t, {
     provider: input.provider,
@@ -174,7 +176,7 @@ async function completeTextOnce(
       const result = await executeCompatibleAgent({
         provider, model, cwd: inspectDir || dir,
         prompt: `${prompt}\n\n${inspectDir ? "Read the repository with file tools before answering. " : ""}Reply with the JSON object only.${previous ? " Ensure the JSON is complete and matches the requested schema." : ""}`,
-        signal, timeoutMs: 12 * 60_000, onActivity, readOnly: true, noTools: !inspectDir,
+        signal, timeoutMs: OPTIMIZER_TIMEOUT_MS, onActivity, readOnly: true, noTools: !inspectDir,
       });
       if (result.status === "cancelled") throw abortError(options.abortKey ?? "runner.cancelled");
       if (inspectDir && result.toolCalls === 0) {

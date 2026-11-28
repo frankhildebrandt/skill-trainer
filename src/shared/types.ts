@@ -3,6 +3,11 @@ import type { TranslationKey, TranslationValues } from "./i18n";
 import type { Locale } from "./i18n/types";
 import type { CursorRunCatalog } from "./cursor-runs";
 import type { ActivityUpdate } from "./run-log";
+import type { EditOp, FileEditOp } from "./edit-ops";
+import type { DraftWorkflow, SkillWorkflow } from "./workflow";
+
+export type { EditOp, FileEditOp } from "./edit-ops";
+export type { DraftWorkflow, ProposalKind, SkillWorkflow } from "./workflow";
 
 export interface AggregateScore {
   gate: number;
@@ -24,8 +29,6 @@ export interface RunScore {
   durationMs: number;
   status: "finished" | "error" | "cancelled";
 }
-
-export type EditOp = "append" | "insert_after" | "replace" | "delete";
 
 export interface SkillEdit {
   op: EditOp;
@@ -50,7 +53,7 @@ export interface SkillFile {
 }
 
 export interface FileEdit {
-  op: "write" | "replace" | "delete";
+  op: FileEditOp;
   path: string;
   content: string;
   target?: string;
@@ -120,8 +123,6 @@ export type VerifyMode = "command" | "agent";
 /** `general`: reusable procedure. `specific`: this assignment may be written into the skill. */
 export type SkillScope = "general" | "specific";
 
-export type SkillWorkflow = "train" | "pretrain" | "create";
-
 export interface OptimizerBudget {
   unlimited: boolean;
   maxEditChars: number;
@@ -131,7 +132,7 @@ export interface OptimizerBudget {
 }
 
 export interface SkillDraft {
-  kind: "pretrain" | "create";
+  kind: DraftWorkflow;
   reasoning: string;
   skill: string;
   files: SkillFile[];

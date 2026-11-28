@@ -1,12 +1,12 @@
 import type { ProviderConfig } from "../shared/provider";
-import { isProviderKind, restoreProvider } from "../shared/provider";
+import { CURSOR_DEFAULT_MODEL, isKnownProvider, restoreProvider } from "../shared/provider";
 import { listCompatibleModels } from "../trainer/openai-runner";
 import { LocalizedError, localizedMessage } from "../shared/localized-error";
 import { app, BrowserWindow, dialog, ipcMain, shell, type IpcMainInvokeEvent } from "electron";
 import { Cursor, CursorAgentError } from "@cursor/sdk";
 import fs from "node:fs/promises";
 import path from "node:path";
-import type { AuthStatus, ModelOption, SessionEvent, SessionSummary, SkillDraft, TrainRequest, TrainerEvent, Trajectory } from "../shared/types";
+import type { AuthStatus, LocalizedLabel, ModelOption, ProposalKind, SessionEvent, SessionSummary, SkillDraft, TrainRequest, TrainerEvent, Trajectory } from "../shared/types";
 import { aggregate } from "../shared/score";
 import { isLocale, resolveLocale, translate, type Locale, type TranslationKey } from "../shared/i18n";
 import { readSavedLocale, writeSavedLocale } from "./locale-store";
@@ -342,9 +342,10 @@ function sessionProposer(
   let counter = 0;
   return async (input) => {
     const runId = `optimizer-${++counter}`;
-    const title = input.kind === "create" ? t("backend.createSkill") : input.kind === "pretrain" ? t("backend.pretraining") : input.kind === "slow" ? t("backend.slowOptimizer") : t("backend.optimizer", { count: counter });
+    const label = optimizerLabel(input.kind, counter);
+    const title = t(label.key, label.values);
     emit({ type: "log", message: t(config.budget.unlimited ? "backend.optimizeUnlimited" : "backend.optimizeConfigured", { title }) });
-    emit({ type: "run_activity", runId, title, label: { key: input.kind === "create" ? "backend.createSkill" : input.kind === "pretrain" ? "backend.pretraining" : input.kind === "slow" ? "backend.slowOptimizer" : "backend.optimizer", values: { count: counter } } });
+    emit({ type: "run_activity", runId, title, label });
     const cwd = path.join(sessionDir, "optimizer", runId);
     await fs.mkdir(cwd, { recursive: true });
     try {
@@ -358,6 +359,18 @@ function sessionProposer(
       throw err;
     }
   };
+}
+
+const OPTIMIZER_LABELS: Record<ProposalKind, TranslationKey> = {
+  create: "backend.createSkill",
+  pretrain: "backend.pretraining",
+  slow: "backend.slowOptimizer",
+  step: "backend.optimizer",
+};
+
+/** Names the optimizer agent tab; numbered step optimizers use the call counter. */
+function optimizerLabel(kind: ProposalKind, count: number): LocalizedLabel {
+  return { key: OPTIMIZER_LABELS[kind], values: { count } };
 }
 
 interface Grading {
@@ -567,8 +580,7 @@ function parseSessionId(value: unknown): string {
 }
 
 function parseProvider(value: unknown): ProviderConfig {
-  const kind = typeof value === "string" ? value : value && typeof value === "object" ? (value as Record<string, unknown>).kind : undefined;
-  if (value !== undefined && !isProviderKind(kind)) throw new Error(t("trainer.unknownProvider"));
+  if (!isKnownProvider(value)) throw new Error(t("trainer.unknownProvider"));
   return restoreProvider(value);
 }
 
@@ -626,13 +638,13 @@ async function listModels(provider: ProviderConfig = { kind: "cursor" }): Promis
       id: model.id,
       label: model.displayName || model.id,
     }));
-    if (!options.some((model) => model.id === "composer-2.5")) {
-      options.unshift({ id: "composer-2.5", label: "Composer 2.5" });
+    if (!options.some((model) => model.id === CURSOR_DEFAULT_MODEL.id)) {
+      options.unshift({ ...CURSOR_DEFAULT_MODEL });
     }
     return { models: options };
   } catch (err) {
     return {
-      models: provider && provider.kind !== "cursor" ? [] : [{ id: "composer-2.5", label: "Composer 2.5" }],
+      models: provider && provider.kind !== "cursor" ? [] : [{ ...CURSOR_DEFAULT_MODEL }],
       error: explain(err).message,
     };
   }

@@ -1,4 +1,4 @@
-import { DEFAULT_BUDGET } from "@shared/budget";
+import { DEFAULT_BUDGET, DEFAULT_RUN_BUDGET } from "@shared/budget";
 import type { OptimizerBudget, TrainRequest } from "@shared/types";
 import { NumberField } from "./NumberField";
 import { useI18n } from "./i18n";
@@ -14,7 +14,7 @@ export function BudgetFields({
 }) {
   const { t } = useI18n();
   const budget = form.budget ?? DEFAULT_BUDGET;
-  const runBudget = form.runBudget === undefined ? 48 : form.runBudget;
+  const runBudget = form.runBudget === undefined ? DEFAULT_RUN_BUDGET : form.runBudget;
   function setBudget(patch: Partial<OptimizerBudget>) {
     onChange({ ...form, budget: { ...budget, ...patch } });
   }
@@ -44,7 +44,7 @@ export function BudgetFields({
         <input
           type="checkbox"
           checked={runBudget === null}
-          onChange={(event) => onChange({ ...form, runBudget: event.target.checked ? null : 48 })}
+          onChange={(event) => onChange({ ...form, runBudget: event.target.checked ? null : DEFAULT_RUN_BUDGET })}
         />
         {t("form.unlimitedRuns")}
       </label>

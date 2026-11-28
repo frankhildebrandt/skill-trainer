@@ -1,8 +1,9 @@
-import { isProviderKind, restoreProvider, type ProviderConfig } from "../shared/provider";
+import { isKnownProvider, restoreProvider, type ProviderConfig } from "../shared/provider";
 import { translate, type Locale, type Translate } from "../shared/i18n";
-import { DEFAULT_BUDGET } from "../shared/budget";
+import { DEFAULT_BUDGET, DEFAULT_RUN_BUDGET } from "../shared/budget";
+import { isSkillWorkflow } from "../shared/workflow";
 import { estimateRuns } from "../shared/estimate";
-import type { OptimizerBudget, SkillScope, SkillWorkflow, TrainRequest } from "../shared/types";
+import type { OptimizerBudget, SkillScope, SkillWorkflow, TrainRequest, VerifyMode } from "../shared/types";
 import { extraLines } from "./tasks";
 
 export interface NormalizedTrain {
@@ -17,7 +18,7 @@ export interface NormalizedTrain {
   workspacePath: string;
   auftrag: string;
   extraTasks: string[];
-  verifyMode: "command" | "agent";
+  verifyMode: VerifyMode;
   verifyCommand: string;
   targetModel: string;
   optimizerModel: string;
@@ -35,10 +36,9 @@ export interface NormalizedTrain {
 
 export function normalizeRequest(request: TrainRequest, locale: Locale = "de"): NormalizedTrain {
   const t: Translate = (key, values) => translate(locale, key, values);
-  const kind = typeof request.provider === "string" ? request.provider : request.provider?.kind;
-  if (request.provider !== undefined && !isProviderKind(kind)) throw new Error(t("trainer.unknownProvider"));
+  if (!isKnownProvider(request.provider)) throw new Error(t("trainer.unknownProvider"));
   const workflow = request.workflow ?? "train";
-  if (!["train", "pretrain", "create"].includes(workflow)) throw new Error(t("trainer.unknownWorkflow"));
+  if (!isSkillWorkflow(workflow)) throw new Error(t("trainer.unknownWorkflow"));
   const trainAfterDraft = workflow === "train" || request.trainAfterDraft !== false;
   const skillName = request.skillName?.trim() ?? "";
   const skillBrief = request.skillBrief?.trim() ?? "";
@@ -74,7 +74,7 @@ export function normalizeRequest(request: TrainRequest, locale: Locale = "de"): 
   const attemptTimeoutMin = positiveInt(request.attemptTimeoutMin, t("trainer.attemptTimeout"), t);
   const verifyTimeoutSec = positiveInt(request.verifyTimeoutSec, t("trainer.verifyTimeout"), t);
   const budget = normalizeBudget(request.budget, t);
-  const runBudget = request.runBudget === null ? null : positiveInt(request.runBudget ?? 48, t("trainer.runBudget"), t);
+  const runBudget = request.runBudget === null ? null : positiveInt(request.runBudget ?? DEFAULT_RUN_BUDGET, t("trainer.runBudget"), t);
   const extras = extraLines(request.extraTasks ?? "");
   const estimate = trainAfterDraft
     ? estimateRuns({ steps, trainBatch, selectionRepeats, slowUpdate: Boolean(request.slowUpdate) })

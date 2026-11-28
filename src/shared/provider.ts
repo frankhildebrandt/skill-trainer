@@ -10,6 +10,9 @@ export const PROVIDERS = {
 } as const;
 
 export type ProviderKind = keyof typeof PROVIDERS;
+
+/** Cursor model that is always offered, even when the catalog cannot be loaded. */
+export const CURSOR_DEFAULT_MODEL = { id: "composer-2.5", label: "Composer 2.5" } as const;
 export interface ProviderConfig {
   kind: ProviderKind;
   baseUrl?: string;
@@ -19,6 +22,13 @@ export interface ProviderConfig {
 
 export function isProviderKind(value: unknown): value is ProviderKind {
   return typeof value === "string" && Object.hasOwn(PROVIDERS, value);
+}
+
+/** True when a saved or IPC provider value is absent (Cursor) or names a known provider kind. */
+export function isKnownProvider(value: unknown): boolean {
+  if (value === undefined) return true;
+  const kind = typeof value === "string" ? value : value && typeof value === "object" ? (value as Record<string, unknown>).kind : undefined;
+  return isProviderKind(kind);
 }
 
 /** Restores endpoint configurations and the original Cursor/Codex string settings. */

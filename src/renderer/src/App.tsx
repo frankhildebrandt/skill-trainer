@@ -1,4 +1,7 @@
-import { PROVIDERS, restoreProvider, type ProviderKind } from "@shared/provider";
+import { CURSOR_DEFAULT_MODEL, PROVIDERS, restoreProvider, type ProviderKind } from "@shared/provider";
+import { DEFAULT_RUN_BUDGET } from "@shared/budget";
+import { DEFAULT_SETTINGS } from "@shared/settings";
+import { isDraftWorkflow } from "@shared/workflow";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { LANGUAGE_NAMES, SUPPORTED_LOCALES, type Locale, type Translate } from "@shared/i18n";
 import { useI18n } from "./i18n";
@@ -87,39 +90,12 @@ function newTrainingTab(ordinal: number, form: TrainRequest): TrainingTab {
   return { id: crypto.randomUUID(), ordinal, initialForm: structuredClone(form) };
 }
 
-const EMPTY: TrainRequest = {
-  provider: { kind: "cursor" },
-  workflow: "train",
-  skillName: "",
-  skillBrief: "",
-  trainAfterDraft: true,
-  runBudget: 48,
-  skillPath: "",
-  workspacePath: "",
-  auftrag: "",
-  extraTasks: "",
-  verifyMode: "command",
-  verifyCommand: "",
-  targetModel: "composer-2.5",
-  optimizerModel: "composer-2.5",
-  steps: 2,
-  trainBatch: 2,
-  selectionRepeats: 3,
-  concurrency: 2,
-  learningRate: 3,
-  slowUpdate: true,
-  gateOnEmptyRepo: false,
-  skillScope: "general",
-  attemptTimeoutMin: 12,
-  verifyTimeoutSec: 180,
-};
-
 export function App() {
   const { locale, setLocale, t, saveError } = useI18n();
   const api = window.trainer;
   const [loggingInFor, setLoggingInFor] = useState<BuiltinProvider | null>(null);
   const [authByProvider, setAuthByProvider] = useState<Record<BuiltinProvider, AuthStatus | null>>({ cursor: null, codex: null });
-  const [catalogs, setCatalogs] = useState<ProviderCatalogs>({ cursor: { models: [{ id: "composer-2.5", label: "Composer 2.5" }] }, codex: { models: [] } });
+  const [catalogs, setCatalogs] = useState<ProviderCatalogs>({ cursor: { models: [CURSOR_DEFAULT_MODEL] }, codex: { models: [] } });
   const [tabs, setTabs] = useState<TrainingTab[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [snapshots, setSnapshots] = useState<Record<string, TabSnapshot>>({});
@@ -145,12 +121,12 @@ export function App() {
     }
     void api.loadSettings().then((saved) => {
       if (cancelled) return;
-      const tab = newTrainingTab(++ordinals.current, saved ?? EMPTY);
+      const tab = newTrainingTab(++ordinals.current, saved ?? DEFAULT_SETTINGS);
       setTabs([tab]);
       setActiveId(tab.id);
     }).catch(() => {
       if (cancelled) return;
-      const tab = newTrainingTab(++ordinals.current, EMPTY);
+      const tab = newTrainingTab(++ordinals.current, DEFAULT_SETTINGS);
       setTabs([tab]);
       setActiveId(tab.id);
     });
@@ -188,7 +164,7 @@ export function App() {
   }
 
   function addTab() {
-    const source = (activeId && snapshots[activeId]?.form) || tabs.find((tab) => tab.id === activeId)?.initialForm || EMPTY;
+    const source = (activeId && snapshots[activeId]?.form) || tabs.find((tab) => tab.id === activeId)?.initialForm || DEFAULT_SETTINGS;
     const tab = newTrainingTab(++ordinals.current, source);
     setTabs((prev) => [...prev, tab]);
     setActiveId(tab.id);
@@ -205,7 +181,7 @@ export function App() {
       const index = prev.findIndex((tab) => tab.id === id);
       const remaining = prev.filter((tab) => tab.id !== id);
       if (remaining.length === 0) {
-        const form = snapshots[id]?.form ?? prev[index]?.initialForm ?? EMPTY;
+        const form = snapshots[id]?.form ?? prev[index]?.initialForm ?? DEFAULT_SETTINGS;
         const tab = newTrainingTab(++ordinals.current, form);
         setActiveId(tab.id);
         return [tab];
@@ -557,7 +533,7 @@ function TrainingSession({
     });
   }, [sessionId, tabLabelText, tabState.status, tabState.tone, running, form]);
 
-  const hasDraft = form.workflow === "create" || form.workflow === "pretrain";
+  const hasDraft = isDraftWorkflow(form.workflow);
   const fineTune = !hasDraft || form.trainAfterDraft !== false;
   const estimate = useMemo(() => {
     const train = fineTune ? estimateRuns(form) : { attempts: 0, optimizer: 0 };
@@ -730,7 +706,7 @@ function TrainingSession({
               {t("app.estimate", { total: estimate.total, attempts: estimate.attempts, optimizer: estimate.optimizer })}
               {estimate.checks ? ` · ${t("app.checkEstimate", { count: estimate.checks })}` : ""}
             </p>
-            {form.runBudget !== null && estimate.total > (form.runBudget ?? 48) ? (
+            {form.runBudget !== null && estimate.total > (form.runBudget ?? DEFAULT_RUN_BUDGET) ? (
               <p className="budget-error" role="status">{t("app.budgetExceeded")}</p>
             ) : null}
             <div className="actions">

@@ -1,4 +1,5 @@
-import type { FileEdit, OptimizerBudget, Rejection, SkillEdit, SkillFile, Trajectory } from "../shared/types";
+import type { FileEdit, OptimizerBudget, ProposalKind, Rejection, SkillEdit, SkillFile, Trajectory } from "../shared/types";
+import { isDraftWorkflow } from "../shared/workflow";
 import { DEFAULT_BUDGET } from "../shared/budget";
 
 export function buildTargetPrompt(input: {
@@ -63,7 +64,7 @@ ${input.auftrag}
 
 export function buildOptimizerPrompt(input: {
   skill: string;
-  kind: "step" | "slow" | "create" | "pretrain";
+  kind: ProposalKind;
   learningRate: number;
   train: Trajectory[];
   rejected: Rejection[];
@@ -106,7 +107,7 @@ export function buildOptimizerPrompt(input: {
   const slowHint = input.kind === "slow"
     ? `This is a slow update. Put the durable lesson in the "slow" string (plain markdown${budget.unlimited ? " without a harness length limit" : `, at most ${Math.min(budget.maxEditChars, budget.maxAddedChars)} characters`}). You may also propose edits and file operations within the budget above.`
     : `Leave "slow" as an empty string.`;
-  const drafting = input.kind === "create" || input.kind === "pretrain";
+  const drafting = isDraftWorkflow(input.kind);
   const draftHint = input.kind === "create"
     ? `Create a new skill folder from the brief below, only after you have read the repository. There are no rollout results yet. Write the complete SKILL.md using a "write" operation in "files", plus any useful references, scripts, or assets. Give SKILL.md YAML frontmatter with a name and a description that explains when to use it.`
     : input.kind === "pretrain"
