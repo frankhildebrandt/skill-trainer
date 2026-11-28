@@ -25,6 +25,8 @@ import { buildCheckAuthorPrompt } from "../trainer/prompts";
 import { readSavedSettings, writeSavedSettings } from "./settings-store";
 import { loadSkillBundle, sameBundle, writeSkillTree, type SkillBundle } from "../trainer/skill-bundle";
 import { runVerify } from "../trainer/verify";
+import { markSecretEnv } from "../trainer/child-env";
+import { checkedKeyEnv } from "../trainer/provider-endpoint";
 import { saveSkillOutput } from "../trainer/skill-output";
 import { listProjectSkills } from "../trainer/project-skills";
 import { listRepoRuns } from "../trainer/repo-runs";
@@ -578,12 +580,7 @@ async function readAuth(provider: ProviderConfig = { kind: "cursor" }): Promise<
       return { state: "error", email: null, via: "none", message: explain(error).message };
     }
   }
-  if (provider.kind !== "cursor") {
-    const env = provider.apiKeyEnv?.trim();
-    const authenticated = !env || Boolean(process.env[env]?.trim());
-    return { state: authenticated ? "logged-in" : "logged-out", email: null, via: env && authenticated ? "env" : "none",
-      ...(!authenticated ? { message: t("provider.missingKey", { name: env! }) } : {}) };
-  }
+  if (provider.kind !== "cursor") return readKeyAuth(provider);
   const viaEnv = Boolean(process.env.CURSOR_API_KEY?.trim());
   try {
     const status = await Cursor.auth.status();
@@ -597,6 +594,20 @@ async function readAuth(provider: ProviderConfig = { kind: "cursor" }): Promise<
   }
   if (viaEnv) return { state: "logged-in", email: null, via: "env" };
   return { state: "logged-out", email: null, via: "none" };
+}
+
+/** Endpoint providers are authenticated when their key variable, if any, is set. */
+function readKeyAuth(provider: ProviderConfig): AuthStatus {
+  let env: string | undefined;
+  try {
+    env = checkedKeyEnv(provider.apiKeyEnv);
+  } catch (error) {
+    return { state: "error", email: null, via: "none", message: explain(error).message };
+  }
+  if (env) markSecretEnv(env);
+  const authenticated = !env || Boolean(process.env[env]?.trim());
+  return { state: authenticated ? "logged-in" : "logged-out", email: null, via: env && authenticated ? "env" : "none",
+    ...(!authenticated ? { message: t("provider.missingKey", { name: env! }) } : {}) };
 }
 
 async function listModels(provider: ProviderConfig = { kind: "cursor" }): Promise<{ models: ModelOption[]; error?: string }> {

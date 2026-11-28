@@ -390,6 +390,11 @@ describe("compatible providers alongside Codex", () => {
     await expect(mocks.handlers.get("models:list")!(null, config)).resolves.toEqual({ models: [], error: "offline" });
   });
 
+  it("reports malformed key variable names instead of reading them", async () => {
+    const config = { kind: "compatible", baseUrl: "http://localhost:8000/v1", apiKeyEnv: "not-valid" };
+    await expect(mocks.handlers.get("auth:status")!(null, config)).resolves.toMatchObject({ state: "error", message: expect.stringContaining("Ungültiger Name") });
+  });
+
   it("preserves endpoint configuration for analysis and optimization", async () => {
     const provider = { kind: "ollama" as const, baseUrl: "http://localhost:11435/v1", apiKeyEnv: "" };
     const skillPath = path.join(root, "existing");

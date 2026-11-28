@@ -6,24 +6,18 @@ import { LocalizedError } from "../shared/localized-error";
 import type { ModelOption } from "../shared/types";
 import type { AgentTrace, ExecuteRequest } from "./attempt";
 import { runVerify } from "./verify";
+import { markSecretEnv } from "./child-env";
+import { checkedBaseUrl, checkedKeyEnv } from "./provider-endpoint";
 import { isReservedName, resolveWorkspacePath } from "./workspace-path";
 
 export function endpoint(config: ProviderConfig, resource: string): string {
-  const provider = restoreProvider(config);
-  let url: URL;
-  try {
-    url = new URL(provider.baseUrl!.trim().replace(/\/+$/, "") + "/");
-  } catch {
-    throw new LocalizedError("provider.invalidUrl");
-  }
-  if (!["http:", "https:"].includes(url.protocol) || url.username || url.password || url.search || url.hash) {
-    throw new LocalizedError("provider.invalidUrl");
-  }
-  return new URL(resource, url).href;
+  return new URL(resource, checkedBaseUrl(restoreProvider(config).baseUrl!)).href;
 }
 
+/** Reads the configured key and marks its variable so child processes never inherit it. */
 function headers(config: ProviderConfig): Record<string, string> {
-  const env = restoreProvider(config).apiKeyEnv?.trim();
+  const env = checkedKeyEnv(restoreProvider(config).apiKeyEnv);
+  if (env) markSecretEnv(env);
   const key = env ? process.env[env]?.trim() : undefined;
   if (env && !key) throw new LocalizedError("provider.missingKey", { name: env });
   return { "Content-Type": "application/json", ...(key ? { Authorization: `Bearer ${key}` } : {}) };
