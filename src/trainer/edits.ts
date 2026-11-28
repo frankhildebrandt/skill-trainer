@@ -19,8 +19,15 @@ export interface ApplyResult {
   skill: string;
   applied: SkillEdit[];
   skipped: SkippedEdit[];
+  /** Characters the applied edits added, as counted against `maxAddedChars`. */
+  added: number;
 }
 
+/**
+ * Applies text edits in order within the learning-rate limit and the character
+ * budgets. An edit that misses its target, exceeds a budget or would leave the
+ * skill empty is skipped with a reason instead of failing the whole proposal.
+ */
 export function applyEdits(skill: string, edits: SkillEdit[], options: ApplyOptions): ApplyResult {
   const t: Translate = options.translate ?? ((key, values) => translateMessage("de", key, values));
   const limit = Math.max(0, options.limit);
@@ -37,7 +44,9 @@ export function applyEdits(skill: string, edits: SkillEdit[], options: ApplyOpti
       continue;
     }
     const outcome = applyOne(next, edit, maxAdded - added, maxEditChars, options.protectSlowRegion !== false, t);
-    if (outcome.ok) {
+    if (outcome.ok && !outcome.skill.trim()) {
+      skipped.push({ edit, reason: t("files.emptySkillDocument") });
+    } else if (outcome.ok) {
       next = outcome.skill;
       added += outcome.added;
       applied.push(edit);
@@ -46,7 +55,7 @@ export function applyEdits(skill: string, edits: SkillEdit[], options: ApplyOpti
     }
   }
 
-  return { skill: next, applied, skipped };
+  return { skill: next, applied, skipped, added };
 }
 
 export function setSlowRegion(skill: string, lessons: string, maxChars = 2000): string {

@@ -6,7 +6,11 @@ import { applyEdits, setSlowRegion } from "./edits";
 import type { Proposal } from "./json";
 import { applyFileEdits, withDocument } from "./skill-bundle";
 
-/** Applies a proposal consistently to a complete skill folder in every workflow. */
+/**
+ * Applies a proposal consistently to a complete skill folder in every workflow. In
+ * training, a SKILL.md file operation draws on the same learning rate and added-
+ * character budget as text edits; drafts and the unlimited optimizer rewrite freely.
+ */
 export function applyProposal(input: {
   skill: string;
   files: SkillFile[];
@@ -14,6 +18,7 @@ export function applyProposal(input: {
   learningRate: number;
   budget?: OptimizerBudget;
   slow?: boolean;
+  draft?: boolean;
   translate?: Translate;
 }) {
   const budget = input.budget ?? DEFAULT_BUDGET;
@@ -28,9 +33,13 @@ export function applyProposal(input: {
     protectSlowRegion: false,
     translate: input.translate,
   });
+  const documentBudget = input.draft || budget.unlimited
+    ? undefined
+    : { edits: input.learningRate - text.applied.length, addedChars: budget.maxAddedChars - text.added };
   const files = applyFileEdits(withDocument(input.files, text.skill), input.proposal.files ?? [], cap(budget.maxFileEdits), {
     maxFileChars: cap(budget.maxFileChars),
     allowSkillDocument: true,
+    documentBudget,
     translate: input.translate,
   });
   const skill = files.files.find((file) => file.path === "SKILL.md")?.text ?? text.skill;

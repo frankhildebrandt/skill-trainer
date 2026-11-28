@@ -99,6 +99,13 @@ export interface FileApplyOptions {
   translate?: Translate;
   maxFileChars?: number;
   allowSkillDocument?: boolean;
+  /** Remaining text-edit budget a SKILL.md file operation draws from; unbounded when absent. */
+  documentBudget?: DocumentBudget;
+}
+
+export interface DocumentBudget {
+  edits: number;
+  addedChars: number;
 }
 
 export function applyFileEdits(files: SkillFile[], edits: FileEdit[], limit: number, options: FileApplyOptions = {}): FileApplyResult {
@@ -120,12 +127,38 @@ export function applyFileEdits(files: SkillFile[], edits: FileEdit[], limit: num
       skipped.push({ edit: asSkillEdit(edit), reason: t("files.skillDocumentViaText") });
       continue;
     }
-    const outcome = applyFile(next, { ...edit, path: relative }, options.maxFileChars ?? MAX_WRITE_CHARS, t);
+    const apply = () => applyFile(next, { ...edit, path: relative }, options.maxFileChars ?? MAX_WRITE_CHARS, t);
+    const outcome = relative === "SKILL.md" && options.documentBudget
+      ? withinDocumentBudget(next, options.documentBudget, apply, t)
+      : apply();
     if (outcome.ok) applied.push({ ...edit, path: relative });
     else skipped.push({ edit: asSkillEdit(edit), reason: outcome.reason });
   }
   return { files: next, applied, skipped };
 }
+
+/**
+ * Applies a SKILL.md file operation only while the text-edit budget allows: it costs
+ * one edit plus the characters the document grows by. Over budget, the document is
+ * restored and the operation is skipped. Spends the budget on success.
+ */
+function withinDocumentBudget(files: SkillFile[], budget: DocumentBudget, apply: () => FileOutcome, t: Translate): FileOutcome {
+  if (budget.edits < 1) return { ok: false, reason: t("files.learningRateReached") };
+  const document = files.find((file) => file.path === "SKILL.md");
+  const before = document?.text ?? "";
+  const outcome = apply();
+  if (!outcome.ok) return outcome;
+  const growth = Math.max(0, (document?.text ?? "").length - before.length);
+  if (growth > budget.addedChars) {
+    if (document) document.text = before;
+    return { ok: false, reason: t("files.charBudgetReached") };
+  }
+  budget.edits -= 1;
+  budget.addedChars -= growth;
+  return outcome;
+}
+
+type FileOutcome = { ok: true } | { ok: false; reason: string };
 
 async function collectFiles(root: string): Promise<SkillFile[]> {
   const files: SkillFile[] = [];
@@ -157,7 +190,7 @@ async function collectFiles(root: string): Promise<SkillFile[]> {
   return files;
 }
 
-function applyFile(files: SkillFile[], edit: FileEdit, maxFileChars: number, t: Translate): { ok: true } | { ok: false; reason: string } {
+function applyFile(files: SkillFile[], edit: FileEdit, maxFileChars: number, t: Translate): FileOutcome {
   if (edit.op === "delete") {
     const index = files.findIndex((file) => file.path === edit.path);
     if (index === -1) return { ok: false, reason: t("files.fileNotFound") };
