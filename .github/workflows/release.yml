@@ -1,0 +1,138 @@
+# Builds installers for every platform and collects them in a draft GitHub Release.
+#
+# Trigger: pushing a tag vX.Y.Z (must match package.json "version"), or manually via
+# workflow_dispatch. A manual run on a branch only uploads the installers as workflow
+# artifacts; the draft release is created for tags only. Nothing is published automatically:
+# review the draft, then publish it by hand.
+#
+# Each platform builds on its own runner (and each mac arch natively), because npm installs
+# only the host's @cursor/sdk platform package and the beforePack hook refuses anything else.
+#
+# Optional repository secrets. Without them the installers are unsigned; macOS builds are then
+# signed ad hoc so Gatekeeper reports an unidentified developer instead of a damaged app.
+#   macOS signing:        CSC_LINK (base64 .p12 or URL), CSC_KEY_PASSWORD
+#   macOS notarization:   APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD, APPLE_TEAM_ID
+#                     or  APPLE_API_KEY_P8 (contents of the .p8 key), APPLE_API_KEY_ID, APPLE_API_ISSUER
+#   Windows signing:      WIN_CSC_LINK, WIN_CSC_KEY_PASSWORD
+# Notarization needs the macOS signing secrets as well.
+#
+# Windows is built but untested: the test suite assumes a POSIX shell, so a failing Test step
+# there is reported without blocking the installer.
+
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    name: Package (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macOS arm64, os: macos-latest }
+          - { name: macOS x64, os: macos-26-intel }
+          - { name: Linux x64, os: ubuntu-latest }
+          - { name: Windows x64, os: windows-latest }
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Check tag matches package.json version
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: test "v$(node -p 'require("./package.json").version')" = "$GITHUB_REF_NAME"
+      - name: Install dependencies
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Test
+        continue-on-error: ${{ runner.os == 'Windows' }}
+        run: npm test
+      - name: Build
+        run: npm run build
+      - name: Prepare Apple API key
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+        run: |
+          [[ -n "$APPLE_API_KEY_P8" ]] || exit 0
+          key="$RUNNER_TEMP/apple-api-key.p8"
+          printf '%s' "$APPLE_API_KEY_P8" > "$key"
+          echo "APPLE_API_KEY=$key" >> "$GITHUB_ENV"
+      - name: Package
+        shell: bash
+        env:
+          CSC_LINK: ${{ runner.os == 'macOS' && secrets.CSC_LINK || '' }}
+          CSC_KEY_PASSWORD: ${{ runner.os == 'macOS' && secrets.CSC_KEY_PASSWORD || '' }}
+          WIN_CSC_LINK: ${{ runner.os == 'Windows' && secrets.WIN_CSC_LINK || '' }}
+          WIN_CSC_KEY_PASSWORD: ${{ runner.os == 'Windows' && secrets.WIN_CSC_KEY_PASSWORD || '' }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: |
+          args=(--publish never)
+          if [[ "$RUNNER_OS" == macOS && -z "$CSC_LINK" ]]; then
+            args+=(-c.mac.identity=- -c.mac.hardenedRuntime=false)
+          fi
+          npx electron-builder "${args[@]}"
+      - name: Upload installers
+        uses: actions/upload-artifact@v7
+        with:
+          name: installers-${{ runner.os }}-${{ runner.arch }}
+          if-no-files-found: error
+          path: |
+            release/*.dmg
+            release/*.zip
+            release/*.AppImage
+            release/*-setup.exe
+
+  release:
+    name: Draft GitHub Release
+    needs: package
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Download installers
+        uses: actions/download-artifact@v8
+        with:
+          pattern: installers-*
+          path: installers
+          merge-multiple: true
+      - name: Create or update draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" installers/* --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" installers/* --draft --verify-tag --generate-notes --title "Skill Trainer $GITHUB_REF_NAME"
+          fi
