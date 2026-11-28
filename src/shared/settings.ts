@@ -1,4 +1,4 @@
-import { CURSOR_DEFAULT_MODEL, restoreProvider } from "./provider";
+import { CURSOR_DEFAULT_MODEL, describeProvider, restoreProvider } from "./provider";
 import type { FormState } from "./types";
 import { DEFAULT_BUDGET, DEFAULT_RUN_BUDGET, restoreBudget } from "./budget";
 import { isSkillWorkflow } from "./workflow";
@@ -40,6 +40,7 @@ export function restoreSettings(raw: unknown): FormState | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const record = raw as Record<string, unknown>;
   const provider = restoreProvider(record.provider);
+  const defaultModel = describeProvider(provider.kind).defaultModel?.id ?? "";
   const extra = record.extraTasks;
   const extraTasks = Array.isArray(extra)
     ? extra.filter((line): line is string => typeof line === "string" && line.trim().length > 0).join("\n")
@@ -61,8 +62,8 @@ export function restoreSettings(raw: unknown): FormState | null {
     extraTasks,
     verifyMode: record.verifyMode === "agent" ? "agent" : "command",
     verifyCommand: text(record.verifyCommand, ""),
-    targetModel: text(record.targetModel, provider.kind === "cursor" ? DEFAULT_SETTINGS.targetModel : ""),
-    optimizerModel: text(record.optimizerModel, provider.kind === "cursor" ? DEFAULT_SETTINGS.optimizerModel : ""),
+    targetModel: text(record.targetModel, defaultModel),
+    optimizerModel: text(record.optimizerModel, defaultModel),
     steps: numberOr(record.steps, DEFAULT_SETTINGS.steps),
     trainBatch: numberOr(record.trainBatch, DEFAULT_SETTINGS.trainBatch),
     selectionRepeats: numberOr(record.selectionRepeats, DEFAULT_SETTINGS.selectionRepeats),

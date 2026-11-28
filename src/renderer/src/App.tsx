@@ -1,4 +1,4 @@
-import { CURSOR_DEFAULT_MODEL, PROVIDERS, restoreProvider, type ProviderKind } from "@shared/provider";
+import { PROVIDERS, SIGN_IN_PROVIDERS, describeProvider, isSignInProvider, restoreProvider, type ProviderKind, type SignInProviderKind } from "@shared/provider";
 import { DEFAULT_SETTINGS } from "@shared/settings";
 import { isDraftWorkflow } from "@shared/workflow";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -77,14 +77,22 @@ interface TrainingTab {
   initialForm: FormState;
 }
 
-type BuiltinProvider = "cursor" | "codex";
 const NO_MODELS: ModelOption[] = [];
 
-function isBuiltinProvider(kind: ProviderKind): kind is BuiltinProvider {
-  return kind === "cursor" || kind === "codex";
+type ProviderCatalogs = Record<SignInProviderKind, { models: ModelOption[]; error?: string }>;
+
+/** One value per sign-in provider, for the state that all training tabs share. */
+function perSignInProvider<T>(value: (kind: SignInProviderKind) => T): Record<SignInProviderKind, T> {
+  return Object.fromEntries(SIGN_IN_PROVIDERS.map((kind) => [kind, value(kind)])) as Record<SignInProviderKind, T>;
 }
 
-type ProviderCatalogs = Record<BuiltinProvider, { models: ModelOption[]; error?: string }>;
+/** Catalogs before the first listing: each provider's default model, if it has one. */
+function initialCatalogs(): ProviderCatalogs {
+  return perSignInProvider((kind) => {
+    const fallback = describeProvider(kind).defaultModel;
+    return { models: fallback ? [fallback] : [] };
+  });
+}
 
 function newTrainingTab(ordinal: number, form: FormState): TrainingTab {
   return { id: crypto.randomUUID(), ordinal, initialForm: structuredClone(form) };
@@ -93,19 +101,19 @@ function newTrainingTab(ordinal: number, form: FormState): TrainingTab {
 export function App() {
   const { locale, setLocale, t, saveError } = useI18n();
   const api = window.trainer;
-  const [loggingInFor, setLoggingInFor] = useState<BuiltinProvider | null>(null);
-  const [authByProvider, setAuthByProvider] = useState<Record<BuiltinProvider, AuthStatus | null>>({ cursor: null, codex: null });
-  const [catalogs, setCatalogs] = useState<ProviderCatalogs>({ cursor: { models: [CURSOR_DEFAULT_MODEL] }, codex: { models: [] } });
+  const [loggingInFor, setLoggingInFor] = useState<SignInProviderKind | null>(null);
+  const [authByProvider, setAuthByProvider] = useState<Record<SignInProviderKind, AuthStatus | null>>(() => perSignInProvider(() => null));
+  const [catalogs, setCatalogs] = useState<ProviderCatalogs>(initialCatalogs);
   const [tabs, setTabs] = useState<TrainingTab[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [snapshots, setSnapshots] = useState<Record<string, TabSnapshot>>({});
   const ordinals = useRef(0);
-  const providerGenerations = useRef<Record<BuiltinProvider, number>>({ cursor: 0, codex: 0 });
+  const providerGenerations = useRef<Record<SignInProviderKind, number>>(perSignInProvider(() => 0));
 
   useEffect(() => {
     if (!api) return;
     let cancelled = false;
-    for (const provider of ["cursor", "codex"] as const) {
+    for (const provider of SIGN_IN_PROVIDERS) {
       const generation = ++providerGenerations.current[provider];
       const current = () => !cancelled && generation === providerGenerations.current[provider];
       void api.authStatus({ kind: provider }).then((status) => {
@@ -142,10 +150,10 @@ export function App() {
   const runningCount = Object.values(snapshots).filter((snapshot) => snapshot.running).length;
   const activeForm = (activeId && snapshots[activeId]?.form) || tabs.find((tab) => tab.id === activeId)?.initialForm;
   const provider = restoreProvider(activeForm?.provider);
-  const builtinProvider = isBuiltinProvider(provider.kind) ? provider.kind : null;
+  const signInProvider = isSignInProvider(provider.kind) ? provider.kind : null;
   const providerLabel = PROVIDERS[provider.kind].label;
-  const auth = builtinProvider ? authByProvider[builtinProvider] : null;
-  const loggingIn = loggingInFor !== null && loggingInFor === builtinProvider;
+  const auth = signInProvider ? authByProvider[signInProvider] : null;
+  const loggingIn = loggingInFor !== null && loggingInFor === signInProvider;
   const loggedIn = auth?.state === "logged-in";
 
   function rememberSnapshot(snapshot: TabSnapshot) {
@@ -195,8 +203,8 @@ export function App() {
   }
 
   async function login() {
-    if (!builtinProvider) return;
-    const selected = builtinProvider;
+    if (!signInProvider) return;
+    const selected = signInProvider;
     const generation = ++providerGenerations.current[selected];
     setLoggingInFor(selected);
     try {
@@ -284,11 +292,11 @@ export function App() {
             ) : null}
           </div>
           <div className="auth">
-            <span className={loggedIn ? "pill ok" : auth?.state === "error" ? "pill bad" : "pill"} title={builtinProvider ? `${providerLabel} · ${loggingIn ? t("app.browserOpen") : authLabel(auth, t)}` : providerLabel}>
+            <span className={loggedIn ? "pill ok" : auth?.state === "error" ? "pill bad" : "pill"} title={signInProvider ? `${providerLabel} · ${loggingIn ? t("app.browserOpen") : authLabel(auth, t)}` : providerLabel}>
               <span className="pill-dot" aria-hidden="true" />
-              {providerLabel}{builtinProvider ? ` · ${loggingIn ? t("app.browserOpen") : authLabel(auth, t)}` : ""}
+              {providerLabel}{signInProvider ? ` · ${loggingIn ? t("app.browserOpen") : authLabel(auth, t)}` : ""}
             </span>
-            {builtinProvider ? <button type="button" className="ghost" onClick={() => void login()} disabled={runningCount > 0 || loggingInFor !== null} title={providerLabel}>
+            {signInProvider ? <button type="button" className="ghost" onClick={() => void login()} disabled={runningCount > 0 || loggingInFor !== null} title={providerLabel}>
               {t("app.login")}
             </button> : null}
           </div>
@@ -329,8 +337,8 @@ function TrainingSession({
   const api = window.trainer;
   const [form, setForm] = useState<FormState>(initialForm);
   const provider = restoreProvider(form.provider);
-  const builtinProvider = isBuiltinProvider(provider.kind) ? provider.kind : null;
-  const catalog = builtinProvider ? catalogs[builtinProvider] : undefined;
+  const signInProvider = isSignInProvider(provider.kind) ? provider.kind : null;
+  const catalog = signInProvider ? catalogs[signInProvider] : undefined;
   const models = catalog?.models ?? NO_MODELS;
   const [skillInfo, setSkillInfo] = useState<{ name: string; fileCount: number } | null>(null);
   const skillName = skillInfo ? skillLabel(skillInfo, t) : null;
@@ -369,7 +377,7 @@ function TrainingSession({
 
   function changeProvider(next: ProviderKind) {
     deriveGen.current += 1;
-    const model = isBuiltinProvider(next) ? catalogs[next].models[0]?.id ?? "" : "";
+    const model = isSignInProvider(next) ? catalogs[next].models[0]?.id ?? "" : "";
     setForm((prev) => ({ ...prev, provider: restoreProvider({ kind: next }), targetModel: model, optimizerModel: model }));
   }
 

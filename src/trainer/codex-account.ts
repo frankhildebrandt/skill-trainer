@@ -1,6 +1,6 @@
 import type { AuthStatus, ModelOption } from "../shared/types";
 import { LocalizedError } from "../shared/localized-error";
-import { CodexAppServer } from "../trainer/codex-client";
+import { CodexAppServer } from "./codex-client";
 
 interface AccountResponse {
   account: { type: string; email?: string | null } | null;

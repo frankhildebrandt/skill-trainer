@@ -15,6 +15,9 @@ const mocks = vi.hoisted(() => ({
   derive: vi.fn(),
   execute: vi.fn(),
   compatibleModels: vi.fn(),
+  compatibleExecute: vi.fn(),
+  compatiblePropose: vi.fn(),
+  compatibleDerive: vi.fn(),
   codexPropose: vi.fn(),
   codexDerive: vi.fn(),
   codexExecute: vi.fn(),
@@ -39,19 +42,19 @@ vi.mock("../trainer/cursor-runner", () => ({
   proposeWithCursor: mocks.propose,
   deriveSkillFields: mocks.derive,
   executeAgent: mocks.execute,
-  isStartupError: () => false,
 }));
 vi.mock("../trainer/codex-runner", () => ({
   proposeWithCodex: mocks.codexPropose,
   deriveFieldsWithCodex: mocks.codexDerive,
   executeWithCodex: mocks.codexExecute,
 }));
-vi.mock("./codex-provider", () => ({
+vi.mock("../trainer/codex-account", () => ({
   readCodexAuth: mocks.codexAuth,
   loginCodex: mocks.codexLogin,
   listCodexModels: mocks.codexModels,
 }));
-vi.mock("../trainer/openai-runner", () => ({ listCompatibleModels: mocks.compatibleModels }));
+vi.mock("../trainer/openai-runner", () => ({ listCompatibleModels: mocks.compatibleModels, executeCompatibleAgent: mocks.compatibleExecute }));
+vi.mock("../trainer/compatible-runner", () => ({ proposeWithCompatible: mocks.compatiblePropose, deriveFieldsWithCompatible: mocks.compatibleDerive }));
 vi.mock("../trainer/attempt", () => ({ performAttempt: mocks.attempt }));
 vi.mock("../trainer/verify", () => ({ runVerify: mocks.verify }));
 vi.mock("../trainer/isolate", () => ({
@@ -73,6 +76,9 @@ beforeEach(async () => {
   mocks.derive.mockReset();
   mocks.execute.mockReset();
   mocks.compatibleModels.mockReset();
+  mocks.compatibleExecute.mockReset();
+  mocks.compatiblePropose.mockReset();
+  mocks.compatibleDerive.mockReset();
   mocks.codexPropose.mockReset();
   mocks.codexDerive.mockReset();
   mocks.codexExecute.mockReset();
@@ -407,21 +413,23 @@ describe("compatible providers alongside Codex", () => {
     const skillPath = path.join(root, "existing");
     await fs.mkdir(skillPath);
     await fs.writeFile(path.join(skillPath, "SKILL.md"), document);
-    mocks.derive.mockResolvedValue({ goal: "Parse logs.", task: "Create a parser." });
+    mocks.compatibleDerive.mockResolvedValue({ goal: "Parse logs.", task: "Create a parser." });
     await mocks.handlers.get("skill:derive")!(null, skillPath, "local-model", provider);
-    expect(mocks.derive).toHaveBeenCalledWith(expect.objectContaining({ provider, model: "local-model" }));
-    mocks.propose.mockResolvedValue(proposal());
+    expect(mocks.compatibleDerive).toHaveBeenCalledWith(expect.objectContaining({ provider, model: "local-model" }));
+    mocks.compatiblePropose.mockResolvedValue(proposal());
     await start(request({ provider, targetModel: "local-model", optimizerModel: "local-optimizer" }));
-    expect(mocks.propose).toHaveBeenCalledWith(expect.objectContaining({ provider, model: "local-optimizer" }));
+    expect(mocks.compatiblePropose).toHaveBeenCalledWith(expect.objectContaining({ provider, model: "local-optimizer" }));
     expect(lastSummary().error).toBeUndefined();
     expect(mocks.codexPropose).not.toHaveBeenCalled();
     expect(mocks.codexDerive).not.toHaveBeenCalled();
+    expect(mocks.propose).not.toHaveBeenCalled();
+    expect(mocks.derive).not.toHaveBeenCalled();
   });
 
   it("passes endpoint configuration through check authoring and attempt callbacks", async () => {
     const provider = { kind: "compatible" as const, baseUrl: "http://localhost:9000/v1", apiKeyEnv: "" };
-    mocks.propose.mockResolvedValueOnce(proposal()).mockResolvedValue({ reasoning: "Keep it.", edits: [], files: [], slow: null });
-    mocks.execute.mockImplementation(async (input) => {
+    mocks.compatiblePropose.mockResolvedValueOnce(proposal()).mockResolvedValue({ reasoning: "Keep it.", edits: [], files: [], slow: null });
+    mocks.compatibleExecute.mockImplementation(async (input) => {
       const checks = path.join(input.cwd, ".skill-trainer/checks");
       await fs.mkdir(checks, { recursive: true });
       await fs.writeFile(path.join(checks, "run.sh"), "#!/bin/sh\nexit 1\n");
@@ -435,9 +443,10 @@ describe("compatible providers alongside Codex", () => {
     });
     await start(request({ provider, trainAfterDraft: true, verifyMode: "agent", task: "Implement the parser.", targetModel: "local-model", optimizerModel: "local-optimizer" }));
     expect(lastSummary().error).toBeUndefined();
-    expect(mocks.execute.mock.calls.length).toBeGreaterThan(1);
-    for (const [input] of mocks.execute.mock.calls) expect(input).toMatchObject({ provider, model: "local-model" });
+    expect(mocks.compatibleExecute.mock.calls.length).toBeGreaterThan(1);
+    for (const [input] of mocks.compatibleExecute.mock.calls) expect(input).toMatchObject({ provider, model: "local-model" });
     expect(mocks.codexExecute).not.toHaveBeenCalled();
+    expect(mocks.execute).not.toHaveBeenCalled();
   });
 });
 

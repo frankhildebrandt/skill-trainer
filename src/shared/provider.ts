@@ -1,23 +1,71 @@
-export const PROVIDERS = {
-  cursor: { label: "Cursor", baseUrl: "", apiKeyEnv: "" },
-  codex: { label: "Codex App Server", baseUrl: "", apiKeyEnv: "" },
-  openai: { label: "OpenAI", baseUrl: "https://api.openai.com/v1", apiKeyEnv: "OPENAI_API_KEY" },
-  openrouter: { label: "OpenRouter", baseUrl: "https://openrouter.ai/api/v1", apiKeyEnv: "OPENROUTER_API_KEY" },
-  ollama: { label: "Ollama", baseUrl: "http://localhost:11434/v1", apiKeyEnv: "" },
-  mlx: { label: "MLX", baseUrl: "http://localhost:8080/v1", apiKeyEnv: "" },
-  lmstudio: { label: "LM Studio", baseUrl: "http://localhost:1234/v1", apiKeyEnv: "" },
-  compatible: { label: "OpenAI-compatible", baseUrl: "http://localhost:8000/v1", apiKeyEnv: "" },
-} as const;
+import type { TranslationKey } from "./i18n";
 
-export type ProviderKind = keyof typeof PROVIDERS;
+/**
+ * How a provider is authenticated. `signIn`: an account login with a sign-in button; the
+ * renderer loads its catalog once at start. `apiKeyEnv`: a key read from the environment
+ * variable named in the settings; the catalog depends on the entered endpoint.
+ */
+export type ProviderAuth = "signIn" | "apiKeyEnv";
+
+/** What the settings panel needs to know about a provider; safe to import in the renderer. */
+export interface ProviderDescriptor {
+  /** Product name shown in the provider select and the auth pill. */
+  label: string;
+  /** Localized name that replaces `label` in the select, for generic entries. */
+  labelKey?: TranslationKey;
+  auth: ProviderAuth;
+  /** Whether the user enters the API base URL. */
+  needsBaseUrl: boolean;
+  /** Preset base URL; empty when the provider has none. */
+  baseUrl: string;
+  /** Preset name of the API key variable; empty when no key is needed by default. */
+  apiKeyEnv: string;
+  /** Setup note shown under the provider select. */
+  setupHintKey?: TranslationKey;
+  /** Model that is always offered, even when the catalog cannot be loaded. */
+  defaultModel?: { id: string; label: string };
+}
 
 /** Cursor model that is always offered, even when the catalog cannot be loaded. */
 export const CURSOR_DEFAULT_MODEL = { id: "composer-2.5", label: "Composer 2.5" } as const;
+
+const ENDPOINT = { auth: "apiKeyEnv", needsBaseUrl: true } as const;
+
+export const PROVIDERS = {
+  cursor: { label: "Cursor", auth: "signIn", needsBaseUrl: false, baseUrl: "", apiKeyEnv: "", defaultModel: CURSOR_DEFAULT_MODEL },
+  codex: { label: "Codex App Server", auth: "signIn", needsBaseUrl: false, baseUrl: "", apiKeyEnv: "", setupHintKey: "form.codexSetup" },
+  openai: { label: "OpenAI", ...ENDPOINT, baseUrl: "https://api.openai.com/v1", apiKeyEnv: "OPENAI_API_KEY" },
+  openrouter: { label: "OpenRouter", ...ENDPOINT, baseUrl: "https://openrouter.ai/api/v1", apiKeyEnv: "OPENROUTER_API_KEY" },
+  ollama: { label: "Ollama", ...ENDPOINT, baseUrl: "http://localhost:11434/v1", apiKeyEnv: "" },
+  mlx: { label: "MLX", ...ENDPOINT, baseUrl: "http://localhost:8080/v1", apiKeyEnv: "" },
+  lmstudio: { label: "LM Studio", ...ENDPOINT, baseUrl: "http://localhost:1234/v1", apiKeyEnv: "" },
+  compatible: { label: "OpenAI-compatible", labelKey: "provider.custom", ...ENDPOINT, baseUrl: "http://localhost:8000/v1", apiKeyEnv: "" },
+} as const satisfies Record<string, ProviderDescriptor>;
+
+export type ProviderKind = keyof typeof PROVIDERS;
+
+/** Providers that sign in with an account; their catalogs are shared by all training tabs. */
+export type SignInProviderKind = { [K in ProviderKind]: (typeof PROVIDERS)[K]["auth"] extends "signIn" ? K : never }[ProviderKind];
+
+export const PROVIDER_KINDS = Object.keys(PROVIDERS) as ProviderKind[];
+
+export const SIGN_IN_PROVIDERS = PROVIDER_KINDS.filter(isSignInProvider);
+
 export interface ProviderConfig {
   kind: ProviderKind;
   baseUrl?: string;
   /** Name only. The secret is read in the main process and never saved in sessions. */
   apiKeyEnv?: string;
+}
+
+/** The descriptor of a provider kind, typed as the general shape. */
+export function describeProvider(kind: ProviderKind): ProviderDescriptor {
+  return PROVIDERS[kind];
+}
+
+/** True for providers that authenticate with an account sign-in instead of an API key. */
+export function isSignInProvider(kind: ProviderKind): kind is SignInProviderKind {
+  return PROVIDERS[kind].auth === "signIn";
 }
 
 export function isProviderKind(value: unknown): value is ProviderKind {

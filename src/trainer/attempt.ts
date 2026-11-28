@@ -1,4 +1,3 @@
-import type { ProviderConfig } from "../shared/provider";
 import { defaultTranslate, type Translate } from "../shared/i18n";
 import { LocalizedError } from "../shared/localized-error";
 import path from "node:path";
@@ -29,8 +28,8 @@ export interface AgentTrace {
   error?: string;
 }
 
+/** One agent turn of the target model, independent of the provider that runs it. */
 export interface ExecuteRequest {
-  provider?: ProviderConfig;
   cwd: string;
   model: string;
   prompt: string;

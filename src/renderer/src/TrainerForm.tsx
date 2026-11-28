@@ -1,10 +1,11 @@
-import { PROVIDERS, restoreProvider, type ProviderKind } from "@shared/provider";
+import { PROVIDER_KINDS, describeProvider, restoreProvider, type ProviderKind } from "@shared/provider";
 import { useEffect, useId, useRef, useState } from "react";
 import { matchesSkill } from "@shared/project-skill";
 import type { ModelOption, ProjectSkill, FormState } from "@shared/types";
 import { BudgetFields } from "./BudgetFields";
 import { NumberField } from "./NumberField";
 import { useI18n } from "./i18n";
+import type { Translate } from "@shared/i18n";
 
 export function TrainerForm({
   form,
@@ -41,15 +42,16 @@ export function TrainerForm({
 }) {
   const { t } = useI18n();
   const provider = restoreProvider(form.provider);
-  const compatible = provider.kind !== "cursor" && provider.kind !== "codex";
+  const descriptor = describeProvider(provider.kind);
+  const apiKeyAuth = descriptor.auth === "apiKeyEnv";
   const [remoteModels, setRemoteModels] = useState<ModelOption[]>([]);
   const [remoteModelError, setRemoteModelError] = useState("");
-  const models = compatible ? remoteModels : builtinModels;
-  const modelError = compatible ? remoteModelError : builtinModelError;
+  const models = apiKeyAuth ? remoteModels : builtinModels;
+  const modelError = apiKeyAuth ? remoteModelError : builtinModelError;
   useEffect(() => {
     setRemoteModels([]);
     setRemoteModelError("");
-    if (!compatible) return;
+    if (!apiKeyAuth) return;
     let cancelled = false;
     const timer = setTimeout(() => {
       void window.trainer.listModels(provider).then((result) => {
@@ -82,15 +84,15 @@ export function TrainerForm({
       <label>
         {t("form.provider")}
         <select value={provider.kind} disabled={locked} onChange={(event) => onProviderChange(event.target.value as ProviderKind)}>
-          {Object.entries(PROVIDERS).map(([kind, preset]) => <option key={kind} value={kind}>{kind === "compatible" ? t("provider.custom") : preset.label}</option>)}
+          {PROVIDER_KINDS.map((kind) => <option key={kind} value={kind}>{providerName(kind, t)}</option>)}
         </select>
-        {provider.kind === "codex" ? <small>{t("form.codexSetup")}</small> : null}
-        {!compatible && modelError ? <small role="status">{modelError}</small> : null}
+        {descriptor.setupHintKey ? <small>{t(descriptor.setupHintKey)}</small> : null}
+        {!apiKeyAuth && modelError ? <small role="status">{modelError}</small> : null}
       </label>
-      {compatible ? <>
-        <label>{t("provider.url")}
+      {apiKeyAuth ? <>
+        {descriptor.needsBaseUrl ? <label>{t("provider.url")}
           <input type="url" required value={provider.baseUrl} disabled={locked} onChange={(event) => onChange({ ...form, provider: { ...provider, baseUrl: event.target.value } })} />
-        </label>
+        </label> : null}
         <label>{t("provider.keyEnv")}
           <input value={provider.apiKeyEnv} disabled={locked} placeholder="OPENAI_API_KEY" onChange={(event) => onChange({ ...form, provider: { ...provider, apiKeyEnv: event.target.value } })} />
           <small>{t("provider.keyHint")}</small>
@@ -266,8 +268,8 @@ export function TrainerForm({
         ) : null}
       </fieldset>
       <div className="grid">
-        {fineTune ? <ModelField custom={compatible} label={t("form.targetModel")} models={models} value={form.targetModel} disabled={locked} onChange={(targetModel) => onChange({ ...form, targetModel })} /> : null}
-        <ModelField custom={compatible} label={t("form.optimizer")} models={models} value={form.optimizerModel} disabled={locked} onChange={(optimizerModel) => onChange({ ...form, optimizerModel })} />
+        {fineTune ? <ModelField custom={apiKeyAuth} label={t("form.targetModel")} models={models} value={form.targetModel} disabled={locked} onChange={(targetModel) => onChange({ ...form, targetModel })} /> : null}
+        <ModelField custom={apiKeyAuth} label={t("form.optimizer")} models={models} value={form.optimizerModel} disabled={locked} onChange={(optimizerModel) => onChange({ ...form, optimizerModel })} />
       </div>
       {fineTune ? (
         <>
@@ -369,4 +371,10 @@ function ModelField({ label, models, value, disabled, onChange, custom }: {
       </select>}
     </label>
   );
+}
+
+/** The select label of a provider: a localized name for generic entries, else the product name. */
+function providerName(kind: ProviderKind, t: Translate): string {
+  const descriptor = describeProvider(kind);
+  return descriptor.labelKey ? t(descriptor.labelKey) : descriptor.label;
 }

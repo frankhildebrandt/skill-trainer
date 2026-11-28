@@ -1,8 +1,6 @@
-import type { ProviderConfig } from "../shared/provider";
-import { executeCompatibleAgent } from "./openai-runner";
-import { DEFAULT_LOCALE, defaultTranslate, translate, type Translate, type Locale, type TranslationKey } from "../shared/i18n";
+import { DEFAULT_LOCALE, defaultTranslate, translate, type Translate, type Locale } from "../shared/i18n";
 import { LocalizedError, localizedMessage } from "../shared/localized-error";
-import { Agent, CursorAgentError, JsonlLocalAgentStore, type SDKMessage } from "@cursor/sdk";
+import { Agent, JsonlLocalAgentStore, type SDKMessage } from "@cursor/sdk";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -10,21 +8,15 @@ import type { AgentTrace, ExecuteRequest } from "./attempt";
 import type { ActivityUpdate } from "../shared/run-log";
 import type { SkillFile } from "../shared/types";
 import { createActivitySink, describeSdkEvent, type ActivityEvent } from "./activity";
-import { extractProposal, proposalProblem, type Proposal } from "./json";
+import { completeInScratch, draftWorkspace, fieldsCheck, isStall, proposalCheck, type CompletionRequest } from "./completion";
+import { extractProposal, type Proposal } from "./json";
 import type { ProposeCall } from "./loop";
 import { buildOptimizerPrompt } from "./prompts";
-import { retryOnce } from "./retry-once";
-import { OPTIMIZER_TIMEOUT_MS } from "./timeouts";
-import { isDraftWorkflow } from "../shared/workflow";
 import { abortError, isAbortError } from "./abort";
-import { buildSkillFieldsPrompt, hasSkillFields, readSkillFields, type SkillFields } from "./skill-fields";
+import { buildSkillFieldsPrompt, readSkillFields, type SkillFields } from "./skill-fields";
 
-export function isStartupError(err: unknown): boolean {
-  return err instanceof CursorAgentError;
-}
-
+/** Runs the target model as a local Cursor agent in the attempt or check-author folder. */
 export async function executeAgent(input: ExecuteRequest): Promise<AgentTrace> {
-  if (input.provider && input.provider.kind !== "cursor") return executeCompatibleAgent({ ...input, provider: input.provider });
   const started = Date.now();
   const agent = await Agent.create({
     model: { id: input.model },
@@ -81,23 +73,19 @@ export async function executeAgent(input: ExecuteRequest): Promise<AgentTrace> {
   }
 }
 
+/** Proposes skill edits with a Cursor agent; drafts may use read-only tools on the project. */
 export async function proposeWithCursor(
-  input: ProposeCall & { provider?: ProviderConfig; model: string; cwd: string; onActivity?: (update: ActivityUpdate) => void; translate?: Translate },
+  input: ProposeCall & { model: string; cwd: string; onActivity?: (update: ActivityUpdate) => void; translate?: Translate },
 ): Promise<Proposal> {
   const t: Translate = input.translate ?? defaultTranslate;
   const prompt = buildOptimizerPrompt(input);
-  const drafting = isDraftWorkflow(input.kind);
-  if (drafting && !input.workspacePath?.trim()) throw new LocalizedError("trainer.chooseProject");
-  const text = await completeText(input.model, input.cwd, prompt, input.signal, input.onActivity, t, {
-    provider: input.provider,
-    inspectDir: drafting ? input.workspacePath : undefined,
-  });
-  return extractProposal(text);
+  const inspectDir = draftWorkspace(input);
+  const request: CompletionRequest = { model: input.model, prompt, signal: input.signal, onActivity: input.onActivity, t, check: proposalCheck(t), inspectDir };
+  return extractProposal(await completeInScratch(request, (dir) => completeTextOnce(dir, input.cwd, request)));
 }
 
 /** Reads the selected skill with the chosen model and returns localized form fields. */
 export async function deriveSkillFields(input: {
-  provider?: ProviderConfig;
   model: string;
   skill: string;
   files: SkillFile[];
@@ -107,87 +95,21 @@ export async function deriveSkillFields(input: {
 }): Promise<SkillFields> {
   const t: Translate = input.translate ?? ((key, values) => translate(input.locale ?? DEFAULT_LOCALE, key, values));
   const prompt = buildSkillFieldsPrompt({ skill: input.skill, files: input.files, locale: input.locale });
-  const text = await completeText(input.model, os.tmpdir(), prompt, input.signal, undefined, t, {
-    provider: input.provider,
-    accept: hasSkillFields,
-    problem: (reply) => skillFieldsProblem(reply, t),
-    abortKey: "runner.analysisCancelled",
-    failureKey: "runner.analysisFailed",
-  });
-  return readSkillFields(text);
+  const request: CompletionRequest = { model: input.model, prompt, signal: input.signal, t, check: fieldsCheck(t) };
+  return readSkillFields(await completeInScratch(request, (dir) => completeTextOnce(dir, os.tmpdir(), request)));
 }
 
 const READ_TOOLS = ["read", "grep", "glob", "ls", "semSearch"] as const;
 
-interface CompleteOptions {
-  provider?: ProviderConfig;
-  accept?: (text: string) => boolean;
-  problem?: (text: string) => string;
-  abortKey?: TranslationKey;
-  failureKey?: TranslationKey;
-  /** Project the agent must read before it answers. Read tools only. */
-  inspectDir?: string;
-}
-
-async function completeText(
-  model: string,
-  cwd: string,
-  prompt: string,
-  signal: AbortSignal,
-  onActivity: ((update: ActivityUpdate) => void) | undefined,
-  t: Translate,
-  options: CompleteOptions = {},
-): Promise<string> {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "skill-trainer-opt-"));
-  await fs.mkdir(dir, { recursive: true });
-  try {
-    let last: unknown;
-    for (let attempt = 0; attempt < 2; attempt += 1) {
-      try {
-        return await completeTextOnce(model, dir, cwd, prompt, signal, onActivity, t, options);
-      } catch (err) {
-        last = err;
-        if (attempt === 1 || signal.aborted || isAbortError(err) || !isStall(err)) throw err;
-        onActivity?.({ op: "note", text: t("runner.retryConnection") });
-      }
-    }
-    throw last;
-  } finally {
-    await fs.rm(dir, { recursive: true, force: true }).catch(() => undefined);
-  }
-}
-
-async function completeTextOnce(
-  model: string,
-  dir: string,
-  storeCwd: string,
-  prompt: string,
-  signal: AbortSignal,
-  onActivity: ((update: ActivityUpdate) => void) | undefined,
-  t: Translate,
-  options: CompleteOptions = {},
-): Promise<string> {
-  const accept = options.accept ?? isProposal;
-  const problem = options.problem ?? ((text: string) => proposalProblem(text, t) ?? t("runner.noUsableProposal"));
-  const inspectDir = options.inspectDir?.trim();
-  if (options.provider && options.provider.kind !== "cursor") {
-    const provider = options.provider;
-    return retryOnce(async (previous) => {
-      const result = await executeCompatibleAgent({
-        provider, model, cwd: inspectDir || dir,
-        prompt: `${prompt}\n\n${inspectDir ? "Read the repository with file tools before answering. " : ""}Reply with the JSON object only.${previous ? " Ensure the JSON is complete and matches the requested schema." : ""}`,
-        signal, timeoutMs: OPTIMIZER_TIMEOUT_MS, onActivity, readOnly: true, noTools: !inspectDir,
-      });
-      if (result.status === "cancelled") throw abortError(options.abortKey ?? "runner.cancelled");
-      if (inspectDir && result.toolCalls === 0) {
-        if (previous) throw new LocalizedError("runner.unreadCodebase");
-        return { text: result.finalText, problem: t("runner.unreadCodebase") };
-      }
-      return { text: result.finalText, problem: accept(result.finalText) ? null : problem(result.finalText) };
-    }, (reason) => onActivity?.({ op: "note", text: t("runner.retryProposal", { reason }) }));
-  }
+/**
+ * Asks one Cursor agent for a JSON reply. A draft that answered without reading the project is
+ * told to read it; an unusable reply is asked for once more.
+ */
+async function completeTextOnce(dir: string, storeCwd: string, request: CompletionRequest): Promise<string> {
+  const { t, check } = request;
+  const inspectDir = request.inspectDir?.trim();
   const agent = await Agent.create({
-    model: { id: model },
+    model: { id: request.model },
     tools: inspectDir ? [...READ_TOOLS] : [],
     local: { cwd: inspectDir || dir, settingSources: [], store: await agentStore(path.join(storeCwd, "hold")) },
   });
@@ -195,44 +117,38 @@ async function completeTextOnce(
     const closing = inspectDir
       ? "Read the repository before you answer. Then reply with the JSON object only."
       : "Reply with the JSON object only.";
-    const first = await sendOnce(agent, `${prompt}\n\n${closing}`, signal, onActivity, t, options);
+    const first = await sendOnce(agent, `${request.prompt}\n\n${closing}`, request);
     if (inspectDir && !first.sawTool) {
-      onActivity?.({ op: "note", text: t("runner.retryProposal", { reason: t("runner.unreadCodebase") }) });
+      request.onActivity?.({ op: "note", text: t("runner.retryProposal", { reason: t("runner.unreadCodebase") }) });
       const reread = await sendOnce(
         agent,
         "You have not read the repository. Read it with the file tools now. Then reply with the JSON object only.",
-        signal,
-        onActivity,
-        t,
-        options,
+        request,
       );
       if (!reread.sawTool) throw new LocalizedError("runner.unreadCodebase");
       return reread.text;
     }
-    if (accept(first.text)) return first.text;
-    onActivity?.({ op: "note", text: t("runner.retryProposal", { reason: problem(first.text) }) });
+    if (check.accept(first.text)) return first.text;
+    request.onActivity?.({ op: "note", text: t("runner.retryProposal", { reason: check.problem(first.text) }) });
     return (await sendOnce(
       agent,
       "Your previous reply was not one JSON object. Reply with that JSON object only. Do not restate the analysis.",
-      signal,
-      onActivity,
-      t,
-      options,
+      request,
     )).text;
   } finally {
     await agent[Symbol.asyncDispose]();
   }
 }
 
-async function sendOnce(
-  agent: { send: (message: string) => Promise<{ stream: () => AsyncIterable<SDKMessage>; supports: (feature: "cancel") => boolean; cancel: () => Promise<void> | void; wait: () => Promise<{ status: string; result?: string; error?: { message?: string } }> }> },
-  prompt: string,
-  signal: AbortSignal,
-  onActivity: ((update: ActivityUpdate) => void) | undefined,
-  t: Translate,
-  options: CompleteOptions = {},
-): Promise<{ text: string; sawTool: boolean }> {
-  const accept = options.accept ?? isProposal;
+type SdkAgent = { send: (message: string) => Promise<{ stream: () => AsyncIterable<SDKMessage>; supports: (feature: "cancel") => boolean; cancel: () => Promise<void> | void; wait: () => Promise<{ status: string; result?: string; error?: { message?: string } }> }> };
+
+/**
+ * Sends one message and follows the stream. As soon as the streamed text is an acceptable
+ * reply (after a read, when the project must be inspected), the turn is cancelled and that
+ * text returned; otherwise the run's final result is used.
+ */
+async function sendOnce(agent: SdkAgent, prompt: string, request: CompletionRequest): Promise<{ text: string; sawTool: boolean }> {
+  const { signal, onActivity, t, check } = request;
   const run = await agent.send(prompt);
   const cancel = () => {
     if (run.supports("cancel")) void run.cancel();
@@ -248,8 +164,8 @@ async function sendOnce(
     if (update.op === "append" && update.kind === "text") assistant += update.text;
     if (proposal || (update.op !== "append" && update.op !== "tool")) return;
     if (update.op === "append" && update.kind !== "text") return;
-    if (!accept(assistant)) return;
-    if (options.inspectDir && !sawTool) return;
+    if (!check.accept(assistant)) return;
+    if (request.inspectDir && !sawTool) return;
     proposal = assistant;
     onActivity?.({ op: "note", text: t("runner.proposalComplete") });
     if (!signal.aborted) cancel();
@@ -257,32 +173,22 @@ async function sendOnce(
   try {
     await followStream(run, [], watch);
   } catch (err) {
-    if (proposal) {
-      // The turn was stopped because the proposal was already complete.
-    } else if (isAbortError(err) || signal.aborted || isStall(err)) throw err;
-    else onActivity?.({ op: "note", text: localizedMessage(err, t) });
+    if (!proposal) noteStreamError(err, request);
   }
   const result = await run.wait();
   signal.removeEventListener("abort", cancel);
   if (proposal) return { text: proposal, sawTool };
-  if (result.status === "cancelled") throw abortError(options.abortKey ?? "runner.cancelled");
+  if (result.status === "cancelled") throw abortError(check.abortKey);
   if (result.status === "error") {
-    throw result.error?.message ? new Error(result.error.message) : new LocalizedError(options.failureKey ?? "runner.failed");
+    throw result.error?.message ? new Error(result.error.message) : new LocalizedError(check.failureKey);
   }
   return { text: result.result ?? assistant, sawTool };
 }
 
-function skillFieldsProblem(text: string, t: Translate): string {
-  try {
-    readSkillFields(text);
-    return t("runner.noFields");
-  } catch (err) {
-    return err instanceof Error ? localizedMessage(err, t) : t("runner.invalidFields");
-  }
-}
-
-function isProposal(text: string): boolean {
-  return proposalProblem(text, (key) => key) === null;
+/** Rethrows cancellations and stalls; any other stream error becomes a note, since the run result still follows. */
+function noteStreamError(err: unknown, request: CompletionRequest): void {
+  if (isAbortError(err) || request.signal.aborted || isStall(err)) throw err;
+  request.onActivity?.({ op: "note", text: localizedMessage(err, request.t) });
 }
 
 async function followStream(
@@ -344,11 +250,6 @@ function toActivityEvent(event: SDKMessage): ActivityEvent {
     };
   }
   return { type: event.type };
-}
-
-function isStall(err: unknown): boolean {
-  const message = err instanceof Error ? err.message : String(err);
-  return /stall/i.test(message);
 }
 
 async function agentStore(cwd: string): Promise<JsonlLocalAgentStore> {

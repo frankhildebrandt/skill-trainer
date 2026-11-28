@@ -1,9 +1,9 @@
 import type { ProviderConfig } from "../shared/provider";
-import { CURSOR_DEFAULT_MODEL, isKnownProvider, restoreProvider } from "../shared/provider";
-import { listCompatibleModels } from "../trainer/openai-runner";
+import { describeProvider, isKnownProvider, restoreProvider } from "../shared/provider";
+import { providerFor, type InferenceProvider } from "../trainer/providers";
 import { LocalizedError, localizedMessage } from "../shared/localized-error";
 import { app, BrowserWindow, dialog, ipcMain, shell, type IpcMainInvokeEvent } from "electron";
-import { Cursor, CursorAgentError } from "@cursor/sdk";
+import { CursorAgentError } from "@cursor/sdk";
 import fs from "node:fs/promises";
 import path from "node:path";
 import type { AuthStatus, LocalizedLabel, LoopEvent, ModelOption, ProposalKind, SessionEvent, SessionSummary, SkillDraft, TrainingResult, TrainRequest, TrainerEvent, Trajectory } from "../shared/types";
@@ -16,9 +16,6 @@ import { isOpenable, noteOpenable } from "./openable-paths";
 import { performAttempt } from "../trainer/attempt";
 import { CHECK_COMMAND, harvestChecks, plantChecks, writeChecks, type CheckFile } from "../trainer/checks";
 import { normalizeRequest } from "../trainer/config";
-import { deriveSkillFields, executeAgent, isStartupError, proposeWithCursor } from "../trainer/cursor-runner";
-import { deriveFieldsWithCodex, executeWithCodex, proposeWithCodex } from "../trainer/codex-runner";
-import { listCodexModels, loginCodex, readCodexAuth } from "./codex-provider";
 import { prepareSkillDraft } from "../trainer/draft";
 import { assertSafeWorkspace, createEmptyRepo, isolateWorkspace } from "../trainer/isolate";
 import { trainSkill, type AttemptCall, type TrainerDeps } from "../trainer/loop";
@@ -27,8 +24,6 @@ import { buildCheckAuthorPrompt } from "../trainer/prompts";
 import { readSavedSettings, writeSavedSettings } from "./settings-store";
 import { loadSkillBundle, sameBundle, writeSkillTree, type SkillBundle } from "../trainer/skill-bundle";
 import { runVerify } from "../trainer/verify";
-import { markSecretEnv } from "../trainer/child-env";
-import { checkedKeyEnv } from "../trainer/provider-endpoint";
 import { saveSkillOutput } from "../trainer/skill-output";
 import { listProjectSkills } from "../trainer/project-skills";
 import { listRepoRuns } from "../trainer/repo-runs";
@@ -88,18 +83,11 @@ export function registerBackend(): void {
     localeWrite = localeWrite.catch(() => undefined).then(() => writeSavedLocale(locale));
     await localeWrite;
   });
-  handle("auth:status", (_event, provider: unknown) => readAuth(parseProvider(provider)));
-  handle("auth:login", async (_event, provider: unknown) => {
-    const config = parseProvider(provider);
-    if (config.kind === "codex") return loginCodex((url) => shell.openExternal(url));
-    if (config.kind !== "cursor") return readAuth(config);
-    await Cursor.auth.login({
-      apiKeyName: "skill-trainer",
-      openBrowser: (url) => {
-        void shell.openExternal(url);
-      },
-    });
-    return readAuth();
+  handle("auth:status", (_event, provider: unknown) => readAuth(providerFor(parseProvider(provider))));
+  handle("auth:login", async (_event, value: unknown) => {
+    const provider = providerFor(parseProvider(value));
+    const status = await provider.login?.((url) => shell.openExternal(url));
+    return status ?? readAuth(provider);
   });
   handle("models:list", (_event, provider: unknown) => listModels(parseProvider(provider)));
   handle("dialog:skill", async () => {
@@ -140,13 +128,11 @@ export function registerBackend(): void {
   });
   handle("skill:derive", async (_event, skillPath: unknown, modelId: unknown, provider: unknown) => {
     const config = parseProvider(provider);
-    const derive = config.kind === "codex" ? deriveFieldsWithCodex : deriveSkillFields;
     const model = String(modelId ?? "").trim();
     if (!model) throw new Error(t("runner.noModel"));
     const bundle = await loadSkillBundle(String(skillPath ?? ""));
     const controller = new AbortController();
-    return derive({
-      provider: config,
+    return providerFor(config).deriveFields({
       locale: currentLocale,
       translate: t,
       model,
@@ -339,6 +325,7 @@ function sessionProposer(
   sessionDir: string,
   emit: (event: TrainerEvent) => void,
 ): TrainerDeps["propose"] {
+  const provider = providerFor(config.provider);
   let counter = 0;
   return async (input) => {
     const runId = `optimizer-${++counter}`;
@@ -349,8 +336,7 @@ function sessionProposer(
     const cwd = path.join(sessionDir, "optimizer", runId);
     await fs.mkdir(cwd, { recursive: true });
     try {
-      const propose = config.provider.kind === "codex" ? proposeWithCodex : proposeWithCursor;
-      const proposal = await propose({ ...input, provider: config.provider, translate: t, model: config.optimizerModel, cwd,
+      const proposal = await provider.propose({ ...input, translate: t, model: config.optimizerModel, cwd,
         onActivity: (update) => emit({ type: "run_activity", runId, update }) });
       emit({ type: "run_settled", runId, update: { op: "note", text: t("backend.proposalReady") } });
       return proposal;
@@ -389,9 +375,7 @@ async function authorChecks(
   let keep = false;
   try {
     emit({ type: "run_opened", runId: "testskript", title: t("backend.testScript"), label: { key: "backend.testScript" } });
-    const execute = config.provider.kind === "codex" ? executeWithCodex : executeAgent;
-    const trace = await execute({
-      provider: config.provider,
+    const trace = await providerFor(config.provider).execute({
       cwd: iso.dir,
       model: config.targetModel,
       prompt: buildCheckAuthorPrompt({ task: config.task, emptyGate: config.gateOnEmptyRepo }),
@@ -514,7 +498,7 @@ async function runOne(
       attemptTimeoutMs: config.attemptTimeoutMs,
       signal: input.signal,
       onActivity: (update) => emit({ type: "run_activity", runId, update }),
-      execute: config.provider.kind === "codex" ? executeWithCodex : (input) => executeAgent({ ...input, provider: config.provider }),
+      execute: providerFor(config.provider).execute,
     });
     emit({
       type: "run_activity",
@@ -550,7 +534,6 @@ async function runOne(
     };
     emit({ type: "run_activity", runId, update: { op: "note", text: message } });
     emit({ type: "run_finished", run: failed });
-    if (isStartupError(err)) throw explain(err);
     throw err;
   }
 }
@@ -584,69 +567,22 @@ function parseProvider(value: unknown): ProviderConfig {
   return restoreProvider(value);
 }
 
-async function readAuth(provider: ProviderConfig = { kind: "cursor" }): Promise<AuthStatus> {
-  if (provider.kind === "codex") {
-    try {
-      return await readCodexAuth();
-    } catch (error) {
-      return { state: "error", email: null, via: "none", message: explain(error).message };
-    }
-  }
-  if (provider.kind !== "cursor") return readKeyAuth(provider);
-  const viaEnv = Boolean(process.env.CURSOR_API_KEY?.trim());
+/** The provider's account or key state; a failure to read it becomes an error state. */
+async function readAuth(provider: InferenceProvider): Promise<AuthStatus> {
   try {
-    const status = await Cursor.auth.status();
-    if (status.status === "logged-in") {
-      return { state: "logged-in", email: status.email ?? null, via: viaEnv ? "env" : "login" };
-    }
-  } catch (err) {
-    if (!viaEnv) {
-      return { state: "error", email: null, via: "none", message: explain(err).message };
-    }
-  }
-  if (viaEnv) return { state: "logged-in", email: null, via: "env" };
-  return { state: "logged-out", email: null, via: "none" };
-}
-
-/** Endpoint providers are authenticated when their key variable, if any, is set. */
-function readKeyAuth(provider: ProviderConfig): AuthStatus {
-  let env: string | undefined;
-  try {
-    env = checkedKeyEnv(provider.apiKeyEnv);
+    return await provider.authStatus(t);
   } catch (error) {
     return { state: "error", email: null, via: "none", message: explain(error).message };
   }
-  if (env) markSecretEnv(env);
-  const authenticated = !env || Boolean(process.env[env]?.trim());
-  return { state: authenticated ? "logged-in" : "logged-out", email: null, via: env && authenticated ? "env" : "none",
-    ...(!authenticated ? { message: t("provider.missingKey", { name: env! }) } : {}) };
 }
 
-async function listModels(provider: ProviderConfig = { kind: "cursor" }): Promise<{ models: ModelOption[]; error?: string }> {
-  if (provider.kind === "codex") {
-    try {
-      return { models: await listCodexModels() };
-    } catch (error) {
-      return { models: [], error: explain(error).message };
-    }
-  }
+/** The provider's catalog; when it cannot be loaded, its default model (if any) and the reason. */
+async function listModels(config: ProviderConfig): Promise<{ models: ModelOption[]; error?: string }> {
   try {
-    const config = restoreProvider(provider);
-    if (config.kind !== "cursor") return { models: await listCompatibleModels(config) };
-    const models = await Cursor.models.list();
-    const options = models.map((model) => ({
-      id: model.id,
-      label: model.displayName || model.id,
-    }));
-    if (!options.some((model) => model.id === CURSOR_DEFAULT_MODEL.id)) {
-      options.unshift({ ...CURSOR_DEFAULT_MODEL });
-    }
-    return { models: options };
-  } catch (err) {
-    return {
-      models: provider && provider.kind !== "cursor" ? [] : [{ ...CURSOR_DEFAULT_MODEL }],
-      error: explain(err).message,
-    };
+    return { models: await providerFor(config).listModels() };
+  } catch (error) {
+    const fallback = describeProvider(config.kind).defaultModel;
+    return { models: fallback ? [{ ...fallback }] : [], error: explain(error).message };
   }
 }
 

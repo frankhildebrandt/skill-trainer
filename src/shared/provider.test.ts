@@ -1,0 +1,27 @@
+import { describe, expect, it } from "vitest";
+import { describeProvider, isSignInProvider, PROVIDER_KINDS, restoreProvider, SIGN_IN_PROVIDERS } from "./provider";
+
+describe("provider descriptors", () => {
+  it("lists Cursor and Codex as the sign-in providers and every other kind as key based", () => {
+    expect(SIGN_IN_PROVIDERS).toEqual(["cursor", "codex"]);
+    for (const kind of PROVIDER_KINDS) {
+      expect(describeProvider(kind).auth).toBe(isSignInProvider(kind) ? "signIn" : "apiKeyEnv");
+    }
+  });
+
+  it("asks for a base URL exactly for the endpoint presets and keeps their defaults", () => {
+    expect(PROVIDER_KINDS.filter((kind) => describeProvider(kind).needsBaseUrl)).toEqual(["openai", "openrouter", "ollama", "mlx", "lmstudio", "compatible"]);
+    expect(describeProvider("openai")).toMatchObject({ baseUrl: "https://api.openai.com/v1", apiKeyEnv: "OPENAI_API_KEY" });
+    expect(describeProvider("openrouter").apiKeyEnv).toBe("OPENROUTER_API_KEY");
+  });
+
+  it("offers a fallback model only where the catalog always has one", () => {
+    expect(describeProvider("cursor").defaultModel).toEqual({ id: "composer-2.5", label: "Composer 2.5" });
+    expect(describeProvider("codex").defaultModel).toBeUndefined();
+  });
+
+  it("fills preset endpoints when restoring a configuration", () => {
+    expect(restoreProvider("codex")).toEqual({ kind: "codex", baseUrl: "", apiKeyEnv: "" });
+    expect(restoreProvider({ kind: "ollama" })).toEqual({ kind: "ollama", baseUrl: "http://localhost:11434/v1", apiKeyEnv: "" });
+  });
+});

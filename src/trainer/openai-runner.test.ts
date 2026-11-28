@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { endpoint, executeCompatibleAgent, listCompatibleModels } from "./openai-runner";
-import { deriveSkillFields, executeAgent, proposeWithCursor } from "./cursor-runner";
+import { deriveFieldsWithCompatible, proposeWithCompatible } from "./compatible-runner";
 import type { ExecuteRequest } from "./attempt";
 import { childEnv } from "./child-env";
 import { isRunFailure } from "./run-failure";
@@ -70,7 +70,7 @@ describe("compatible endpoints", () => {
   });
   it("routes a non-Cursor training run through chat completions and executes file tools", async () => {
     fetchMock.mockResolvedValueOnce(reply(null, [tool("write_file", { path: "src/result.txt", content: "done" })])).mockResolvedValueOnce(reply("Finished"));
-    const result = await executeAgent(input());
+    const result = await executeCompatibleAgent(input());
     expect(await fs.readFile(path.join(root, "src/result.txt"), "utf8")).toBe("done");
     expect(result).toMatchObject({ status: "finished", finalText: "Finished", toolCalls: 1 });
     expect(sent(1).messages.at(-1)).toMatchObject({ role: "tool", tool_call_id: "call-1", content: "Written" });
@@ -107,7 +107,7 @@ describe("compatible endpoints", () => {
   });
   it("uses the selected provider for skill-field analysis without tools", async () => {
     fetchMock.mockResolvedValue(reply('{"goal":"Goal","task":"Task"}'));
-    expect(await deriveSkillFields({ provider, model: "local", skill: "skill", files: [], signal: input().signal })).toEqual({ goal: "Goal", task: "Task" });
+    expect(await deriveFieldsWithCompatible({ provider, model: "local", skill: "skill", files: [], signal: input().signal })).toEqual({ goal: "Goal", task: "Task" });
     expect(sent()).not.toHaveProperty("tools");
   });
   it("drafts through the configured provider after reading the repository", async () => {
@@ -115,8 +115,8 @@ describe("compatible endpoints", () => {
     const proposal = { reasoning: "Use the project context", edits: [{ op: "append", content: "Read source.txt first." }], slow: null };
     fetchMock.mockResolvedValueOnce(reply(null, [tool("read_file", { path: "source.txt" })]))
       .mockResolvedValueOnce(reply(JSON.stringify(proposal)));
-    const result = await proposeWithCursor({
-      provider, model: "local-optimizer", cwd: root, workspacePath: root,
+    const result = await proposeWithCompatible({
+      provider, model: "local-optimizer", workspacePath: root,
       skill: "# Skill", files: [{ path: "SKILL.md", text: "# Skill" }],
       kind: "pretrain", learningRate: 1, train: [], rejected: [], emptyGate: false,
       skillScope: "general", task: "Improve the skill", signal: input().signal,
