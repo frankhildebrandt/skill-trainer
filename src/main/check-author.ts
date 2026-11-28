@@ -40,7 +40,7 @@ async function authorChecks(
   let keep = false;
   try {
     emit({ type: "run_opened", runId: AUTHOR_RUN, title: t("backend.testScript"), label: { key: "backend.testScript" } });
-    const trace = await providerFor(config.provider).execute({
+    const trace = await providerFor(config.connection).execute({
       cwd: iso.dir,
       model: config.targetModel,
       prompt: buildCheckAuthorPrompt({ task: config.task, emptyGate: config.gateOnEmptyRepo }),

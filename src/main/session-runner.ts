@@ -7,6 +7,7 @@ import type { SessionSummary, SkillDraft, TrainRequest } from "../shared/types";
 import { isAbortError } from "../trainer/abort";
 import { normalizeRequest, type NormalizedTrain } from "../trainer/config";
 import { prepareSkillDraft } from "../trainer/draft";
+import { sessionRecord } from "../trainer/session-record";
 import { assertSafeWorkspace } from "../trainer/isolate";
 import { loadSkillBundle, writeSkillTree, type SkillBundle } from "../trainer/skill-bundle";
 import { explain } from "./errors";
@@ -97,13 +98,13 @@ async function newSkillBundle(config: NormalizedTrain): Promise<SkillBundle> {
   throw new Error(t("backend.destinationExists"));
 }
 
-/** Creates the session folder with the original skill and the normalized request. */
+/** Creates the session folder with the original skill and the versioned record of the configuration. */
 async function createSessionDir(config: NormalizedTrain, bundle: SkillBundle): Promise<string> {
   const sessionDir = path.join(app.getPath("userData"), "sessions", stamp());
   await fs.mkdir(path.join(sessionDir, "runs"), { recursive: true });
   await fs.writeFile(path.join(sessionDir, "original.md"), bundle.document);
   await writeSkillTree(path.join(sessionDir, "original-skill"), bundle.files);
-  await fs.writeFile(path.join(sessionDir, "request.json"), JSON.stringify(config, null, 2));
+  await fs.writeFile(path.join(sessionDir, "request.json"), JSON.stringify(sessionRecord(config), null, 2));
   return sessionDir;
 }
 

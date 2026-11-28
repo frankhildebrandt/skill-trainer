@@ -1,14 +1,14 @@
 import { useEffect, type Dispatch, type SetStateAction } from "react";
-import { restoreProvider, type ProviderKind } from "@shared/provider";
 import type { FormState, ModelOption } from "@shared/types";
 
 /**
- * Fills empty target and optimizer models with the provider's first catalog model once the
- * catalog arrives. Nothing changes while the tab is busy or after the provider was switched.
+ * Fills empty target and optimizer models with the first catalog model of the tab's
+ * connection once the catalog arrives. Nothing changes while the tab is busy or after the
+ * tab switched to another connection.
  */
 export function useDefaultModels(
   models: ModelOption[],
-  kind: ProviderKind,
+  connectionId: string,
   busy: boolean,
   setForm: Dispatch<SetStateAction<FormState>>,
 ): void {
@@ -16,8 +16,9 @@ export function useDefaultModels(
     const model = models[0]?.id;
     if (!model || busy) return;
     setForm((prev) => {
-      if (restoreProvider(prev.provider).kind !== kind || (prev.targetModel && prev.optimizerModel)) return prev;
-      return { ...prev, targetModel: prev.targetModel || model, optimizerModel: prev.optimizerModel || model };
+      const { target, optimizer } = prev;
+      if (target.connectionId !== connectionId || (target.model && optimizer.model)) return prev;
+      return { ...prev, target: { ...target, model: target.model || model }, optimizer: { ...optimizer, model: optimizer.model || model } };
     });
-  }, [models, kind, busy, setForm]);
+  }, [models, connectionId, busy, setForm]);
 }

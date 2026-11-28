@@ -16,7 +16,7 @@ import { reportUsage } from "./session-usage";
  * reported as a finished, failed run before the error propagates.
  */
 export function sessionAttempts(config: NormalizedTrain, grading: Grading, sessionDir: string, emit: Emit): (input: AttemptCall) => Promise<Trajectory> {
-  const execute = providerFor(config.provider).execute;
+  const execute = providerFor(config.connection).execute;
   let counter = 0;
   return async (input) => {
     const runId = `${input.phase}-${++counter}`;

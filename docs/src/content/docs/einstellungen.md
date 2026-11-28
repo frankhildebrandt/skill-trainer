@@ -46,7 +46,7 @@ Beide Prüfmodi werden unter [Prüfung und Testskripte](/docs/pruefung/) erklär
 
 | Feld | Standard | Wirkung |
 | --- | --- | --- |
-| **Inference-Anbieter** | Cursor | Cursor-SDK, OpenAI (ChatGPT-Abo über den lokalen Codex App Server oder API-Schlüssel), Anthropic Claude über das Claude Agent SDK oder OpenAI-kompatibler API-Endpunkt. Gilt für alle Modellaufrufe dieses Trainings-Tabs; Zugang und Modellliste wechseln mit dem Anbieter. |
+| **Inference-Anbieter** | Cursor | Cursor-SDK, OpenAI (ChatGPT-Abo über den lokalen Codex App Server oder API-Schlüssel), Anthropic Claude über das Claude Agent SDK oder OpenAI-kompatibler API-Endpunkt. Gilt für alle Modellaufrufe dieses Trainings-Tabs; Zugang und Modellliste wechseln mit dem Anbieter. Basis-URL und Schlüssel-Variable gehören zur Anbieter-Verbindung, die alle Tabs teilen. |
 | **Anmeldung bei OpenAI** | ChatGPT-Abo | Nur bei OpenAI: **ChatGPT-Abo (Codex App Server)** verwendet die Codex-Anmeldung, **API-Schlüssel** die OpenAI-API mit Schlüsselvariable. |
 | **Ziel → Allgemein** | ausgewählt | Optimierer soll ein wiederverwendbares Verfahren formulieren. |
 | **Ziel → Dieser Auftrag / Dieser Zweck** | aus | Erlaubt konkrete Befehle, Pfade, APIs und Fallstricke für den angegebenen Auftrag beziehungsweise Zweck. |
@@ -55,6 +55,8 @@ Beide Prüfmodi werden unter [Prüfung und Testskripte](/docs/pruefung/) erklär
 | **Optimierer** | Composer 2.5 bei Cursor | Erstellt Entwürfe und Vorschläge zur Überarbeitung des Skill-Ordners. |
 
 Beide Rollen verwenden den ausgewählten **Inference-Anbieter** und dürfen dasselbe Modell verwenden. Bei Cursor stammt die Modellliste aus dem SDK, bei Codex aus `model/list` des lokalen App Servers. Codex hat keine fest eingetragene Composer-Voreinstellung. Anthropic Claude bietet Claude Opus 5.5 (Voreinstellung), Sonnet 5.5, Haiku 5.5 und Fable 5.2 an. OpenAI-kompatible Endpunkte laden ihre Liste über `GET /models`. Bei beiden lassen sich Modell-IDs auch direkt eingeben. Ein Anbieterwechsel setzt die bisherigen Modell-IDs zurück.
+
+Anbieter-Einstellungen sind app-weit. Jeder Anbieter hat eine gespeicherte Verbindung mit Basis-URL und Schlüssel-Variable, und die Modelle jeder Rolle verweisen auf diese Verbindung. Eine geänderte Basis-URL oder Schlüssel-Variable gilt deshalb in allen Tabs mit diesem Anbieter. Ein Wechsel zurück zu einem Anbieter übernimmt dessen zuletzt eingetragene Werte statt der Vorgaben. Bereits laufende Trainings behalten die Werte, mit denen sie gestartet wurden. Wie die Einstellungen gespeichert werden, beschreibt [Dateien und Sicherheit](/docs/dateien-und-sicherheit/#gespeicherte-einstellungen).
 
 Die Auswahl **Aus Cursor-Läufen** bleibt eine Cursor-Historie. Sie kann auch einen Trainingsauftrag für andere Anbieter liefern, listet aber keine Codex- oder API-Läufe auf. Einrichtung und Anmeldung beschreibt [Installation](/docs/installation/).
 

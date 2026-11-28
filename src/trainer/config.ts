@@ -1,13 +1,14 @@
-import { isKnownProvider, restoreProvider, type ProviderConfig } from "../shared/provider";
+import { restoreConnection, type Connection } from "../shared/connection";
+import { isKnownProvider } from "../shared/provider";
 import { DEFAULT_LOCALE, translate, type Locale, type Translate } from "../shared/i18n";
-import { DEFAULT_BUDGET, DEFAULT_RUN_BUDGET } from "../shared/budget";
 import { isSkillWorkflow } from "../shared/workflow";
 import { estimateSession } from "../shared/estimate";
 import type { OptimizerBudget, SkillScope, SkillWorkflow, TrainRequest, VerifyMode } from "../shared/types";
 import { extraLines } from "./tasks";
 
 export interface NormalizedTrain {
-  provider: ProviderConfig;
+  /** The connection both roles use; separate connections per role follow later. */
+  connection: Connection;
   workflow: SkillWorkflow;
   skillName: string;
   skillBrief: string;
@@ -37,19 +38,19 @@ export interface NormalizedTrain {
 /** Validates a training request and turns it into the trainer configuration; errors are in `locale`. */
 export function normalizeRequest(request: TrainRequest, locale: Locale = DEFAULT_LOCALE): NormalizedTrain {
   const t: Translate = (key, values) => translate(locale, key, values);
-  if (!isKnownProvider(request.provider)) throw new Error(t("trainer.unknownProvider"));
-  const workflow = request.workflow ?? "train";
+  const connection = sharedConnection(request, t);
+  const workflow = request.workflow;
   if (!isSkillWorkflow(workflow)) throw new Error(t("trainer.unknownWorkflow"));
   const trainAfterDraft = workflow === "train" || request.trainAfterDraft !== false;
-  const skillName = request.skillName?.trim() ?? "";
-  const skillBrief = request.skillBrief?.trim() ?? "";
+  const skillName = request.skillName.trim();
+  const skillBrief = request.skillBrief.trim();
   const task = request.task.trim();
   const verifyMode = request.verifyMode === "agent" ? "agent" : "command";
-  const verifyCommand = (request.verifyCommand ?? "").trim();
+  const verifyCommand = request.verifyCommand.trim();
   const skillPath = request.skillPath.trim();
   const workspacePath = request.workspacePath.trim();
-  const targetModel = request.targetModel.trim();
-  const optimizerModel = request.optimizerModel.trim() || targetModel;
+  const targetModel = request.target.model.trim();
+  const optimizerModel = request.optimizer.model.trim() || targetModel;
   if (!skillPath) {
     throw new Error(workflow === "create" ? t("trainer.chooseDestination") : t("trainer.chooseSkill"));
   }
@@ -75,8 +76,8 @@ export function normalizeRequest(request: TrainRequest, locale: Locale = DEFAULT
   const attemptTimeoutMin = positiveInt(request.attemptTimeoutMin, t("trainer.attemptTimeout"), t);
   const verifyTimeoutSec = positiveInt(request.verifyTimeoutSec, t("trainer.verifyTimeout"), t);
   const budget = normalizeBudget(request.budget, t);
-  const runBudget = request.runBudget === null ? null : positiveInt(request.runBudget ?? DEFAULT_RUN_BUDGET, t("trainer.runBudget"), t);
-  const extras = extraLines(request.extraTasks ?? "");
+  const runBudget = request.runBudget === null ? null : positiveInt(request.runBudget, t("trainer.runBudget"), t);
+  const extras = extraLines(request.extraTasks);
   const calls = estimateSession({ workflow, trainAfterDraft, verifyMode, steps, trainBatch, selectionRepeats, slowUpdate: Boolean(request.slowUpdate) }).total;
   if (!Number.isSafeInteger(calls)) throw new Error(t("trainer.tooManyRuns"));
   if (runBudget !== null && calls > runBudget) {
@@ -84,7 +85,7 @@ export function normalizeRequest(request: TrainRequest, locale: Locale = DEFAULT
   }
 
   return {
-    provider: restoreProvider(request.provider),
+    connection,
     workflow, skillName, skillBrief, trainAfterDraft, budget, runBudget,
     skillPath, workspacePath, task, extraTasks: extras, verifyMode,
     verifyCommand: verifyMode === "agent" ? "" : verifyCommand,
@@ -97,14 +98,21 @@ export function normalizeRequest(request: TrainRequest, locale: Locale = DEFAULT
   };
 }
 
+/** The one connection both roles use, without unknown fields; refuses unknown kinds and separate connections. */
+function sharedConnection(request: TrainRequest, t: Translate): Connection {
+  const { target, optimizer } = request;
+  if (!isKnownProvider(target.connection) || !isKnownProvider(optimizer.connection)) throw new Error(t("trainer.unknownProvider"));
+  if (target.connection.id !== optimizer.connection.id) throw new Error(t("trainer.separateConnections"));
+  return restoreConnection(target.connection);
+}
+
 function positiveInt(value: number, label: string, t: Translate): number {
   if (!Number.isSafeInteger(value) || value < 1) throw new Error(t("trainer.positiveInteger", { label }));
   return value;
 }
 
-/** The optimizer edit budget with defaults for missing limits; every limit must be a positive integer. */
-function normalizeBudget(value: OptimizerBudget | undefined, t: Translate): OptimizerBudget {
-  const budget = { ...DEFAULT_BUDGET, ...value };
+/** The optimizer edit budget; every limit must be a positive integer. */
+function normalizeBudget(budget: OptimizerBudget, t: Translate): OptimizerBudget {
   return {
     unlimited: budget.unlimited === true,
     maxEditChars: positiveInt(budget.maxEditChars, t("trainer.editChars"), t),

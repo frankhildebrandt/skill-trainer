@@ -66,7 +66,7 @@ Each training tab picks one inference provider for the target model, the optimiz
 | **Ollama, MLX, LM Studio** | Local OpenAI-compatible server; the model must support tool calling |
 | **OpenAI-compatible** | Any base URL, with a configurable key variable |
 
-The app stores only variable names, never key values. See [Installation](https://frankhildebrandt.github.io/skill-trainer/docs/installation/) and [Settings](https://frankhildebrandt.github.io/skill-trainer/docs/einstellungen/).
+Connections (base URL and key variable) are shared by all tabs. The app stores only variable names, never key values, in a versioned `settings.json`. See [Installation](https://frankhildebrandt.github.io/skill-trainer/docs/installation/) and [Settings](https://frankhildebrandt.github.io/skill-trainer/docs/einstellungen/).
 
 ## Install
 

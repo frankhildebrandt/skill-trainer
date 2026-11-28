@@ -8,10 +8,13 @@ import type { DraftWorkflow, SkillWorkflow } from "./workflow";
 
 export type { EditOp, FileEditOp } from "./edit-ops";
 export type { DraftWorkflow, ProposalKind, SkillWorkflow } from "./workflow";
-export type { FormState, TrainRequest } from "./form-state";
+export type { FormState, ResolvedRole, RoleRef, TabAssignment, TrainingDefaults, TrainRequest } from "./form-state";
+export type { Connection } from "./connection";
+export type { SettingsFile } from "./settings";
 export type { LoopEvent, SessionEvent, SessionPhase, StepPhase, TrainerEvent } from "./events";
 import type { SessionEvent } from "./events";
-import type { FormState } from "./form-state";
+import type { TrainRequest } from "./form-state";
+import type { SettingsFile } from "./settings";
 
 export interface AggregateScore {
   gate: number;
@@ -208,9 +211,9 @@ export interface TrainerApi {
     fileCount: number;
     files: string[];
   }>;
-  loadSettings: () => Promise<FormState | null>;
-  saveSettings: (request: FormState) => Promise<void>;
-  start: (request: FormState, sessionId: string) => Promise<{ sessionDir: string; sessionId: string }>;
+  loadSettings: () => Promise<SettingsFile | null>;
+  saveSettings: (settings: SettingsFile) => Promise<void>;
+  start: (request: TrainRequest, sessionId: string) => Promise<{ sessionDir: string; sessionId: string }>;
   cancel: (sessionId: string) => Promise<void>;
   writeBack: (sessionId: string) => Promise<{ backupPath: string | null; skillPath: string }>;
   openPath: (target: string) => Promise<void>;
