@@ -35,6 +35,7 @@ export type TranslationKey = keyof typeof messages.de;
 export type TranslationValues = Record<string, string | number>;
 export type Translate = (key: TranslationKey, values?: TranslationValues) => string;
 
+/** True for one of the supported UI languages. */
 export function isLocale(value: unknown): value is Locale {
   return typeof value === "string" && SUPPORTED_LOCALES.includes(value as Locale);
 }
@@ -48,6 +49,7 @@ export function resolveLocale(preferred: readonly string[], fallback: Locale = D
   return fallback;
 }
 
+/** Looks up a message in the language, falling back to English and German, and fills its `{name}` placeholders. */
 export function translate(locale: Locale, key: TranslationKey, values: TranslationValues = {}): string {
   const message = messages[locale]?.[key] ?? messages.en[key] ?? messages.de[key];
   return message.replace(/\{(\w+)\}/g, (token, name: string) =>

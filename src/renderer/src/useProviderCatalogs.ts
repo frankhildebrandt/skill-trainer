@@ -79,6 +79,7 @@ function initialCatalogs(): ProviderCatalogs {
   });
 }
 
+/** The auth state shown when reading or signing in failed. */
 function authError(error: unknown): AuthStatus {
   return { state: "error", email: null, via: "none", message: messageOf(error) };
 }

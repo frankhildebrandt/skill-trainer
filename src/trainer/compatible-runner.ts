@@ -63,6 +63,7 @@ function completeOnce(provider: ProviderConfig, dir: string, request: Completion
   }, (reason) => request.onActivity?.({ op: "note", text: t("runner.retryProposal", { reason }) }));
 }
 
+/** The prompt with the JSON-only closing, the read instruction for drafts and the retry reminder. */
 function replyPrompt(prompt: string, inspect: boolean, retry: boolean): string {
   const read = inspect ? "Read the repository with file tools before answering. " : "";
   const again = retry ? " Ensure the JSON is complete and matches the requested schema." : "";

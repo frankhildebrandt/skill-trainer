@@ -53,6 +53,7 @@ export async function writeBackSession(id: string): Promise<{ backupPath: string
   }
 }
 
+/** Saves the best skill unless it equals the original; new skills are created, existing ones backed up. */
 async function writeBack(record: SessionOutcome): Promise<{ backupPath: string | null; skillPath: string }> {
   if (!record.summary || !record.skillRoot) throw new Error(t("backend.noFinishedRun"));
   const summary = record.summary;

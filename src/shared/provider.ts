@@ -68,6 +68,7 @@ export function isSignInProvider(kind: ProviderKind): kind is SignInProviderKind
   return PROVIDERS[kind].auth === "signIn";
 }
 
+/** True for a kind listed in PROVIDERS. */
 export function isProviderKind(value: unknown): value is ProviderKind {
   return typeof value === "string" && Object.hasOwn(PROVIDERS, value);
 }

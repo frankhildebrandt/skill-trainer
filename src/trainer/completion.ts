@@ -94,6 +94,7 @@ export function isStall(err: unknown): boolean {
   return /stall/i.test(message);
 }
 
+/** Localized reason why a reply holds no usable goal and task. */
 function skillFieldsProblem(text: string, t: Translate): string {
   try {
     readSkillFields(text);
@@ -103,6 +104,7 @@ function skillFieldsProblem(text: string, t: Translate): string {
   }
 }
 
+/** True when the text contains a proposal-shaped JSON object. */
 function isProposal(text: string): boolean {
   return proposalProblem(text, (key) => key) === null;
 }

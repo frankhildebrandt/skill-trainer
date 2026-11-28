@@ -8,6 +8,7 @@ export class LocalizedError extends Error {
   }
 }
 
+/** The message of any error, translated with `t` when it is a LocalizedError. */
 export function localizedMessage(error: unknown, t: Translate): string {
   if (error instanceof LocalizedError) return t(error.key, error.values);
   return error instanceof Error ? error.message : String(error);

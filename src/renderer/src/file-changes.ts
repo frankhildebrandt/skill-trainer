@@ -26,6 +26,7 @@ export function fileChanges(summary: SessionSummary, t: Translate): FileChange[]
   return changes;
 }
 
+/** Diff text of one changed file, or a note for binary files and mode changes. */
 function describeChange(before: SkillFile | undefined, after: SkillFile | undefined, t: Translate): string {
   if (!before?.text && !after?.text && (before?.base64 || after?.base64)) return t("app.binaryChanged");
   const mode = Boolean(before?.executable) !== Boolean(after?.executable)
@@ -34,6 +35,7 @@ function describeChange(before: SkillFile | undefined, after: SkillFile | undefi
   return `${changedLines(before?.text ?? "", after?.text ?? "") || t("app.changed")}${mode}`;
 }
 
+/** True when content and executable bit are equal; a missing file equals an empty one. */
 function sameFile(left: SkillFile | undefined, right: SkillFile | undefined): boolean {
   return (left?.text ?? "") === (right?.text ?? "") && (left?.base64 ?? "") === (right?.base64 ?? "") && Boolean(left?.executable) === Boolean(right?.executable);
 }

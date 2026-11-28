@@ -4,6 +4,7 @@ import path from "node:path";
 import { restoreSettings, settingsHaveWork } from "../shared/settings";
 import type { FormState } from "../shared/types";
 
+/** The saved settings panel; without a settings file, the newest session request that has work in it. */
 export async function readSavedSettings(): Promise<FormState | null> {
   const file = settingsFile();
   try {
@@ -14,6 +15,7 @@ export async function readSavedSettings(): Promise<FormState | null> {
   return readNewestSession();
 }
 
+/** Normalizes a form from the renderer and saves it as the settings file. */
 export async function writeSavedSettings(request: unknown): Promise<void> {
   const restored = restoreSettings(request);
   if (!restored) return;
@@ -22,6 +24,7 @@ export async function writeSavedSettings(request: unknown): Promise<void> {
   await fs.writeFile(file, `${JSON.stringify(restored, null, 2)}\n`);
 }
 
+/** Restores the request of the newest session that names a skill, project or task. */
 async function readNewestSession(): Promise<FormState | null> {
   const sessions = path.join(app.getPath("userData"), "sessions");
   let names: string[];

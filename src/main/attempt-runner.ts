@@ -54,6 +54,7 @@ export function sessionAttempts(config: NormalizedTrain, grading: Grading, sessi
   };
 }
 
+/** Closing note of a graded attempt: exit code, tool calls and pass or fail. */
 function runResultNote(trajectory: Trajectory): string {
   const { score } = trajectory;
   return t("backend.runResult", { code: score.verifyExitCode ?? "—", tools: score.toolCalls, result: t(score.hard >= 1 ? "backend.pass" : "backend.fail") });

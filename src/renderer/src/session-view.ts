@@ -46,6 +46,7 @@ export function sessionView(state: SessionView, action: SessionViewAction): Sess
   return applyEvent(state, action.event, action.at);
 }
 
+/** Applies one trainer event to the view. */
 function applyEvent(state: SessionView, event: TrainerEvent, at: number): SessionView {
   switch (event.type) {
     case "log":
@@ -96,6 +97,7 @@ function applyAgentActivity(state: SessionView, activity: AgentActivity, at: num
   return rememberAgent({ ...state, runs }, activity.runId);
 }
 
+/** A run for an agent first seen through an activity event rather than run_started. */
 function newAgentRun(activity: AgentActivity, at: number): LiveRun {
   return {
     runId: activity.runId,
@@ -111,6 +113,7 @@ function newAgentRun(activity: AgentActivity, at: number): LiveRun {
   };
 }
 
+/** Merges an activity into a known run; title, label and end time are kept once set. */
 function updatedRun(run: LiveRun, activity: AgentActivity, at: number): LiveRun {
   return {
     ...run,
@@ -128,6 +131,7 @@ function rememberAgent(state: SessionView, runId: string): SessionView {
   return pushFeed({ ...state, seenAgents: [...state.seenAgents, runId] }, { type: "agent", runId });
 }
 
+/** Appends a history entry with the next id. */
 function pushFeed(state: SessionView, item: DistributiveOmit<FeedItem, "id">): SessionView {
   const id = state.feedCount + 1;
   return { ...state, feed: [...state.feed, { ...item, id }], feedCount: id };

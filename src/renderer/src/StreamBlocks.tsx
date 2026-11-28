@@ -25,6 +25,7 @@ export function StreamBlocks({ blocks }: { blocks: RunBlock[] }) {
   });
 }
 
+/** One block of an agent stream: thinking, reply text, tool call or note. */
 function BlockView({ block }: { block: RunBlock }) {
   const { t } = useI18n();
   if (block.kind === "thinking") {

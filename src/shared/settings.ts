@@ -77,6 +77,7 @@ export function restoreSettings(raw: unknown): FormState | null {
   };
 }
 
+/** True when the form names a skill, a project or a task, i.e. is worth restoring. */
 export function settingsHaveWork(settings: FormState): boolean {
   return Boolean(settings.skillPath.trim() || settings.workspacePath.trim() || settings.task.trim());
 }

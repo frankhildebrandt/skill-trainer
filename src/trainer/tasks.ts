@@ -3,6 +3,7 @@ export interface TaskSpec {
   prompt: string;
 }
 
+/** Non-empty, trimmed lines of the extra tasks field. */
 export function extraLines(text: string): string[] {
   return text
     .split(/\r?\n/)
@@ -10,6 +11,7 @@ export function extraLines(text: string): string[] {
     .filter((line) => line.length > 0);
 }
 
+/** Selection runs always use the main task; training runs cycle through the extra tasks, or the main task without any. */
 export function buildTasks(
   task: string,
   extras: string[],

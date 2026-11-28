@@ -18,6 +18,7 @@ export function explain(err: unknown): Error {
   return new Error(String(err));
 }
 
+/** True when spawning the Codex CLI failed because it is not installed. */
 function isMissingCodex(err: unknown): boolean {
   return (err as NodeJS.ErrnoException | null)?.code === "ENOENT" && /codex/i.test((err as Error).message);
 }

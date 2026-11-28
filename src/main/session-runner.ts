@@ -71,6 +71,7 @@ export async function runSession(
   return summary;
 }
 
+/** Refuses broad folders such as the home directory and anything that is not a folder. */
 async function assertProjectFolder(workspacePath: string): Promise<void> {
   assertSafeWorkspace(workspacePath);
   const workspaceStat = await fs.stat(workspacePath);
@@ -101,6 +102,7 @@ async function createSessionDir(config: NormalizedTrain, bundle: SkillBundle): P
   return sessionDir;
 }
 
+/** The summary before anything ran: the original skill is also the best one. */
 function initialSummary(config: NormalizedTrain, bundle: SkillBundle, sessionDir: string): SessionSummary {
   return {
     workflow: config.workflow, fineTuned: false,
@@ -117,6 +119,7 @@ async function saveSessionResult(sessionDir: string, summary: SessionSummary): P
   await fs.writeFile(path.join(sessionDir, "summary.json"), JSON.stringify(summarize(summary), null, 2));
 }
 
+/** The compact result written to `summary.json`. */
 function summarize(summary: SessionSummary): unknown {
   return {
     sessionDir: summary.sessionDir,

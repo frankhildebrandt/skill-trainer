@@ -63,12 +63,14 @@ export function retitlePicker(): void {
   pickerWindow()?.setTitle(t("backend.cursorRuns"));
 }
 
+/** Creates the picker window and remembers it. */
 function openPicker(): BrowserWindow {
   const win = createAppWindow({ width: 960, height: 780, minWidth: 680, minHeight: 520, title: t("backend.cursorRuns"), query: { picker: "runs" } });
   pickerWin = win;
   return win;
 }
 
+/** Settles the pending pick and closes the window that sent the answer. */
 function closeWith(sender: WebContents, prompt: string | null): void {
   const win = BrowserWindow.fromWebContents(sender);
   settlePick?.(prompt);

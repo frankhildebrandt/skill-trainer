@@ -11,6 +11,7 @@ import { TrainingSession } from "./TrainingSession";
 import { TrainingTabs, type TrainingTab } from "./TrainingTabs";
 import { useProviderCatalogs } from "./useProviderCatalogs";
 
+/** A new training tab with its own copy of the form it starts from. */
 function newTrainingTab(ordinal: number, form: FormState): TrainingTab {
   return { id: crypto.randomUUID(), ordinal, initialForm: structuredClone(form) };
 }

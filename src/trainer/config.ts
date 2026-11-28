@@ -34,6 +34,7 @@ export interface NormalizedTrain {
   verifyTimeoutMs: number;
 }
 
+/** Validates a training request and turns it into the trainer configuration; errors are in `locale`. */
 export function normalizeRequest(request: TrainRequest, locale: Locale = DEFAULT_LOCALE): NormalizedTrain {
   const t: Translate = (key, values) => translate(locale, key, values);
   if (!isKnownProvider(request.provider)) throw new Error(t("trainer.unknownProvider"));
@@ -101,6 +102,7 @@ function positiveInt(value: number, label: string, t: Translate): number {
   return value;
 }
 
+/** The optimizer edit budget with defaults for missing limits; every limit must be a positive integer. */
 function normalizeBudget(value: OptimizerBudget | undefined, t: Translate): OptimizerBudget {
   const budget = { ...DEFAULT_BUDGET, ...value };
   return {

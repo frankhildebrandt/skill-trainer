@@ -58,6 +58,7 @@ export function parseSkillFields(value: unknown): SkillFields {
   return { goal: clipField(goal), task: clipField(task) };
 }
 
+/** Parses goal and task from a model reply that contains one JSON object. */
 export function readSkillFields(text: string): SkillFields {
   let value: unknown;
   try {
@@ -68,6 +69,7 @@ export function readSkillFields(text: string): SkillFields {
   return parseSkillFields(value);
 }
 
+/** True when the reply already holds usable goal and task fields. */
 export function hasSkillFields(text: string): boolean {
   try {
     readSkillFields(text);

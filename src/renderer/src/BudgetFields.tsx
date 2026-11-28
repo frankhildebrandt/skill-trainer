@@ -3,6 +3,7 @@ import type { OptimizerBudget, FormState } from "@shared/types";
 import { NumberField } from "./NumberField";
 import { useI18n } from "./i18n";
 
+/** Optimizer edit budget and run budget fields; both can be lifted. */
 export function BudgetFields({
   form,
   running,

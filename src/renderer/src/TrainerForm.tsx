@@ -8,6 +8,7 @@ import { useI18n } from "./i18n";
 import { useEndpointModels } from "./useEndpointModels";
 import type { Translate } from "@shared/i18n";
 
+/** The settings form of a training tab: provider, workflow, skill, task, verification, models and budgets. */
 export function TrainerForm({
   form,
   running,
@@ -286,6 +287,7 @@ export function TrainerForm({
   );
 }
 
+/** Skill selection: a select of the project's skills plus a path picker. */
 function SkillField({
   form,
   running,
@@ -332,6 +334,7 @@ function SkillField({
   );
 }
 
+/** A model select for sign-in providers, or a free model ID input with suggestions for key-based ones. */
 function ModelField({ label, models, value, disabled, onChange, custom }: {
   custom?: boolean;
   label: string;

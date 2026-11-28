@@ -9,6 +9,7 @@ type RuntimeFilter = "all" | CursorRuntime;
 
 const NO_RUNS: CursorRunOption[] = [];
 
+/** The Cursor run picker window: searchable local and cloud runs of the project, one becomes the task. */
 export function RunPicker() {
   const api = window.trainer;
   const { locale, t } = useI18n();
@@ -170,6 +171,7 @@ export function RunPicker() {
   );
 }
 
+/** Combines the local and the cloud catalog as they arrive. */
 function mergeCatalog(prev: CursorRunCatalog | null, next: CursorRunCatalog): CursorRunCatalog {
   return {
     workspacePath: next.workspacePath || prev?.workspacePath || "",
@@ -189,6 +191,7 @@ function Filter({ label, count, checked, onChange }: { label: string; count: num
   );
 }
 
+/** Text with every search term marked. */
 function Highlight({ text, query }: { text: string; query: string }) {
   const terms = searchTerms(query);
   if (terms.length === 0 || !text) return <>{text}</>;

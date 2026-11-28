@@ -2,6 +2,7 @@ import type { FileEdit, OptimizerBudget, ProposalKind, Rejection, SkillEdit, Ski
 import { isDraftWorkflow } from "../shared/workflow";
 import { DEFAULT_BUDGET } from "../shared/budget";
 
+/** The target model's prompt for one attempt: the skill as procedure, the task and how it is graded. */
 export function buildTargetPrompt(input: {
   skill: string;
   task: string;
@@ -39,6 +40,7 @@ ${input.task}
 `;
 }
 
+/** The prompt that lets the target model write a grading script that fails before the task is done. */
 export function buildCheckAuthorPrompt(input: { task: string; emptyGate: boolean }): string {
   const gate = input.emptyGate
     ? `Later grading runs in a new empty git repository. The script must be runnable there, with no files from this project except the skill. It must fail while the module or add-on is absent. Do not import this project as a library, and do not assume its packages, venv, or node_modules exist in that empty repo.`
@@ -62,6 +64,7 @@ ${input.task}
 `;
 }
 
+/** The optimizer prompt: current skill folder, rollout evidence, rejected attempts, budget and the expected JSON shape. */
 export function buildOptimizerPrompt(input: {
   skill: string;
   kind: ProposalKind;
