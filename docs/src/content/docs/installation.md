@@ -87,7 +87,7 @@ npm run dev
 
 ## Mit Cursor verbinden
 
-Lass im Trainingsformular **Inference-Anbieter → Cursor** ausgewählt und klicke im App-Fenster oben auf **Anmelden**. Das Cursor-SDK öffnet den Browser für die Anmeldung. Danach zeigt die App deinen Anmeldestatus und lädt die verfügbaren Modelle. Die vom SDK gespeicherten Anmeldedaten liegen unter `~/.cursor/sdk/auth.json`.
+Cursor ist als Verbindung voreingestellt. Klicke im App-Fenster oben oder auf der [Einstellungsseite](/docs/einstellungen/#anbieter-und-anmeldung) bei der Verbindung **Cursor** auf **Anmelden**. Das Cursor-SDK öffnet den Browser für die Anmeldung. Danach zeigt die App deinen Anmeldestatus und lädt die verfügbaren Modelle. Die vom SDK gespeicherten Anmeldedaten liegen unter `~/.cursor/sdk/auth.json`.
 
 Alternativ kannst du `CURSOR_API_KEY` in der Umgebung setzen, aus der du die App startest. Die Statusanzeige zeigt dann **API-Key**. Trage den Schlüssel weder in den Trainingsauftrag noch in einen Skill ein.
 
@@ -103,23 +103,23 @@ codex login
 codex login status
 ```
 
-`codex` muss für den Prozess verfügbar sein, der Skill Trainer startet. Die App sucht im `PATH` und in üblichen Installationsverzeichnissen; mit `CODEX_APP_SERVER_BIN` kannst du den vollständigen Pfad zur ausführbaren Datei vorgeben. Wähle dann im Trainingsformular **Inference-Anbieter → OpenAI** und darunter **Anmeldung bei OpenAI → ChatGPT-Abo (Codex App Server)**. Die App übernimmt die vorhandene Codex-Anmeldung und lädt den Modellkatalog des App Servers. Du kannst dich auch über **Anmelden** in der App verbinden. Die [offizielle OpenAI-Dokumentation zur Authentifizierung](https://learn.chatgpt.com/docs/auth) erklärt die verfügbaren Anmeldearten.
+`codex` muss für den Prozess verfügbar sein, der Skill Trainer startet. Die App sucht im `PATH` und in üblichen Installationsverzeichnissen; mit `CODEX_APP_SERVER_BIN` kannst du den vollständigen Pfad zur ausführbaren Datei vorgeben. Lege dann auf der [Einstellungsseite](/docs/einstellungen/#anbieter-und-anmeldung) eine Verbindung **OpenAI** an, wähle bei ihr **Anmeldung bei OpenAI → ChatGPT-Abo (Codex App Server)** und im Trainingsformular diese Verbindung. Die App übernimmt die vorhandene Codex-Anmeldung und lädt den Modellkatalog des App Servers. Du kannst dich auch über **Anmelden** in der App verbinden; **Testen** prüft Anmeldung und Modellliste. Die [offizielle OpenAI-Dokumentation zur Authentifizierung](https://learn.chatgpt.com/docs/auth) erklärt die verfügbaren Anmeldearten.
 
 Skill Trainer startet den App Server selbst als lokalen Unterprozess und kommuniziert über `stdio`. Du musst keinen Server und keinen Port einrichten. Die gewählte Codex-Anmeldung bestimmt den Modellzugang und die Abrechnung.
 
-Die Anbieterwahl gilt pro Trainings-Tab für Training, Optimierer, Entwürfe, Skill-Analyse und Testskripterstellung. Die Kopfzeile zeigt den Anbieter des aktiven Tabs und bei Cursor oder Codex dessen Anmeldestatus. Bei einem Anbieterwechsel wählst du Modelle aus dessen eigener Liste. Ältere gespeicherte Einstellungen verwenden weiterhin Cursor.
+Die Verbindungswahl gilt pro Trainings-Tab und Rolle für Training, Optimierer, Entwürfe, Skill-Analyse und Testskripterstellung. Die Kopfzeile zeigt den Anbieter des aktiven Tabs und bei Cursor oder Codex dessen Anmeldestatus. Bei einem Wechsel wählst du Modelle aus der Liste der neuen Verbindung. Ältere gespeicherte Einstellungen verwenden weiterhin Cursor.
 
 Edit- und Laufbudgets sind Grenzen der App; sie sind kein Geld- oder Tokenbudget.
 
 ## Mit Anthropic Claude verbinden
 
-Erstelle in der [Claude Console](https://platform.claude.com) einen API-Schlüssel und setze ihn als `ANTHROPIC_API_KEY`, etwa in `~/.zshrc`, damit ihn auch die aus dem Dock gestartete App findet (siehe [Umgebung der installierten App](#umgebung-der-installierten-app)). Wähle dann **Inference-Anbieter → Anthropic Claude**. Den Variablennamen kannst du im Formular ändern, zum Beispiel auf `WORK_ANTHROPIC_KEY`; ein leeres Feld steht für `ANTHROPIC_API_KEY`. Die App bringt das Claude Agent SDK samt Claude-Code-Programm mit; eine eigene Installation von Claude Code ist nicht nötig.
+Erstelle in der [Claude Console](https://platform.claude.com) einen API-Schlüssel und setze ihn als `ANTHROPIC_API_KEY`, etwa in `~/.zshrc`, damit ihn auch die aus dem Dock gestartete App findet (siehe [Umgebung der installierten App](#umgebung-der-installierten-app)). Lege dann auf der Einstellungsseite eine Verbindung **Anthropic Claude** an und wähle sie im Trainingsformular. Den Variablennamen kannst du bei der Verbindung ändern, zum Beispiel auf `WORK_ANTHROPIC_KEY`; ein leeres Feld steht für `ANTHROPIC_API_KEY`. Die App bringt das Claude Agent SDK samt Claude-Code-Programm mit; eine eigene Installation von Claude Code ist nicht nötig.
 
 Eine Anmeldung über **Anmelden** gibt es hier nicht. Anthropic erlaubt Drittanbieter-Apps nicht, die claude.ai-Anmeldung oder Kontingente eines Claude-Abos wie Pro oder Max anzubieten. Skill Trainer verwendet deshalb nur den API-Schlüssel, auch wenn du auf demselben Rechner in Claude Code angemeldet bist, und bricht einen Lauf ab, falls die Sitzung eine andere Anmeldung meldet. Die API rechnet pro Token ab; jeder Trainingslauf, jeder Gate-Lauf und jeder Optimiereraufruf verursacht Kosten über deinen Console-Account. Hintergrund und technische Umsetzung: [Warum kein Claude-Abo?](/docs/anbieter-und-abrechnung/#warum-kein-claude-abo)
 
 ## OpenAI, OpenRouter oder lokale Server verwenden
 
-Wähle im Trainingsformular den Anbieter, für die OpenAI-API **Inference-Anbieter → OpenAI** mit **Anmeldung bei OpenAI → API-Schlüssel**. OpenAI und OpenRouter verwenden standardmäßig die Umgebungsvariablen `OPENAI_API_KEY` beziehungsweise `OPENROUTER_API_KEY`. Setze den Schlüssel in der Umgebung, aus der du `npm run dev` oder die [installierte App](#umgebung-der-installierten-app) startest. Im Formular steht nur der Variablenname; Schlüsselwerte werden nicht in Einstellungen oder Sitzungsdateien gespeichert.
+Lege auf der Einstellungsseite eine Verbindung zum Anbieter an, für die OpenAI-API **OpenAI** mit **Anmeldung bei OpenAI → API-Schlüssel**, und wähle sie im Trainingsformular. OpenAI und OpenRouter verwenden standardmäßig die Umgebungsvariablen `OPENAI_API_KEY` beziehungsweise `OPENROUTER_API_KEY`. Setze den Schlüssel in der Umgebung, aus der du `npm run dev` oder die [installierte App](#umgebung-der-installierten-app) startest. In der Verbindung steht nur der Variablenname; Schlüsselwerte werden nicht in Einstellungen oder Sitzungsdateien gespeichert.
 
 Bei Ollama, MLX und LM Studio starte zuerst den jeweiligen lokalen Server und lade ein Modell mit Tool-Calling-Unterstützung. Die App setzt passende lokale API-Basis-URLs ein, die du anpassen kannst. Bei einem Server ohne Anmeldung bleibt das Feld für die Schlüsselvariable leer. Trage in Zielmodell und Optimierer die Modell-ID des Servers ein oder wähle aus dessen Modellliste.
 

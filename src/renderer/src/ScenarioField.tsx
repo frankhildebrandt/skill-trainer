@@ -1,5 +1,5 @@
 import { SCENARIO_ID_PATTERN } from "@shared/manifest/scenario-id";
-import type { FormState } from "@shared/types";
+import type { TabAssignment } from "@shared/types";
 import { HelpLabel } from "./FieldHelp";
 import { useI18n } from "./i18n";
 
@@ -13,9 +13,9 @@ export function ScenarioField({
   onChange,
   onSave,
 }: {
-  form: FormState;
+  form: TabAssignment;
   disabled: boolean;
-  onChange: (form: FormState) => void;
+  onChange: (form: TabAssignment) => void;
   onSave: () => void;
 }) {
   const { t } = useI18n();

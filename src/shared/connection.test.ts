@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { connectionFor, ensureConnection, presetConnection, replaceConnection, restoreConnection, restoreConnections } from "./connection";
+import { addConnection, connectionFor, presetConnection, removeConnection, replaceConnection, restoreConnection, restoreConnections, switchKind } from "./connection";
 
 const openrouter = { id: "openrouter", name: "OpenRouter", kind: "openrouter", baseUrl: "https://openrouter.ai/api/v1", apiKeyEnv: "OPENROUTER_API_KEY" } as const;
 
@@ -46,27 +46,48 @@ describe("connectionFor", () => {
   });
 });
 
-describe("ensureConnection", () => {
-  it("reuses the first connection of a kind", () => {
-    const list = [presetConnection("cursor"), { ...openrouter, apiKeyEnv: "MY_KEY" }];
-    const result = ensureConnection(list, "openrouter");
-    expect(result.connections).toBe(list);
-    expect(result.connection.apiKeyEnv).toBe("MY_KEY");
-  });
-
-  it("adds a preset connection with an unused id when the kind has none", () => {
-    const list = [{ ...presetConnection("cursor"), id: "ollama" }];
-    const result = ensureConnection(list, "ollama");
-    expect(result.connection).toEqual({ ...presetConnection("ollama"), id: "ollama-2" });
-    expect(result.connections).toEqual([...list, result.connection]);
-  });
-});
-
 describe("replaceConnection", () => {
   it("replaces the connection with the same id and appends a new one", () => {
     const list = [presetConnection("cursor"), openrouter];
     const edited = { ...openrouter, apiKeyEnv: "OTHER_KEY" };
     expect(replaceConnection(list, edited)).toEqual([list[0], edited]);
     expect(replaceConnection(list, presetConnection("codex"))).toEqual([...list, presetConnection("codex")]);
+  });
+});
+
+describe("addConnection", () => {
+  it("appends a preset connection with an unused id and name", () => {
+    const list = [presetConnection("cursor"), presetConnection("ollama")];
+    const { connections, connection } = addConnection(list, "ollama");
+    expect(connection).toEqual({ ...presetConnection("ollama"), id: "ollama-2", name: "Ollama 2" });
+    expect(connections).toEqual([...list, connection]);
+  });
+
+  it("uses the product name for the first connection of a kind", () => {
+    expect(addConnection([presetConnection("cursor")], "openrouter").connection).toEqual(presetConnection("openrouter"));
+  });
+});
+
+describe("removeConnection", () => {
+  it("drops the connection with the id", () => {
+    const list = [presetConnection("cursor"), presetConnection("ollama")];
+    expect(removeConnection(list, "ollama")).toEqual([list[0]]);
+  });
+
+  it("keeps the last connection, because the list is never empty", () => {
+    const list = [presetConnection("cursor")];
+    expect(removeConnection(list, "cursor")).toBe(list);
+  });
+});
+
+describe("switchKind", () => {
+  it("moves a connection to another kind with that kind's preset endpoint", () => {
+    const codex = presetConnection("codex", "openai-account");
+    expect(switchKind(codex, "openai")).toEqual({ ...presetConnection("openai"), id: "openai-account", name: "OpenAI" });
+  });
+
+  it("keeps a name the user chose", () => {
+    const named = { ...presetConnection("codex"), name: "Work account" };
+    expect(switchKind(named, "openai").name).toBe("Work account");
   });
 });

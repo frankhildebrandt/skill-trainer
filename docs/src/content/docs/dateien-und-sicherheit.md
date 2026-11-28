@@ -75,9 +75,11 @@ Die Einstellungen liegen separat in `settings.json` im User-Data-Verzeichnis. Di
 | --- | --- |
 | `connections` | Benannte Anbieter-Verbindungen für alle Trainings-Tabs: Anbieter, Basis-URL und Name der Schlüssel-Variable. Mehrere Verbindungen desselben Anbieters sind möglich. |
 | `defaults` | Trainings-Vorgaben: Schritte, Batch, Gate-Wiederholungen, Parallelität, Lernrate, Slow Update, Budgets, Laufbudget und Zeitlimits. |
-| `tab` | Auftrag des zuletzt sichtbaren Tabs: Workflow, Skill, Projektordner, Auftrag, Prüfung, Ziel sowie je Rolle der Verweis auf eine Verbindung und das Modell. |
+| `tab` | Auftrag des zuletzt sichtbaren Tabs: Workflow, Skill, Projektordner, Auftrag, Prüfung, Ziel, je Rolle der Verweis auf eine Verbindung und das Modell sowie unter `overrides` seine Abweichungen von den Vorgaben. |
 
-Die App lädt diese Datei beim nächsten Start; sie stellt damit nicht alle geöffneten Laufansichten wieder her. Bis es eine eigene Einstellungsseite gibt, übernimmt das Formular des sichtbaren Tabs seine Trainingswerte als Vorgaben. Fehlt `settings.json`, übernimmt die App das Formular der neuesten Sitzung, die einen Skill, ein Projekt oder einen Auftrag nennt.
+Verbindungen und Vorgaben pflegst du auf der [Einstellungsseite](/docs/einstellungen/#einstellungsseite), Abweichungen im Bereich [Erweitert](/docs/einstellungen/#erweitert) eines Tabs. `overrides` enthält nur Werte, die sich von `defaults` unterscheiden; ein Wert gleich der Vorgabe wird nicht gespeichert. Dateien ohne `overrides` bleiben gültig, der Tab folgt dann allen Vorgaben. Startet ein Training, speichert die App seine Werte so, dass die Vorgaben bleiben und die Abweichungen des Tabs unter `overrides` stehen.
+
+Die App lädt diese Datei beim nächsten Start; sie stellt damit nicht alle geöffneten Laufansichten wieder her. Fehlt `settings.json`, übernimmt die App das Formular der neuesten Sitzung, die einen Skill, ein Projekt oder einen Auftrag nennt.
 
 Ältere Fassungen von `settings.json` und `request.json` ohne Versionsnummer liest die App weiterhin und überführt sie in die aktuelle Form. Dabei bleiben auch alte Feldnamen und Einheiten lesbar, etwa `auftrag` und Zeitlimits in Millisekunden. Ein früher gespeicherter Anbieter wird zur ersten Verbindung, und beide Rollen verweisen darauf. In keiner dieser Dateien steht ein API-Schlüssel, nur der Name der Umgebungsvariable.
 

@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   raw: new Map<string, (...args: any[]) => Promise<any>>(),
   sender: { senderFrame: { url: "" } },
   openPath: vi.fn(),
+  setMenu: vi.fn(),
   userData: "",
   propose: vi.fn(),
   derive: vi.fn(),
@@ -34,7 +35,8 @@ const mocks = vi.hoisted(() => ({
   languages: ["de-CH"],
 }));
 vi.mock("electron", () => ({
-  app: { getPath: () => mocks.userData, getPreferredSystemLanguages: () => mocks.languages },
+  app: { name: "Skill Trainer", getPath: () => mocks.userData, getPreferredSystemLanguages: () => mocks.languages },
+  Menu: { buildFromTemplate: (template: unknown) => template, setApplicationMenu: mocks.setMenu },
   ipcMain: { handle: (name: string, fn: (...args: any[]) => Promise<any>) => {
     mocks.raw.set(name, fn);
     mocks.handlers.set(name, (_event: unknown, ...args: any[]) => fn(mocks.sender, ...args));
@@ -323,6 +325,7 @@ describe("language preferences IPC", () => {
     attachWindow({ on: () => undefined, isDestroyed: () => false, webContents: { send } } as never);
     await mocks.handlers.get("locale:save")!(null, "it");
     expect(send).toHaveBeenCalledWith("locale:changed", "it");
+    expect(mocks.setMenu).toHaveBeenLastCalledWith(expect.arrayContaining([expect.objectContaining({ submenu: expect.arrayContaining([expect.objectContaining({ label: "Impostazioni…" })]) })]));
     expect(JSON.parse(await fs.readFile(path.join(mocks.userData, "preferences.json"), "utf8"))).toEqual({ locale: "it" });
     await expect(fs.stat(path.join(mocks.userData, "settings.json"))).rejects.toMatchObject({ code: "ENOENT" });
     registerBackend();

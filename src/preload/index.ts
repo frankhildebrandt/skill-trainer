@@ -10,6 +10,11 @@ const api: TrainerApi = {
     ipcRenderer.on("locale:changed", listener);
     return () => ipcRenderer.removeListener("locale:changed", listener);
   },
+  onOpenSettings: (cb) => {
+    const listener = () => cb();
+    ipcRenderer.on("settings:open", listener);
+    return () => ipcRenderer.removeListener("settings:open", listener);
+  },
   authStatus: (provider) => ipcRenderer.invoke("auth:status", provider),
   authLogin: (provider) => ipcRenderer.invoke("auth:login", provider),
   listModels: (provider) => ipcRenderer.invoke("models:list", provider),

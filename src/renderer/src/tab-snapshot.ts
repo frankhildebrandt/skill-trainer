@@ -1,4 +1,4 @@
-import type { FormState } from "@shared/types";
+import type { TabAssignment } from "@shared/types";
 import type { TabTone } from "./training-status";
 
 /** What the global tab bar shows of one training tab, reported by the tab itself. */
@@ -8,7 +8,7 @@ export interface TabSnapshot {
   status: string;
   tone: TabTone;
   running: boolean;
-  form: FormState;
+  form: TabAssignment;
 }
 
 /** True when two snapshots would render the same tab. */

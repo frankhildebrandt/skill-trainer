@@ -46,12 +46,27 @@ export function connectionFor(connections: readonly Connection[], id: string): C
   return connections.find((connection) => connection.id === id) ?? connections[0] ?? presetConnection("cursor");
 }
 
-/** The first connection of a kind, or a new preset one appended under an unused id. */
-export function ensureConnection(connections: Connection[], kind: ProviderKind): { connections: Connection[]; connection: Connection } {
-  const existing = connections.find((connection) => connection.kind === kind);
-  if (existing) return { connections, connection: existing };
-  const connection = presetConnection(kind, unusedId(connections, kind));
+/** A new preset connection of the kind, appended under an id and a name no connection uses yet. */
+export function addConnection(connections: Connection[], kind: ProviderKind): { connections: Connection[]; connection: Connection } {
+  const preset = presetConnection(kind, unusedId(connections, kind));
+  const connection = { ...preset, name: unusedName(connections, preset.name) };
   return { connections: [...connections, connection], connection };
+}
+
+/** The list without the connection of this id; the last connection stays, so the list is never empty. */
+export function removeConnection(connections: Connection[], id: string): Connection[] {
+  const remaining = connections.filter((connection) => connection.id !== id);
+  return remaining.length > 0 ? remaining : connections;
+}
+
+/**
+ * The connection on another provider kind, such as the other sign-in choice of a family. The
+ * endpoint becomes the new kind's preset; a name that was the old product name follows along.
+ */
+export function switchKind(connection: Connection, kind: ProviderKind): Connection {
+  const preset = presetConnection(kind, connection.id);
+  const named = connection.name !== PROVIDERS[connection.kind].label;
+  return { ...preset, name: named ? connection.name : preset.name };
 }
 
 /** The list with `connection` in place of the one with its id, or appended when it is new. */
@@ -66,4 +81,12 @@ export function unusedId(connections: readonly Connection[], base: string): stri
   let id = base;
   for (let suffix = 2; taken.has(id); suffix += 1) id = `${base}-${suffix}`;
   return id;
+}
+
+/** `base`, or `base 2`, `base 3` … whichever no connection is named yet. */
+function unusedName(connections: readonly Connection[], base: string): string {
+  const taken = new Set(connections.map((connection) => connection.name));
+  let name = base;
+  for (let suffix = 2; taken.has(name); suffix += 1) name = `${base} ${suffix}`;
+  return name;
 }

@@ -1,33 +1,49 @@
 import { describe, expect, it } from "vitest";
 import { presetConnection } from "./connection";
-import { DEFAULT_SETTINGS, formFromSettings, SETTINGS_VERSION, settingsFromForm, settingsHaveWork } from "./settings";
+import { DEFAULT_SETTINGS, DEFAULT_TAB, DEFAULT_TRAINING, formFromSettings, resolveForm, SETTINGS_VERSION, settingsFile, settingsHaveWork } from "./settings";
 
 describe("default settings", () => {
-  it("start on Cursor with both roles on the same connection", () => {
+  it("start on Cursor with both roles on the same connection and no overrides", () => {
     expect(DEFAULT_SETTINGS.version).toBe(SETTINGS_VERSION);
     expect(DEFAULT_SETTINGS.connections).toEqual([presetConnection("cursor")]);
     expect(DEFAULT_SETTINGS.tab.target).toEqual({ connectionId: "cursor", model: "composer-2.5" });
     expect(DEFAULT_SETTINGS.tab.optimizer).toEqual(DEFAULT_SETTINGS.tab.target);
+    expect(DEFAULT_SETTINGS.tab.overrides).toEqual({});
     expect(DEFAULT_SETTINGS.defaults).toMatchObject({ steps: 2, runBudget: 48, attemptTimeoutMin: 12, verifyTimeoutSec: 180 });
   });
 });
 
-describe("formFromSettings and settingsFromForm", () => {
-  it("seed a tab with the defaults and split it back into defaults and assignment", () => {
-    const form = { ...formFromSettings(DEFAULT_SETTINGS), task: "Build it.", steps: 5 };
-    const connections = [presetConnection("cursor"), presetConnection("codex")];
-    const settings = settingsFromForm(connections, form);
-    expect(settings.connections).toBe(connections);
-    expect(settings.defaults.steps).toBe(5);
-    expect(settings.tab.task).toBe("Build it.");
-    expect(settings.tab).not.toHaveProperty("steps");
-    expect(settings.defaults).not.toHaveProperty("task");
-    expect(formFromSettings(settings)).toEqual(form);
+describe("resolveForm and formFromSettings", () => {
+  it("lay a tab's overrides over the defaults", () => {
+    const form = resolveForm({ ...DEFAULT_TAB, overrides: { steps: 5 } }, { ...DEFAULT_TRAINING, steps: 3, concurrency: 4 });
+    expect(form.steps).toBe(5);
+    expect(form.concurrency).toBe(4);
+    expect(form.overrides).toEqual({ steps: 5 });
   });
 
-  it("keep fields of other shapes out of the settings", () => {
-    const form = { ...formFromSettings(DEFAULT_SETTINGS), apiKey: "secret" };
-    expect(JSON.stringify(settingsFromForm(DEFAULT_SETTINGS.connections, form))).not.toContain("secret");
+  it("read the saved tab with the saved defaults", () => {
+    const settings = { ...DEFAULT_SETTINGS, defaults: { ...DEFAULT_TRAINING, steps: 9 } };
+    expect(formFromSettings(settings).steps).toBe(9);
+  });
+});
+
+describe("settingsFile", () => {
+  it("keeps defaults and assignment apart", () => {
+    const connections = [presetConnection("cursor"), presetConnection("codex")];
+    const tab = { ...resolveForm(DEFAULT_TAB, DEFAULT_TRAINING), task: "Build it.", overrides: { steps: 5 } };
+    const settings = settingsFile(connections, DEFAULT_TRAINING, tab);
+    expect(settings.connections).toBe(connections);
+    expect(settings.defaults).toEqual(DEFAULT_TRAINING);
+    expect(settings.tab.task).toBe("Build it.");
+    expect(settings.tab.overrides).toEqual({ steps: 5 });
+    expect(settings.tab).not.toHaveProperty("steps");
+    expect(settings.defaults).not.toHaveProperty("task");
+    expect(formFromSettings(settings).steps).toBe(5);
+  });
+
+  it("keeps fields of other shapes out of the settings", () => {
+    const tab = { ...DEFAULT_TAB, apiKey: "secret" };
+    expect(JSON.stringify(settingsFile(DEFAULT_SETTINGS.connections, { ...DEFAULT_TRAINING, apiKey: "secret" } as never, tab))).not.toContain("secret");
   });
 });
 

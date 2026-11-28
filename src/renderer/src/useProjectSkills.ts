@@ -1,6 +1,6 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import type { Translate } from "@shared/i18n";
-import type { FormState, ProjectSkill, TrainerApi } from "@shared/types";
+import type { ProjectSkill, TabAssignment, TrainerApi } from "@shared/types";
 import { messageOf } from "./format";
 
 /** Skills found in the project folder, with a note when there are none or listing failed. */
@@ -29,7 +29,7 @@ export function useProjectSkills(
   api: TrainerApi | undefined,
   workspacePath: string,
   t: Translate,
-  setForm: Dispatch<SetStateAction<FormState>>,
+  setForm: Dispatch<SetStateAction<TabAssignment>>,
 ): [ProjectSkillList, Dispatch<SetStateAction<ProjectSkillList>>] {
   const [list, setList] = useState<ProjectSkillList>(NO_PROJECT);
   useEffect(() => {

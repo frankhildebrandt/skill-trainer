@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { presetConnection } from "@shared/connection";
 import { formFromSettings, DEFAULT_SETTINGS } from "@shared/settings";
 import type { FormState } from "@shared/types";
-import { assignConnection, deriveRole, followsTarget, titleBarConnections, withDefaultModel } from "./role-form";
+import { assignConnection, deriveRole, followsTarget, moveRoles, rolesOn, titleBarConnections, withDefaultModel } from "./role-form";
 
 const base = formFromSettings(DEFAULT_SETTINGS);
 
@@ -75,5 +75,32 @@ describe("titleBarConnections", () => {
 
   it("shows only the optimizer while the tab writes a draft without fine-tuning", () => {
     expect(titleBarConnections(openrouter, codex, false)).toEqual([{ connection: codex }]);
+  });
+});
+
+describe("rolesOn", () => {
+  it("names the roles that use a connection", () => {
+    expect(rolesOn(form(["ollama", "a"], ["ollama", "b"]), "ollama")).toEqual(["target", "optimizer"]);
+    expect(rolesOn(form(["ollama", "a"], ["codex", "b"]), "codex")).toEqual(["optimizer"]);
+    expect(rolesOn(form(["ollama", "a"], ["codex", "b"]), "cursor")).toEqual([]);
+  });
+});
+
+describe("moveRoles", () => {
+  it("moves every role on a removed connection to its replacement and keeps the models on the same kind", () => {
+    const next = moveRoles(form(["ollama", "a"], ["ollama", "b"]), { from: "ollama", to: "ollama-2", keepModel: true });
+    expect(next.target).toEqual({ connectionId: "ollama-2", model: "a" });
+    expect(next.optimizer).toEqual({ connectionId: "ollama-2", model: "b" });
+  });
+
+  it("clears the models when the replacement is another kind", () => {
+    const next = moveRoles(form(["ollama", "a"], ["codex", "b"]), { from: "ollama", to: "cursor", keepModel: false });
+    expect(next.target).toEqual({ connectionId: "cursor", model: "" });
+    expect(next.optimizer).toEqual({ connectionId: "codex", model: "b" });
+  });
+
+  it("returns the same form when no role uses the connection", () => {
+    const untouched = form(["cursor", "a"], ["codex", "b"]);
+    expect(moveRoles(untouched, { from: "ollama", to: "cursor", keepModel: false })).toBe(untouched);
   });
 });

@@ -4,19 +4,22 @@ import type { RoleRef, TabAssignment, TrainingDefaults } from "./form-state";
 import { asRecord, filledText, finiteNumber, type JsonRecord } from "./json-values";
 import { describeProvider } from "./provider";
 import { DEFAULT_TAB, DEFAULT_TRAINING, SETTINGS_VERSION, type SettingsFile } from "./settings";
+import { parseOverrides, withOverrides } from "./training-overrides";
 import { isSkillWorkflow } from "./workflow";
 
 /**
  * Reads a record in the current layout. Missing or invalid values get their defaults,
- * unknown fields are dropped, and roles always point to an existing connection.
+ * unknown fields are dropped, roles always point to an existing connection, and the tab
+ * keeps only overrides that deviate from the defaults.
  */
 export function parseSettings(record: JsonRecord): SettingsFile {
   const connections = restoreConnections(record.connections);
+  const defaults = parseTraining(asRecord(record.defaults));
   return {
     version: SETTINGS_VERSION,
     connections,
-    defaults: parseTraining(asRecord(record.defaults)),
-    tab: parseTab(asRecord(record.tab), connections),
+    defaults,
+    tab: parseTab(asRecord(record.tab), connections, defaults),
   };
 }
 
@@ -36,7 +39,7 @@ function parseTraining(record: JsonRecord): TrainingDefaults {
   };
 }
 
-function parseTab(record: JsonRecord, connections: readonly Connection[]): TabAssignment {
+function parseTab(record: JsonRecord, connections: readonly Connection[], defaults: TrainingDefaults): TabAssignment {
   const text = (key: keyof TabAssignment) => filledText(record[key]) ?? "";
   return {
     workflow: isSkillWorkflow(record.workflow) ? record.workflow : DEFAULT_TAB.workflow,
@@ -54,6 +57,7 @@ function parseTab(record: JsonRecord, connections: readonly Connection[]): TabAs
     skillScope: record.skillScope === "specific" ? "specific" : "general",
     target: parseRole(asRecord(record.target), connections),
     optimizer: parseRole(asRecord(record.optimizer), connections),
+    overrides: withOverrides(defaults, parseOverrides(record.overrides), {}),
   };
 }
 

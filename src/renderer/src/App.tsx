@@ -1,51 +1,63 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { replaceConnection } from "@shared/connection";
-import { DEFAULT_SETTINGS, formFromSettings, settingsFromForm } from "@shared/settings";
-import type { Connection, FormState, SettingsFile } from "@shared/types";
+import type { AppliedForm } from "@shared/manifest/apply";
+import type { ProviderKind } from "@shared/provider";
+import { assignmentOf, DEFAULT_SETTINGS, DEFAULT_TAB, DEFAULT_TRAINING, resolveForm, settingsFile } from "@shared/settings";
+import type { SettingsFile, TabAssignment, TrainingDefaults } from "@shared/types";
 import { AppHeader } from "./AppHeader";
 import { Backdrop } from "./Backdrop";
-import type { AppliedForm } from "@shared/manifest/apply";
+import { connectionUsers } from "./connection-usage";
 import { ProjectView } from "./ProjectView";
+import { SettingsView, type SettingsSection } from "./SettingsView";
 import { useI18n } from "./i18n";
 import { sameSnapshot, type TabSnapshot } from "./tab-snapshot";
 import { TitleBarAccounts } from "./TitleBarAccounts";
 import { TrainingSession } from "./TrainingSession";
 import { TrainingTabs, type TrainingTab } from "./TrainingTabs";
+import { useConnections } from "./useConnections";
 import { useProviderCatalogs } from "./useProviderCatalogs";
 import { useSettingsAutosave } from "./useSettingsAutosave";
 
-/** A new training tab with its own copy of the form it starts from. */
-function newTrainingTab(ordinal: number, form: FormState): TrainingTab {
+/** What covers the active training tab: the project view, the settings page, or nothing. */
+type Overlay = "project" | "settings" | null;
+
+/** A new training tab with its own copy of the assignment it starts from. */
+function newTrainingTab(ordinal: number, form: TabAssignment): TrainingTab {
   return { id: crypto.randomUUID(), ordinal, initialForm: structuredClone(form) };
 }
 
 /**
- * The main window: the project view, global training tabs, each a TrainingSession that keeps
- * running while hidden, and the title bar with the provider accounts of the active tab's roles. The
- * provider connections are app-wide; the active tab's form is saved together with them. The
- * project view covers the active training tab while it is open.
+ * The main window: the project view, the settings page, global training tabs, each a
+ * TrainingSession that keeps running while hidden, and the title bar with the provider accounts
+ * of the active tab's roles. Connections and training defaults are app-wide and edited on the
+ * settings page; they are saved together with the active tab's assignment.
  */
 export function App() {
   const { locale, setLocale, t, saveError } = useI18n();
   const api = window.trainer;
   const accounts = useProviderCatalogs(api);
+  const links = useConnections();
+  const { connections, replaceAll } = links;
+  const [defaults, setDefaults] = useState<TrainingDefaults>(DEFAULT_TRAINING);
   const [tabs, setTabs] = useState<TrainingTab[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [snapshots, setSnapshots] = useState<Record<string, TabSnapshot>>({});
-  const [connections, setConnections] = useState<Connection[]>(DEFAULT_SETTINGS.connections);
-  const [projectOpen, setProjectOpen] = useState(false);
+  const [overlay, setOverlay] = useState<Overlay>(null);
+  const [settingsPage, setSettingsPage] = useState<{ section: SettingsSection; focus: string | null }>({ section: "providers", focus: null });
   const ordinals = useRef(0);
   const activeForm = (activeId && snapshots[activeId]?.form) || tabs.find((tab) => tab.id === activeId)?.initialForm;
-  const settings = useMemo(() => (activeForm ? settingsFromForm(connections, activeForm) : null), [connections, activeForm]);
+  const settings = useMemo(() => (activeForm ? settingsFile(connections, defaults, activeForm) : null), [connections, defaults, activeForm]);
   useSettingsAutosave(api, settings);
+
+  useEffect(() => api?.onOpenSettings(() => setOverlay("settings")), [api]);
 
   useEffect(() => {
     if (!api) return;
     let cancelled = false;
     const open = (saved: SettingsFile) => {
       if (cancelled) return;
-      const tab = newTrainingTab(++ordinals.current, formFromSettings(saved));
-      setConnections(saved.connections);
+      const tab = newTrainingTab(++ordinals.current, saved.tab);
+      replaceAll(saved.connections);
+      setDefaults(saved.defaults);
       setTabs([tab]);
       setActiveId(tab.id);
     };
@@ -53,17 +65,18 @@ export function App() {
     return () => {
       cancelled = true;
     };
-  }, [api]);
+  }, [api, replaceAll]);
 
   if (!api) {
     return <main className="fallback">{t("app.fallback")}</main>;
   }
 
   const runningCount = Object.values(snapshots).filter((snapshot) => snapshot.running).length;
-
-  function changeConnection(connection: Connection) {
-    setConnections((prev) => replaceConnection(prev, connection));
-  }
+  const tabRoles = tabs.map((tab) => ({
+    id: tab.id,
+    label: snapshots[tab.id]?.label ?? t("app.trainingNumber", { n: tab.ordinal }),
+    form: snapshots[tab.id]?.form ?? tab.initialForm,
+  }));
 
   function rememberSnapshot(snapshot: TabSnapshot) {
     setSnapshots((prev) => (sameSnapshot(prev[snapshot.id], snapshot) ? prev : { ...prev, [snapshot.id]: snapshot }));
@@ -71,10 +84,10 @@ export function App() {
 
   function selectTab(id: string) {
     setActiveId(id);
-    setProjectOpen(false);
+    setOverlay(null);
   }
 
-  function addTab(form: FormState = activeForm ?? formFromSettings(DEFAULT_SETTINGS)) {
+  function addTab(form: TabAssignment = activeForm ?? DEFAULT_TAB) {
     const tab = newTrainingTab(++ordinals.current, form);
     setTabs((prev) => [...prev, tab]);
     selectTab(tab.id);
@@ -82,8 +95,19 @@ export function App() {
 
   /** Opens a training the project view prepared, with the connections its form needs. */
   function openTraining(applied: AppliedForm) {
-    setConnections(applied.connections);
-    addTab(applied.form);
+    replaceAll(applied.connections);
+    addTab(assignmentOf(applied.form));
+  }
+
+  /** Shows the settings page at a connection, for "Edit connection" in a tab. */
+  function editConnection(connectionId: string) {
+    setSettingsPage({ section: "providers", focus: connectionId });
+    setOverlay("settings");
+  }
+
+  function addConnection(kind: ProviderKind) {
+    const connection = links.add(kind);
+    setSettingsPage({ section: "providers", focus: connection.id });
   }
 
   function closeTab(id: string) {
@@ -97,7 +121,7 @@ export function App() {
       const index = prev.findIndex((tab) => tab.id === id);
       const remaining = prev.filter((tab) => tab.id !== id);
       if (remaining.length === 0) {
-        const form = snapshots[id]?.form ?? prev[index]?.initialForm ?? formFromSettings(DEFAULT_SETTINGS);
+        const form = snapshots[id]?.form ?? prev[index]?.initialForm ?? DEFAULT_TAB;
         const tab = newTrainingTab(++ordinals.current, form);
         setActiveId(tab.id);
         return [tab];
@@ -121,15 +145,34 @@ export function App() {
       ) : null}
       <AppHeader
         runningCount={runningCount}
-        tabs={<TrainingTabs tabs={tabs} snapshots={snapshots} activeId={activeId} projectOpen={projectOpen}
-          onSelect={selectTab} onOpenProject={() => setProjectOpen(true)} onClose={closeTab} onAdd={() => addTab()} />}
+        tabs={<TrainingTabs tabs={tabs} snapshots={snapshots} activeId={activeId} projectOpen={overlay === "project"}
+          onSelect={selectTab} onOpenProject={() => setOverlay("project")} onClose={closeTab} onAdd={() => addTab()} />}
         account={<TitleBarAccounts form={activeForm} connections={connections} accounts={accounts} busy={runningCount > 0} />}
+        settingsOpen={overlay === "settings"}
+        onToggleSettings={() => setOverlay((prev) => (prev === "settings" ? null : "settings"))}
+      />
+      <SettingsView
+        active={overlay === "settings"}
+        section={settingsPage.section}
+        focus={settingsPage.focus}
+        connections={connections}
+        defaults={defaults}
+        accounts={accounts}
+        busy={runningCount > 0}
+        usersOf={(connectionId) => connectionUsers(tabRoles, connectionId)}
+        onSection={(section) => setSettingsPage({ section, focus: null })}
+        onClose={() => setOverlay(null)}
+        onConnectionChange={links.update}
+        onAddConnection={addConnection}
+        onDeleteConnection={links.remove}
+        onDefaultsChange={setDefaults}
       />
       {tabs.length > 0 ? (
         <ProjectView
-          active={projectOpen}
+          active={overlay === "project"}
           initialWorkspace={tabs[0]?.initialForm.workspacePath ?? ""}
-          baseForm={activeForm ?? formFromSettings(DEFAULT_SETTINGS)}
+          baseForm={resolveForm(activeForm ?? DEFAULT_TAB, defaults)}
+          defaults={defaults}
           connections={connections}
           onTrain={openTraining}
         />
@@ -140,10 +183,12 @@ export function App() {
           sessionId={tab.id}
           ordinal={tab.ordinal}
           initialForm={tab.initialForm}
-          active={!projectOpen && tab.id === activeId}
+          active={overlay === null && tab.id === activeId}
           catalogs={accounts.catalogs}
           connections={connections}
-          onConnectionChange={changeConnection}
+          defaults={defaults}
+          move={links.move}
+          onEditConnection={editConnection}
           onSnapshot={rememberSnapshot}
         />
       ))}

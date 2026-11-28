@@ -8,6 +8,13 @@ import type { TranslationKey } from "./i18n";
  */
 export type ProviderAuth = "signIn" | "apiKeyEnv";
 
+/**
+ * How a provider charges for runs. `subscription`: the account's plan. `perToken`: an API
+ * account billed per token. `local`: a server on this machine, no provider costs.
+ * `endpoint`: depends on the configured endpoint.
+ */
+export type ProviderBilling = "subscription" | "perToken" | "local" | "endpoint";
+
 /** Providers of one vendor that the select shows as a single entry with a sign-in choice. */
 export type ProviderFamily = "openai";
 
@@ -18,6 +25,7 @@ export interface ProviderDescriptor {
   /** Localized name that replaces `label` in the select, for generic entries. */
   labelKey?: TranslationKey;
   auth: ProviderAuth;
+  billing: ProviderBilling;
   /** Whether the user enters the API base URL. */
   needsBaseUrl: boolean;
   /** Preset base URL; empty when the provider has none. */
@@ -35,6 +43,9 @@ export interface ProviderDescriptor {
   choiceKey?: TranslationKey;
 }
 
+/** Documentation of how each provider bills, linked from the billing notes. */
+export const BILLING_DOCS: DocsLink = { page: "anbieter-und-abrechnung", anchor: "abo-oder-pro-token" };
+
 /** Cursor model that is always offered, even when the catalog cannot be loaded. */
 export const CURSOR_DEFAULT_MODEL = { id: "composer-2.5", label: "Composer 2.5" } as const;
 
@@ -42,27 +53,28 @@ export const CURSOR_DEFAULT_MODEL = { id: "composer-2.5", label: "Composer 2.5" 
 export const CLAUDE_DEFAULT_MODEL = { id: "claude-opus-5-5", label: "Claude Opus 5.5" } as const;
 
 const ENDPOINT = { auth: "apiKeyEnv", needsBaseUrl: true } as const;
+const LOCAL = { ...ENDPOINT, billing: "local", apiKeyEnv: "" } as const;
 
 export const PROVIDERS = {
-  cursor: { label: "Cursor", auth: "signIn", needsBaseUrl: false, baseUrl: "", apiKeyEnv: "", defaultModel: CURSOR_DEFAULT_MODEL },
+  cursor: { label: "Cursor", auth: "signIn", billing: "subscription", needsBaseUrl: false, baseUrl: "", apiKeyEnv: "", defaultModel: CURSOR_DEFAULT_MODEL },
   codex: {
-    label: "Codex App Server", auth: "signIn", needsBaseUrl: false, baseUrl: "", apiKeyEnv: "", setupHintKey: "form.codexSetup",
+    label: "Codex App Server", auth: "signIn", billing: "subscription", needsBaseUrl: false, baseUrl: "", apiKeyEnv: "", setupHintKey: "form.codexSetup",
     family: "openai", choiceKey: "provider.openaiChatGpt",
   },
   openai: {
-    label: "OpenAI", ...ENDPOINT, baseUrl: "https://api.openai.com/v1", apiKeyEnv: "OPENAI_API_KEY",
+    label: "OpenAI", ...ENDPOINT, billing: "perToken", baseUrl: "https://api.openai.com/v1", apiKeyEnv: "OPENAI_API_KEY",
     family: "openai", choiceKey: "provider.openaiApiKey",
   },
   anthropic: {
-    label: "Anthropic Claude", auth: "apiKeyEnv", needsBaseUrl: false, baseUrl: "", apiKeyEnv: "ANTHROPIC_API_KEY",
+    label: "Anthropic Claude", auth: "apiKeyEnv", billing: "perToken", needsBaseUrl: false, baseUrl: "", apiKeyEnv: "ANTHROPIC_API_KEY",
     setupHintKey: "form.anthropicSetup", setupDocs: { page: "anbieter-und-abrechnung", anchor: "warum-kein-claude-abo" },
     defaultModel: CLAUDE_DEFAULT_MODEL,
   },
-  openrouter: { label: "OpenRouter", ...ENDPOINT, baseUrl: "https://openrouter.ai/api/v1", apiKeyEnv: "OPENROUTER_API_KEY" },
-  ollama: { label: "Ollama", ...ENDPOINT, baseUrl: "http://localhost:11434/v1", apiKeyEnv: "" },
-  mlx: { label: "MLX", ...ENDPOINT, baseUrl: "http://localhost:8080/v1", apiKeyEnv: "" },
-  lmstudio: { label: "LM Studio", ...ENDPOINT, baseUrl: "http://localhost:1234/v1", apiKeyEnv: "" },
-  compatible: { label: "OpenAI-compatible", labelKey: "provider.custom", ...ENDPOINT, baseUrl: "http://localhost:8000/v1", apiKeyEnv: "" },
+  openrouter: { label: "OpenRouter", ...ENDPOINT, billing: "perToken", baseUrl: "https://openrouter.ai/api/v1", apiKeyEnv: "OPENROUTER_API_KEY" },
+  ollama: { label: "Ollama", ...LOCAL, baseUrl: "http://localhost:11434/v1" },
+  mlx: { label: "MLX", ...LOCAL, baseUrl: "http://localhost:8080/v1" },
+  lmstudio: { label: "LM Studio", ...LOCAL, baseUrl: "http://localhost:1234/v1" },
+  compatible: { label: "OpenAI-compatible", labelKey: "provider.custom", ...ENDPOINT, billing: "endpoint", baseUrl: "http://localhost:8000/v1", apiKeyEnv: "" },
 } as const satisfies Record<string, ProviderDescriptor>;
 
 export type ProviderKind = keyof typeof PROVIDERS;

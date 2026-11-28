@@ -1,11 +1,17 @@
 import type { ReactNode } from "react";
-import { LANGUAGE_NAMES, SUPPORTED_LOCALES, type Locale } from "@shared/i18n";
 import { useI18n } from "./i18n";
-import { BrandMark } from "./icons";
+import { BrandMark, GearIcon } from "./icons";
+import { LanguageSelect } from "./LanguageSelect";
 
-/** The window's title bar: brand, the training tabs, language select, running count and account. */
-export function AppHeader({ runningCount, tabs, account }: { runningCount: number; tabs: ReactNode; account: ReactNode }) {
-  const { locale, setLocale, t } = useI18n();
+/** The window's title bar: brand, the training tabs, language select, settings, running count and account. */
+export function AppHeader({ runningCount, tabs, account, settingsOpen, onToggleSettings }: {
+  runningCount: number;
+  tabs: ReactNode;
+  account: ReactNode;
+  settingsOpen: boolean;
+  onToggleSettings: () => void;
+}) {
+  const { t } = useI18n();
   return (
     <header className="titlebar">
       <div className="brand">
@@ -14,17 +20,17 @@ export function AppHeader({ runningCount, tabs, account }: { runningCount: numbe
       </div>
       {tabs}
       <div className="titlebar-end">
-        <select
-          className="language-select"
-          aria-label={t("app.language")}
-          title={t("app.language")}
-          value={locale}
-          onChange={(event) => setLocale(event.target.value as Locale)}
+        <LanguageSelect className="language-select" />
+        <button
+          type="button"
+          className={settingsOpen ? "settings-toggle on" : "settings-toggle"}
+          aria-label={t("settings.open")}
+          aria-pressed={settingsOpen}
+          title={t("settings.open")}
+          onClick={onToggleSettings}
         >
-          {SUPPORTED_LOCALES.map((language) => (
-            <option key={language} value={language} lang={language}>{LANGUAGE_NAMES[language]}</option>
-          ))}
-        </select>
+          <GearIcon />
+        </button>
         <div className="status" aria-live="polite">
           {runningCount > 0 ? (
             <span className="status-pill live">

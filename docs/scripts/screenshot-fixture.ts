@@ -2,7 +2,7 @@ import { DEFAULT_BUDGET } from "../../src/shared/budget";
 import { presetConnection } from "../../src/shared/connection";
 import type { ProjectOverview } from "../../src/shared/manifest/overview";
 import type { ResolvedScenario } from "../../src/shared/manifest/resolve";
-import { settingsFromForm } from "../../src/shared/settings";
+import { settingsFile, trainingOf } from "../../src/shared/settings";
 import type { AggregateScore, FormState, SessionEvent, SessionSummary, StepRecord, TrainerApi, TrainRequest, Trajectory } from "../../src/shared/types";
 
 declare global {
@@ -46,6 +46,7 @@ const form: FormState = {
   skillScope: "general",
   attemptTimeoutMin: 12,
   verifyTimeoutSec: 180,
+  overrides: {},
 };
 
 const digest = `sha256:${"0".repeat(64)}`;
@@ -161,10 +162,11 @@ window.trainer = {
   loadLocale: async () => "de",
   saveLocale: async () => undefined,
   onLocaleChange: () => () => undefined,
+  onOpenSettings: () => () => undefined,
   authStatus: async () => ({ state: "logged-in", email: "demo@example.com", via: "login" }),
   authLogin: async () => ({ state: "logged-in", email: "demo@example.com", via: "login" }),
   listModels: async () => ({ models: [{ id: "composer-2.5", label: "Composer 2.5" }] }),
-  loadSettings: async () => settingsFromForm([ollama, anthropic], form),
+  loadSettings: async () => settingsFile([ollama, anthropic], { ...trainingOf(form), selectionRepeats: 3 }, { ...form, overrides: { selectionRepeats: 2 } }),
   saveSettings: async () => undefined,
   listProjectSkills: async () => [{ root: form.skillPath, name: "react-testing", relative: "skills/react-testing" }],
   deriveSkillFields: async () => ({ goal: form.skillBrief, task: form.task }),

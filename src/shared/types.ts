@@ -9,7 +9,7 @@ import type { ProjectOverview } from "./manifest/overview";
 
 export type { EditOp, FileEditOp } from "./edit-ops";
 export type { DraftWorkflow, ProposalKind, SkillWorkflow } from "./workflow";
-export type { FormState, ResolvedRole, RoleRef, TabAssignment, TrainingDefaults, TrainRequest } from "./form-state";
+export type { FormState, ResolvedRole, RoleRef, TabAssignment, TrainingDefaults, TrainingOverrides, TrainRequest } from "./form-state";
 export type { Connection } from "./connection";
 export type { SettingsFile } from "./settings";
 export type { LoopEvent, SessionEvent, SessionPhase, StepPhase, TrainerEvent } from "./events";
@@ -209,6 +209,8 @@ export interface TrainerApi {
   loadLocale: () => Promise<Locale>;
   saveLocale: (locale: Locale) => Promise<void>;
   onLocaleChange: (cb: (locale: Locale) => void) => () => void;
+  /** Calls back when the app menu asks to show the settings page (⌘, or Ctrl+,). */
+  onOpenSettings: (cb: () => void) => () => void;
   authStatus: (provider?: ProviderConfig) => Promise<AuthStatus>;
   authLogin: (provider?: ProviderConfig) => Promise<AuthStatus>;
   listModels: (provider?: ProviderConfig) => Promise<{ models: ModelOption[]; error?: string }>;

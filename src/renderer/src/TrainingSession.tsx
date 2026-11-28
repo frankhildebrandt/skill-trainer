@@ -1,12 +1,11 @@
 import { useRef, useState } from "react";
 import { estimateSession } from "@shared/estimate";
 import type { Locale, Translate } from "@shared/i18n";
-import { connectionFor, ensureConnection } from "@shared/connection";
-import { isSignInProvider, type ProviderKind } from "@shared/provider";
+import { connectionFor } from "@shared/connection";
 import { skillPathForWorkspace } from "@shared/project-skill";
-import { settingsFromForm } from "@shared/settings";
+import { resolveForm, settingsFile } from "@shared/settings";
 import { resolveRequest } from "@shared/train-request";
-import type { Connection, FormState } from "@shared/types";
+import type { Connection, TabAssignment, TrainingDefaults } from "@shared/types";
 import { usageTotals, type TokenUsage } from "@shared/usage";
 import { AgentPane } from "./AgentPane";
 import { messageOf } from "./format";
@@ -23,7 +22,8 @@ import { TrainerForm } from "./TrainerForm";
 import { trainingLabel, trainingStatus } from "./training-status";
 import { useAgentTabs } from "./useAgentTabs";
 import { defaultCandidates } from "./role-catalog";
-import { assignConnection, deriveRole, type RoleName } from "./role-form";
+import { assignConnection, deriveRole, type ConnectionMove, type RoleName } from "./role-form";
+import { useConnectionMove } from "./useConnectionMove";
 import { useDefaultModel } from "./useDefaultModel";
 import { foundSkills, skillListFailed, useProjectSkills } from "./useProjectSkills";
 import type { ProviderCatalogs } from "./useProviderCatalogs";
@@ -38,9 +38,10 @@ import { usageSummary } from "./usage-format";
 type Notice = string | { skillPath: string; backupPath: string | null; stateNote: string | null } | null;
 
 /**
- * One training tab: the settings form, the session history and the agent pane. It owns the
- * form and its session; the global tab bar only sees the snapshots it reports. Each role
- * refers to an app-wide connection; edits to one reach every role and tab that uses it.
+ * One training tab: the form, the session history and the agent pane. It owns its assignment
+ * and its session; the global tab bar only sees the snapshots it reports. Each role refers to
+ * an app-wide connection, and the training values are the app-wide defaults with the tab's
+ * overrides. When the settings page removes a connection, `move` names its replacement.
  */
 export function TrainingSession({
   sessionId,
@@ -49,21 +50,26 @@ export function TrainingSession({
   active,
   catalogs,
   connections,
-  onConnectionChange,
+  defaults,
+  move,
+  onEditConnection,
   onSnapshot,
 }: {
   sessionId: string;
   ordinal: number;
-  initialForm: FormState;
+  initialForm: TabAssignment;
   active: boolean;
   catalogs: ProviderCatalogs;
   connections: Connection[];
-  onConnectionChange: (connection: Connection) => void;
+  defaults: TrainingDefaults;
+  move: ConnectionMove | null;
+  onEditConnection: (connectionId: string) => void;
   onSnapshot: (snapshot: TabSnapshot) => void;
 }) {
   const { locale, t } = useI18n();
   const api = window.trainer;
-  const [form, setForm] = useState<FormState>(initialForm);
+  const [form, setForm] = useState<TabAssignment>(initialForm);
+  const resolved = resolveForm(form, defaults);
   const roleConnections: Record<RoleName, Connection> = {
     target: connectionFor(connections, form.target.connectionId),
     optimizer: connectionFor(connections, form.optimizer.connectionId),
@@ -89,22 +95,22 @@ export function TrainingSession({
   const liveCount = view.runs.filter((run) => isLive(run)).length;
   const tabState = trainingStatus(running, view.phase, view.summary, liveCount, locale, t);
   useTabSnapshot({ id: sessionId, label: trainingLabel(form, ordinal, skillName, t), status: tabState.status, tone: tabState.tone, running, form }, onSnapshot);
-  const estimate = estimateSession(form);
+  const estimate = estimateSession(resolved);
+  useConnectionMove(move, setForm);
 
   if (!api) return null;
 
   const note = (text: string) => dispatch({ type: "note", text });
 
   /**
-   * Moves a role to the first connection of the kind, creating it from the preset if needed.
-   * An optimizer on the target model's connection moves along with the target model.
+   * Moves a role to another connection. The model stays when the provider kind does; otherwise
+   * it is cleared and a sign-in provider's catalog fills it in. An optimizer on the target
+   * model's connection moves along with the target model.
    */
-  function changeProvider(role: RoleName, next: ProviderKind) {
+  function selectConnection(role: RoleName, connectionId: string) {
     deriveGen.current += 1;
-    const { connection } = ensureConnection(connections, next);
-    if (!connections.includes(connection)) onConnectionChange(connection);
-    const model = isSignInProvider(next) ? catalogs[next].models[0]?.id ?? "" : "";
-    setForm((prev) => assignConnection(prev, role, connection.id, model));
+    const sameKind = connectionFor(connections, connectionId).kind === roleConnections[role].kind;
+    setForm((prev) => assignConnection(prev, role, connectionId, sameKind ? prev[role].model : ""));
   }
 
   /** Puts the optimizer back on the target model's connection, starting from the target model. */
@@ -184,7 +190,7 @@ export function TrainingSession({
 
   async function saveScenario() {
     try {
-      const saved = await api.saveScenario(settingsFromForm(connections, form));
+      const saved = await api.saveScenario(settingsFile(connections, defaults, form));
       note(t("project.scenarioSaved", { id: saved.scenarioId, path: saved.manifestPath }));
     } catch (err) {
       note(messageOf(err));
@@ -199,7 +205,7 @@ export function TrainingSession({
     dispatch({ type: "reset" });
     agents.reset();
     try {
-      await api.start(resolveRequest(form, connections), sessionId);
+      await api.start(resolveRequest(resolved, connections), sessionId);
     } catch (err) {
       note(messageOf(err));
       dispatch({ type: "phase", phase: "ready" });
@@ -233,7 +239,7 @@ export function TrainingSession({
       >
         <SessionPanel
           estimate={estimate}
-          runBudget={form.runBudget}
+          runBudget={resolved.runBudget}
           usage={usageTotals(viewUsage(view.runs)).total}
           running={running}
           deriving={deriving}
@@ -243,18 +249,20 @@ export function TrainingSession({
         >
           <TrainerForm
             form={form}
+            defaults={defaults}
+            connections={connections}
             roles={{
               target: { connection: roleConnections.target, catalog: roleCatalogs.target },
               optimizer: { connection: roleConnections.optimizer, catalog: roleCatalogs.optimizer },
             }}
-            onConnectionChange={onConnectionChange}
             running={running}
             skillName={skillName}
             projectSkills={projectSkills.skills}
             skillsNote={projectSkills.note}
             onChange={setForm}
-            onProviderChange={changeProvider}
+            onConnectionSelect={selectConnection}
             onFollowTarget={followTarget}
+            onEditConnection={onEditConnection}
             onChooseSkill={() => void chooseSkill()}
             onChooseDestination={() => void chooseDestination()}
             onChooseFolder={() => void chooseFolder()}

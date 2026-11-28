@@ -1,5 +1,5 @@
 import { useEffect, type Dispatch, type SetStateAction } from "react";
-import type { FormState, ModelOption } from "@shared/types";
+import type { ModelOption, TabAssignment } from "@shared/types";
 import { withDefaultModel, type RoleName } from "./role-form";
 
 /**
@@ -12,7 +12,7 @@ export function useDefaultModel(
   models: ModelOption[],
   connectionId: string,
   busy: boolean,
-  setForm: Dispatch<SetStateAction<FormState>>,
+  setForm: Dispatch<SetStateAction<TabAssignment>>,
 ): void {
   useEffect(() => {
     const model = models[0]?.id;
