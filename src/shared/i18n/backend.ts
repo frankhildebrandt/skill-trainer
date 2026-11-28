@@ -90,6 +90,8 @@ const de = {
   "backend.invalidTrainingId": "Ungültige Training-ID.",
   "backend.cursorRuns": "Cursor-Läufe",
   "backend.noWindow": "Kein Fenster.",
+  "backend.untrustedSender": "Anfrage von einem unbekannten Absender abgelehnt.",
+  "backend.notOpenable": "Dieser Pfad stammt nicht aus der App und wird nicht geöffnet.",
   "backend.invalidLocale": "Nicht unterstützte Sprache.",
 };
 
@@ -185,6 +187,8 @@ export const backendMessages = {
     "backend.invalidTrainingId": "Invalid training ID.",
     "backend.cursorRuns": "Cursor runs",
     "backend.noWindow": "No window.",
+    "backend.untrustedSender": "Request from an unknown sender refused.",
+    "backend.notOpenable": "This path was not reported by the app and will not be opened.",
     "backend.invalidLocale": "Unsupported language.",
   },
   fr: {
@@ -277,6 +281,8 @@ export const backendMessages = {
     "backend.invalidTrainingId": "Identifiant d’entraînement invalide.",
     "backend.cursorRuns": "Exécutions Cursor",
     "backend.noWindow": "Aucune fenêtre.",
+    "backend.untrustedSender": "Requête d’un expéditeur inconnu refusée.",
+    "backend.notOpenable": "Ce chemin ne provient pas de l’application et ne sera pas ouvert.",
     "backend.invalidLocale": "Langue non prise en charge.",
   },
   it: {
@@ -369,6 +375,8 @@ export const backendMessages = {
     "backend.invalidTrainingId": "ID dell’addestramento non valido.",
     "backend.cursorRuns": "Esecuzioni Cursor",
     "backend.noWindow": "Nessuna finestra.",
+    "backend.untrustedSender": "Richiesta da un mittente sconosciuto rifiutata.",
+    "backend.notOpenable": "Questo percorso non proviene dall’app e non verrà aperto.",
     "backend.invalidLocale": "Lingua non supportata.",
   },
   es: {
@@ -461,6 +469,8 @@ export const backendMessages = {
     "backend.invalidTrainingId": "ID de entrenamiento no válido.",
     "backend.cursorRuns": "Ejecuciones de Cursor",
     "backend.noWindow": "No hay ventana.",
+    "backend.untrustedSender": "Solicitud de un remitente desconocido rechazada.",
+    "backend.notOpenable": "Esta ruta no procede de la aplicación y no se abrirá.",
     "backend.invalidLocale": "Idioma no compatible.",
   },
   nl: {
@@ -553,6 +563,8 @@ export const backendMessages = {
     "backend.invalidTrainingId": "Ongeldige training-ID.",
     "backend.cursorRuns": "Cursor-uitvoeringen",
     "backend.noWindow": "Geen venster.",
+    "backend.untrustedSender": "Verzoek van een onbekende afzender geweigerd.",
+    "backend.notOpenable": "Dit pad komt niet van de app en wordt niet geopend.",
     "backend.invalidLocale": "Niet-ondersteunde taal.",
   },
 } satisfies Translations<typeof de>;

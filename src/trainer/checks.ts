@@ -43,10 +43,10 @@ export async function harvestChecks(root: string): Promise<CheckFile[]> {
   return files;
 }
 
+/** Restores the authored checks into a worktree, replacing whatever the agent left in their place. */
 export async function plantChecks(root: string, files: CheckFile[]): Promise<void> {
   assertChecks(files);
-  const dir = path.join(root, CHECKS_DIR);
-  await fs.rm(dir, { recursive: true, force: true });
+  await freshChecksDir(root);
   for (const file of files) {
     const relative = normalizeCheckPath(file.path);
     if (!relative) throw new LocalizedError("diagnostics.checkOutside", { directory: CHECKS_DIR, path: file.path });
@@ -58,6 +58,25 @@ export async function plantChecks(root: string, files: CheckFile[]): Promise<voi
     await fs.mkdir(path.dirname(target), { recursive: true });
     await fs.writeFile(target, file.text);
   }
+}
+
+/**
+ * Empties CHECKS_DIR as a real directory tree. A symlink or file the agent planted at
+ * `.skill-trainer` or `checks` is removed itself, so the harness never deletes or writes through it.
+ */
+async function freshChecksDir(root: string): Promise<void> {
+  await realDir(path.join(root, path.dirname(CHECKS_DIR)));
+  const dir = path.join(root, CHECKS_DIR);
+  await fs.rm(dir, { recursive: true, force: true });
+  await fs.mkdir(dir);
+}
+
+/** Makes `dir` a real directory, unlinking a symlink or file in its place without following it. */
+async function realDir(dir: string): Promise<void> {
+  const stat = await fs.lstat(dir).catch(() => null);
+  if (stat?.isDirectory()) return;
+  if (stat) await fs.rm(dir, { force: true });
+  await fs.mkdir(dir, { recursive: true });
 }
 
 export async function writeChecks(destDir: string, files: CheckFile[]): Promise<void> {

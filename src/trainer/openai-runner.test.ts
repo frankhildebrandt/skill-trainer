@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { endpoint, executeCompatibleAgent, listCompatibleModels } from "./openai-runner";
 import { deriveSkillFields, executeAgent, proposeWithCursor } from "./cursor-runner";
 import type { ExecuteRequest } from "./attempt";
+import { childEnv } from "./child-env";
 
 const provider = { kind: "compatible" as const, baseUrl: "http://localhost:8000/v1/", apiKeyEnv: "" };
 let root: string;
@@ -33,6 +34,26 @@ describe("compatible endpoints", () => {
     for (const baseUrl of ["file:///tmp", "http://user:password@localhost/v1", "http://localhost/v1?key=secret", "http://localhost/v1#fragment"]) {
       expect(() => endpoint({ ...provider, baseUrl }, "models")).toThrow();
     }
+  });
+  it("requires HTTPS unless the endpoint is on the loopback interface", () => {
+    for (const baseUrl of ["http://localhost:1234/v1", "http://127.0.0.1:8080/v1", "http://[::1]:8000/v1", "https://llm.example.com/v1"]) {
+      expect(() => endpoint({ ...provider, baseUrl }, "models")).not.toThrow();
+    }
+    for (const baseUrl of ["http://llm.example.com/v1", "http://192.168.1.5:8000/v1", "http://localhost.example.com/v1"]) {
+      expect(() => endpoint({ ...provider, baseUrl }, "models")).toThrow(/HTTPS/);
+    }
+  });
+  it("rejects malformed key variable names before reading the environment", async () => {
+    for (const apiKeyEnv of ["path", "MY-KEY", "1KEY", "KEY NAME"]) {
+      await expect(listCompatibleModels({ ...provider, apiKeyEnv })).rejects.toThrow(/Ungültiger Name/);
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+  it("keeps the configured key variable out of child processes", async () => {
+    vi.stubEnv("LOCAL_LLM", "test-secret");
+    fetchMock.mockResolvedValue({ ok: true, json: async () => ({ data: [] }) });
+    await listCompatibleModels({ ...provider, apiKeyEnv: "LOCAL_LLM" });
+    expect(childEnv()).not.toHaveProperty("LOCAL_LLM");
   });
   it("loads model IDs and names using the configured key without sending it in the URL", async () => {
     vi.stubEnv("TEST_MODEL_KEY", "test-secret");
@@ -69,6 +90,12 @@ describe("compatible endpoints", () => {
     await executeCompatibleAgent({ ...input(), fs: {} as never });
     expect(sent().tools.some((row: any) => row.function.name === "run_command")).toBe(false);
     expect(sent(1).messages.slice(-2).map((row: any) => row.content)).toEqual(["Path outside workspace", "Symlink paths are unavailable"]);
+  });
+  it("refuses git metadata in file tools", async () => {
+    fetchMock.mockResolvedValueOnce(reply(null, [tool("write_file", { path: ".git/config", content: "[core]" }), tool("read_file", { path: ".GIT\\config" }, "call-2")])).mockResolvedValueOnce(reply("Stopped"));
+    await executeCompatibleAgent({ ...input(), fs: {} as never });
+    expect(sent(1).messages.slice(-2).map((row: any) => row.content)).toEqual([".git paths are reserved for the harness", ".git paths are reserved for the harness"]);
+    await expect(fs.stat(path.join(root, ".git"))).rejects.toThrow();
   });
   it("executes commands and reports activity and the tool count", async () => {
     const activity = vi.fn();

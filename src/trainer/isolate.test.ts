@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { afterEach, describe, expect, it } from "vitest";
-import { assertSafeWorkspace, createEmptyRepo, isolateWorkspace, parsePorcelainZ } from "./isolate";
+import { assertSafeWorkspace, createEmptyRepo, isolateWorkspace, parsePorcelainZ, pinChecks } from "./isolate";
 
 const roots: string[] = [];
 
@@ -136,3 +136,26 @@ function git(cwd: string, args: string[]): Promise<void> {
     });
   });
 }
+
+describe("harness git calls", () => {
+  it.runIf(process.platform !== "win32")("ignore planted fsmonitor, hooks and external diff drivers", async () => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "iso-git-"));
+    roots.push(root);
+    const iso = await createEmptyRepo(path.join(root, "repo"));
+    const marker = path.join(root, "pwned");
+    const evil = path.join(root, "evil.sh");
+    await fs.writeFile(evil, `#!/bin/sh\necho "$0 $*" >> "${marker}"\n`, { mode: 0o755 });
+    await git(iso.dir, ["config", "core.fsmonitor", evil]);
+    await git(iso.dir, ["config", "diff.external", evil]);
+    await fs.mkdir(path.join(iso.dir, ".git", "hooks"), { recursive: true });
+    await fs.copyFile(evil, path.join(iso.dir, ".git", "hooks", "post-commit"));
+    await fs.chmod(path.join(iso.dir, ".git", "hooks", "post-commit"), 0o755);
+    await fs.writeFile(path.join(iso.dir, "made.txt"), "from the agent\n");
+    await fs.mkdir(path.join(iso.dir, ".skill-trainer"));
+    await fs.writeFile(path.join(iso.dir, ".skill-trainer", "run.sh"), "exit 1\n");
+    await pinChecks(iso);
+    const diff = await iso.diff();
+    expect(diff.patch).toContain("from the agent");
+    await expect(fs.readFile(marker, "utf8")).rejects.toThrow();
+  });
+});

@@ -7,6 +7,9 @@ import type { SessionEvent, TrainRequest } from "../shared/types";
 
 const mocks = vi.hoisted(() => ({
   handlers: new Map<string, (...args: any[]) => Promise<any>>(),
+  raw: new Map<string, (...args: any[]) => Promise<any>>(),
+  sender: { senderFrame: { url: "" } },
+  openPath: vi.fn(),
   userData: "",
   propose: vi.fn(),
   derive: vi.fn(),
@@ -26,8 +29,11 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock("electron", () => ({
   app: { getPath: () => mocks.userData, getPreferredSystemLanguages: () => mocks.languages },
-  ipcMain: { handle: (name: string, fn: (...args: any[]) => Promise<any>) => mocks.handlers.set(name, fn) },
-  dialog: { showOpenDialog: mocks.openDialog, showSaveDialog: mocks.saveDialog }, shell: {},
+  ipcMain: { handle: (name: string, fn: (...args: any[]) => Promise<any>) => {
+    mocks.raw.set(name, fn);
+    mocks.handlers.set(name, (_event: unknown, ...args: any[]) => fn(mocks.sender, ...args));
+  } },
+  dialog: { showOpenDialog: mocks.openDialog, showSaveDialog: mocks.saveDialog }, shell: { openPath: mocks.openPath },
 }));
 vi.mock("../trainer/cursor-runner", () => ({
   proposeWithCursor: mocks.propose,
@@ -54,6 +60,7 @@ vi.mock("../trainer/isolate", () => ({
   createEmptyRepo: async (dir: string) => ({ dir, cleanup: async () => undefined }),
 }));
 import { attachWindow, registerBackend } from "./backend";
+import { rendererEntry } from "./app-origin";
 
 let root: string;
 const events: SessionEvent[] = [];
@@ -77,6 +84,8 @@ beforeEach(async () => {
   mocks.openDialog.mockReset();
   mocks.saveDialog.mockReset();
   mocks.languages = ["de-CH"];
+  mocks.sender.senderFrame.url = rendererEntry().href;
+  mocks.openPath.mockReset().mockResolvedValue("");
   events.length = 0;
   await fs.mkdir(path.join(root, "project"), { recursive: true });
   registerBackend();
@@ -390,6 +399,11 @@ describe("compatible providers alongside Codex", () => {
     await expect(mocks.handlers.get("models:list")!(null, config)).resolves.toEqual({ models: [], error: "offline" });
   });
 
+  it("reports malformed key variable names instead of reading them", async () => {
+    const config = { kind: "compatible", baseUrl: "http://localhost:8000/v1", apiKeyEnv: "not-valid" };
+    await expect(mocks.handlers.get("auth:status")!(null, config)).resolves.toMatchObject({ state: "error", message: expect.stringContaining("Ungültiger Name") });
+  });
+
   it("preserves endpoint configuration for analysis and optimization", async () => {
     const provider = { kind: "ollama" as const, baseUrl: "http://localhost:11435/v1", apiKeyEnv: "" };
     const skillPath = path.join(root, "existing");
@@ -426,5 +440,23 @@ describe("compatible providers alongside Codex", () => {
     expect(mocks.execute.mock.calls.length).toBeGreaterThan(1);
     for (const [input] of mocks.execute.mock.calls) expect(input).toMatchObject({ provider, model: "local-model" });
     expect(mocks.codexExecute).not.toHaveBeenCalled();
+  });
+});
+
+describe("IPC boundary", () => {
+  it("rejects calls from frames outside the app renderer", async () => {
+    for (const event of [{ senderFrame: { url: "https://evil.example/" } }, { senderFrame: { url: "file:///tmp/evil.html" } }, { senderFrame: null }, null]) {
+      await expect(mocks.raw.get("settings:load")!(event)).rejects.toThrow(/Absender/);
+    }
+    await expect(mocks.raw.get("locale:load")!({ senderFrame: { url: `${rendererEntry().href}?picker=runs` } })).resolves.toBe("de");
+  });
+
+  it("opens only folders the backend reported", async () => {
+    await expect(mocks.handlers.get("shell:open")!(null, "/Applications/Calculator.app")).rejects.toThrow(/nicht geöffnet/);
+    expect(mocks.openPath).not.toHaveBeenCalled();
+    const { sessionDir } = await start(request());
+    await mocks.handlers.get("shell:open")!(null, sessionDir);
+    expect(mocks.openPath).toHaveBeenCalledWith(sessionDir);
+    await expect(mocks.handlers.get("shell:open")!(null, path.join(sessionDir, "best-skill"))).rejects.toThrow(/nicht geöffnet/);
   });
 });
